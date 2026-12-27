@@ -72,7 +72,7 @@ export const navItemFor = (pathname) => NAV_ITEMS.find((n) => (n.end ? pathname 
 /** Sample people for the "Who sees what" table. */
 export const PERSONAS = [
   { key: 'admin', label: 'Admin', view: { myAccess: 'admin', amTrainer: false, inGrowth: true, myTeam: 'Operations' } },
-  { key: 'ops', label: 'Ops admin', view: { myAccess: 'ops', amTrainer: false, inGrowth: true, myTeam: 'Operations' } },
+  { key: 'ops', label: 'Ops admin', view: { myAccess: 'ops', amTrainer: false, inGrowth: false, myTeam: 'Operations' } },
   { key: 'trainer', label: 'Trainer', view: { myAccess: 'trainer', amTrainer: true, inGrowth: false, myTeam: 'Technical' } },
   { key: 'member', label: 'Technical or Operations member', view: { myAccess: 'member', amTrainer: false, inGrowth: false, myTeam: 'Technical' } },
   { key: 'sales', label: 'Sales member', view: { myAccess: 'member', amTrainer: false, inGrowth: true, myTeam: 'Sales' } },

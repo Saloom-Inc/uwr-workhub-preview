@@ -176,7 +176,7 @@ export function StoreProvider({ children }) {
   const myTeam = meRow?.team || ''
   // Mirrors wh_in_growth: Sales & Marketing pages are for those teams plus admins and ops admins.
   // Shown once the Sales & Marketing tables exist (programs are seeded by the migration).
-  const inGrowth = (isOps || myTeam === 'Sales' || myTeam === 'Marketing') && (!live || db.programs.length > 0)
+  const inGrowth = (myAccess === 'admin' || myTeam === 'Sales' || myTeam === 'Marketing') && (!live || db.programs.length > 0)
   // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
   // whoever is assigned an issue can add subtasks to it.
   const canAddIssue = useCallback((projectId, parentId, type) => {
