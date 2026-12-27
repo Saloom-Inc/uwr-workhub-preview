@@ -186,7 +186,7 @@ export default function App() {
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden print:hidden">
-          {NAV.filter(allowed).map(({ to, label, end }) => (
+          {[...pinned, ...more].map(({ to, label, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
           ))}
         </nav>
