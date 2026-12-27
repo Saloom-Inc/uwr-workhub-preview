@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, Plus, Search, LogOut, X, Loader2, Bot, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronRight, Plus, Search, LogOut, X, Loader2, Bot, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, MoreHorizontal, ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -38,8 +38,7 @@ import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setTheme } from './data/theme'
 import { today } from './data/dates'
 
-import { SECTIONS, canSee, navItemFor } from './data/nav'
-const NAV = SECTIONS.flatMap((s) => s.items)
+import { NAV_ITEMS as NAV, canSee, navItemFor, pinnedFor } from './data/nav'
 
 const titleFor = (pathname, projects) => {
   if (pathname.startsWith('/projects/')) {
@@ -97,9 +96,25 @@ function UserMenu({ compact = false, up = false }) {
   )
 }
 
+function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
+  return (
+    <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined}
+      className={`nav-item group relative flex h-9 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'}`}>
+      {({ isActive }) => (<>
+        <Icon size={17} />
+        {!collapsed && <span className="flex-1 truncate">{label}</span>}
+        {count > 0 && (collapsed
+          ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-brand-500 px-1 text-[10px] font-medium tabular-nums text-on-brand">{count}</span>
+          : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.08] text-zinc-300'}`}>{count}</span>)}
+      </>)}
+    </NavLink>
+  )
+}
+
 export default function App() {
   const { loading, error, clearError, projects, myAccess, isOps, amTrainer, inGrowth, myTeam, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
+  const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
   const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam })
   const { pathname } = useLocation()
   const hit = navItemFor(pathname)
@@ -113,6 +128,11 @@ export default function App() {
     '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
+  const pins = pinnedFor({ myAccess, amTrainer, myTeam })
+  const pinned = pins.map((to) => NAV.find((n) => n.to === to)).filter((n) => n && allowed(n))
+  const more = NAV.filter((n) => allowed(n) && !pins.includes(n.to))
+  const moreOpen = moreWanted || more.some((n) => n === hit)
+  const toggleMore = () => { const next = !moreOpen; localStorage.setItem('wh-more', next ? 'open' : 'closed'); setMoreWanted(next) }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
     <ClickSpark sparkColor={['#d9563f', '#ef8b7b']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
@@ -128,36 +148,21 @@ export default function App() {
         </div>
         {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
         <nav className={`relative flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
-          {SECTIONS.map((sec) => {
-            const items = sec.items.filter(allowed)
-            if (!items.length) return null
-            return (
-            <div key={sec.title || 'main'} className="mb-4">
-              {sec.title && (collapsed
-                ? <div className="mx-2 mb-2 border-t border-zinc-700/70" />
-                : <p className="mb-1 px-2.5 text-xs text-zinc-500">{sec.title}</p>)}
-              {items.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to} to={to} end={end} title={collapsed ? label : undefined}
-                  className={`nav-item group relative flex h-9 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'}`}
-                >
-                  {({ isActive }) => (<>
-                    <Icon size={17} />
-                    {!collapsed && <span className="flex-1 truncate">{label}</span>}
-                    {counts[to] > 0 && (collapsed
-                      ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-brand-500 px-1 text-[10px] font-medium tabular-nums text-on-brand">{counts[to]}</span>
-                      : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.08] text-zinc-300'}`}>{counts[to]}</span>)}
-                  </>)}
-                </NavLink>
-              ))}
-            </div>
-            )
-          })}
+          {pinned.map((n) => <NavItem key={n.to} n={n} collapsed={collapsed} count={counts[n.to]} />)}
+          {more.length > 0 && (<>
+            <button onClick={toggleMore} aria-expanded={moreOpen} title={collapsed ? 'More pages' : undefined}
+              className={`nav-item mt-3 flex h-9 w-full items-center gap-2.5 rounded-md text-[13px] text-zinc-500 ${collapsed ? 'justify-center' : 'px-2.5'}`}>
+              <MoreHorizontal size={17} />
+              {!collapsed && <span className="flex-1 text-left">More</span>}
+              {!collapsed && <ChevronDown size={14} className={moreOpen ? 'rotate-180' : ''} />}
+            </button>
+            {moreOpen && more.map((n) => <NavItem key={n.to} n={n} collapsed={collapsed} count={counts[n.to]} />)}
+          </>)}
         </nav>
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v2.3.2</span>
+            <span>v2.4</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>

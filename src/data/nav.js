@@ -8,7 +8,7 @@ export const SECTIONS = [
     { to: '/timeline', label: 'Timeline', icon: GanttChart },
     { to: '/projects', label: 'Projects', icon: FolderKanban },
     { to: '/meetings', label: 'Meetings', icon: UsersRound },
-    { to: '/courses', label: 'Course library', icon: BookOpenText },
+    { to: '/courses', label: 'Courses', icon: BookOpenText },
   ] },
   { title: 'Delivery', items: [
     { to: '/training', label: 'Training', icon: GraduationCap, delivery: true },
@@ -52,6 +52,18 @@ export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam }) => {
   const manager = myAccess === 'ops' || myAccess === 'admin'
   if (n.delivery && !manager && !amTrainer && GROWTH_TEAMS.includes(myTeam)) return false
   return !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer'))
+}
+
+/**
+ * The few pages each person keeps up front in the sidebar, in order. Everything else they can open
+ * sits under a closed "More" section (Mukhtar, Dec 27: "too much, need to simplify").
+ */
+export const pinnedFor = ({ myAccess, amTrainer, myTeam }) => {
+  if (myAccess === 'ops' || myAccess === 'admin') return ['/', '/issues', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+  if (amTrainer || myAccess === 'trainer') return ['/', '/sessions', '/students', '/availability', '/daily', '/issues']
+  if (myTeam === 'Sales') return ['/', '/sales', '/courses', '/meetings', '/issues']
+  if (myTeam === 'Marketing') return ['/', '/marketing', '/courses', '/meetings', '/issues']
+  return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 
 /** The nav item a path belongs to, for guarding pages someone opens by link. */

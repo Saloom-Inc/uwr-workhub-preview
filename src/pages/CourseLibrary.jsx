@@ -94,7 +94,7 @@ export default function CourseLibrary() {
 
   return (
     <>
-      <PageHeader title="Course library" subtitle="Everything you need on a call with a parent or a school: who each course is for, what children learn, the price and the files to send."
+      <PageHeader title="Courses" subtitle="Everything you need on a call with a parent or a school: who each course is for, what children learn, the price and the files to send."
         action={isOps ? <Button variant="primary" label="New course" icon={<Plus size={16} />} onClick={() => edit('new')} /> : null} />
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <label className="relative min-w-56 flex-1 sm:max-w-sm">
@@ -186,7 +186,7 @@ export function CourseSheet() {
 
   return (
     <>
-      <p className="mb-3 text-sm"><Link to="/courses" className="text-zinc-500 hover:text-zinc-300">Course library</Link></p>
+      <p className="mb-3 text-sm"><Link to="/courses" className="text-zinc-500 hover:text-zinc-300">Courses</Link></p>
       <PageHeader title={c.name} subtitle={[program, c.level, c.published === false ? 'Draft, only managers see it' : ''].filter(Boolean).join(', ')}
         action={(
           <div className="flex flex-wrap items-center gap-2 print:hidden">
