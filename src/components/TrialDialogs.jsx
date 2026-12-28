@@ -27,14 +27,16 @@ const CourseSelect = ({ id, value, onChange, empty }) => {
 
 /** Step 1, Sales: the course and the times that suit the parent. */
 export function RequestTrial({ lead, onClose }) {
-  const { add, error } = useStore()
+  const { add, update, error } = useStore()
   const [f, setF] = useState({ childName: lead.studentName || '', courseId: '', note: '' })
-  const [times, setTimes] = useState([{ date: addDaysIso(today(), 2), start: '16:00' }])
+  const [times, setTimes] = useState([{ date: lead.trialDate >= today() ? lead.trialDate : addDaysIso(today(), 2), start: '16:00' }])
   const [problem, setProblem] = useState('')
   const setTime = (i, patch) => setTimes((ts) => ts.map((t, k) => (k === i ? { ...t, ...patch } : t)))
   const send = async (e) => {
     e.preventDefault()
     const ok = await add('trials', { leadId: lead.id, childName: f.childName.trim(), grade: lead.grade || '', parentName: lead.parentName || '', courseId: f.courseId, preferred: times.filter((t) => t.date), note: f.note.trim(), status: 'Requested' })
+    // "Trial booked" is set when Operations confirms, not before.
+    if (ok && ['New', 'Trial booked'].includes(lead.status)) update('leads', lead.id, { status: 'Contacted', trialDate: '' })
     if (ok) onClose(); else setProblem('The request was not sent. Try again.')
   }
   return (

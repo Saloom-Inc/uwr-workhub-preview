@@ -57,12 +57,13 @@ export const useOptions = () => {
  * A table of records with add / edit in a modal.
  * columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
  */
-export function CrudTable({ collection, rows, columns, fields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before }) {
+export function CrudTable({ collection, rows, columns, fields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave }) {
   const { add, update, remove } = useStore()
   const [editing, setEditing] = useState(null)
   const save = (d) => {
     const data = fromForm(d)
-    if (editing === 'new') add(collection, data); else update(collection, editing.id, data)
+    if (onSave) onSave(editing === 'new' ? null : editing, data)
+    else if (editing === 'new') add(collection, data); else update(collection, editing.id, data)
     setEditing(null)
   }
   return (

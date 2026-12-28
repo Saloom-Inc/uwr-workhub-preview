@@ -6,7 +6,7 @@ import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
 import { LEAD_STATUSES, LEAD_SOURCES, REASONS_LOST, OPEN_LEAD } from '../data/constants'
 import { LeadTrial, RequestTrial } from '../components/TrialDialogs'
-import { callBy, isOpenTrial, trialOf } from '../data/trials'
+import { callBy, canRequest, isOpenTrial, trialOf } from '../data/trials'
 import { today, addDaysIso, fmtDate } from '../data/dates'
 import { aed, followUpsDue, uncontacted, unpaid, unpaidDays, leadStats, monthStart, nextMonth, targetRows, weekRange, slowContact, isOpen } from '../data/growth'
 
@@ -54,7 +54,7 @@ const fromLeadForm = (d) => ({ ...d, fee: d.fee === 0 || d.fee === '' ? '' : Num
 function LeadRow({ l, programName, onOpen, onTrial }) {
   const { update, memberName, me, trials } = useStore()
   const trial = trialOf(trials, l.id)
-  const canAsk = ['New', 'Contacted', 'Follow-up'].includes(l.status) && (!trial || ['Cancelled', 'No-show'].includes(trial.status))
+  const canAsk = canRequest(l, trial)
   const t0 = today()
   const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0
   const text = TEMPLATES[templateFor(l)](l, programName, memberName(me))
@@ -64,7 +64,7 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
         <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
         <p className="truncate text-xs text-zinc-500">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
-      <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : l.status} />
+      <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : canAsk && l.status === 'Trial booked' ? 'Trial not requested' : l.status} />
       <div className="flex items-center gap-1">
         {canAsk && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
         {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={14} /></a>}
@@ -110,7 +110,9 @@ function Today({ openLead, onTrial }) {
   const due = followUpsDue(leads, t0).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp))
   const fresh = uncontacted(leads, t0)
   const trialCalls = leads.filter((l) => l.status === 'Trial done').map((l) => ({ l, t: trialOf(trials, l.id) })).filter((x) => x.t?.status === 'Done').sort((a, b) => (a.t.reportAt || '').localeCompare(b.t.reportAt || ''))
-  const calls = [...fresh, ...due.filter((l) => !fresh.includes(l) && !trialCalls.some((x) => x.l === l))]
+  // Marked "Trial booked" by hand: Operations has not been asked yet.
+  const notAsked = leads.filter((l) => l.status === 'Trial booked' && canRequest(l, trialOf(trials, l.id)))
+  const calls = [...notAsked, ...fresh, ...due.filter((l) => !fresh.includes(l) && !notAsked.includes(l) && !trialCalls.some((x) => x.l === l))]
   const owed = unpaid(leads).sort((a, b) => unpaidDays(b) - unpaidDays(a))
   const s = leadStats(leads, month, nextMonth(month))
   const focus = targetRows(programs, targets, leads, month).filter((r) => r.focus)
@@ -171,8 +173,8 @@ function Today({ openLead, onTrial }) {
   )
 }
 
-function Pipeline({ openLead }) {
-  const { leads, programs, update } = useStore()
+function Pipeline({ openLead, moveLead }) {
+  const { leads, programs } = useStore()
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? ''
   const cols = [...OPEN_LEAD, 'Paid']
   const since = addDaysIso(today(), -60)
@@ -192,7 +194,7 @@ function Pipeline({ openLead }) {
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className={`text-[11px] ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
-                    <select value={l.status} onChange={(e) => update('leads', l.id, { status: e.target.value })} className="input h-7 w-28 py-0 text-[11px]" aria-label="Move to">
+                    <select value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px]" aria-label="Move to">
                       {LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </div>
@@ -207,8 +209,8 @@ function Pipeline({ openLead }) {
   )
 }
 
-function LeadLog({ onTrial }) {
-  const { leads, programs, memberName, update } = useStore()
+function LeadLog({ onTrial, moveLead, saveLead }) {
+  const { leads, programs, memberName } = useStore()
   const fields = useLeadFields()
   const { programOpts } = useOptions()
   const [status, setStatus] = useState('open')
@@ -224,7 +226,7 @@ function LeadLog({ onTrial }) {
   return (
     <CrudTable collection="leads" title="Lead log" hint="Every enquiry, one row each. Keep it up to date daily: it drives every number." addLabel="New enquiry"
       before={(l, close) => <LeadTrial lead={l} onRequest={() => { close(); onTrial(l) }} />}
-      rows={rows} fields={fields} fromForm={fromLeadForm}
+      rows={rows} fields={fields} fromForm={fromLeadForm} onSave={saveLead}
       defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', nextFollowUp: t0 }}
       extra={<>
         <div className="relative"><Search size={14} className="absolute top-2.5 left-2.5 text-zinc-500" /><input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-9 w-40 pl-8" /></div>
@@ -238,7 +240,7 @@ function LeadLog({ onTrial }) {
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
         { key: 'source', label: 'Source' },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },
-        { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('leads', l.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
+        { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
         { key: 'nextFollowUp', label: 'Next follow-up', render: (l) => (isOpen(l) ? (l.nextFollowUp ? <span className={l.nextFollowUp < t0 ? 'font-medium text-rose-400' : l.nextFollowUp === t0 ? 'font-medium text-amber-400' : ''}>{fmtDate(l.nextFollowUp)}</span> : <span className="text-xs font-medium text-amber-400">Missing</span>) : <span className="text-zinc-500">–</span>) },
         { key: 'fee', label: 'Fee', render: (l) => (l.fee ? aed(l.fee) : '–') },
         { key: 'reasonLost', label: 'Reason lost', render: (l) => (l.status === 'Lost' ? l.reasonLost || <span className="text-xs text-amber-400">Add reason</span> : '') },
@@ -247,7 +249,7 @@ function LeadLog({ onTrial }) {
 }
 
 export default function Sales() {
-  const { leads, update, add } = useStore()
+  const { leads, trials, update, add } = useStore()
   const [tab, setTab] = useTab(TABS)
   const [month, setMonth] = useState(monthStart())
   const [lead, setLead] = useState(null)
@@ -255,6 +257,15 @@ export default function Sales() {
   const fields = useLeadFields()
   const due = followUpsDue(leads).length + uncontacted(leads).filter((l) => !l.nextFollowUp || l.nextFollowUp > today()).length
   const tabs = TABS.map((t) => (t.key === 'today' ? { ...t, count: due } : t))
+  // Choosing "Trial booked" without a trial opens the request, so Operations always hears about it.
+  const wantsTrial = (row, status) => status === 'Trial booked' && (!row || canRequest({ ...row, status }, trialOf(trials, row.id)))
+  const moveLead = (l, status) => { if (wantsTrial(l, status)) setAsking(l); else update('leads', l.id, { status }) }
+  const saveLead = async (row, data) => {
+    const ask = wantsTrial(row, data.status)
+    const next = ask ? { ...data, status: row && row.status !== 'Trial booked' ? row.status : 'Contacted' } : data
+    const saved = row ? (await update('leads', row.id, next)) && { ...row, ...next } : await add('leads', next)
+    if (ask && saved) setAsking(saved)
+  }
   const numbersFor = (week) => {
     const [from, to] = weekRange(week)
     const s = leadStats(leads, from, to)
@@ -266,15 +277,15 @@ export default function Sales() {
       <PageHeader title="Sales" subtitle="Every enquiry to a paid, active student. First call within 24 hours, follow up within 48 hours of a trial." />
       <Tabs tabs={tabs} tab={tab} setTab={setTab} />
       {tab === 'today' && <Today openLead={setLead} onTrial={setAsking} />}
-      {tab === 'leads' && <LeadLog onTrial={setAsking} />}
-      {tab === 'pipeline' && <Pipeline openLead={setLead} />}
+      {tab === 'leads' && <LeadLog onTrial={setAsking} moveLead={moveLead} saveLead={saveLead} />}
+      {tab === 'pipeline' && <Pipeline openLead={setLead} moveLead={moveLead} />}
       {tab === 'targets' && <TargetsTable mode="sales" month={month} setMonth={setMonth} />}
       {tab === 'report' && <WeeklyReportPanel team="Sales" numbersFor={numbersFor}
         numberLabels={[['enquiries', 'Enquiries'], ['trials', 'Trials done'], ['enrolled', 'Enrolled (paid)'], ['lost', 'Did not enrol'], ['collected', 'Fees collected', aed], ['overdue', 'Fees overdue', aed], ['slow', 'Waited > 48h for contact']]}
         questions={[['win', 'Top win'], ['challenge', 'Top challenge and the proposed fix', 3], ['need', 'What you need from Mukhtar']]} />}
       {tab === 'actions' && <ActionsPanel team="Sales" />}
       {asking && <RequestTrial lead={asking} onClose={() => setAsking(null)} />}
-      <LeadModal lead={lead} onTrial={(l) => { setLead(null); setAsking(l) }} onClose={() => setLead(null)} fields={fields} save={(d) => { if (lead?.id) update('leads', lead.id, fromLeadForm(d)); else add('leads', fromLeadForm(d)); setLead(null) }} />
+      <LeadModal lead={lead} onTrial={(l) => { setLead(null); setAsking(l) }} onClose={() => setLead(null)} fields={fields} save={(d) => { saveLead(lead?.id ? lead : null, fromLeadForm(d)); setLead(null) }} />
     </>
   )
 }
