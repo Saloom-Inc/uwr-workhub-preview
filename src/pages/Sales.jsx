@@ -54,7 +54,7 @@ const fromLeadForm = (d) => ({ ...d, fee: d.fee === 0 || d.fee === '' ? '' : Num
 function LeadRow({ l, programName, onOpen, onTrial }) {
   const { update, memberName, me, trials } = useStore()
   const trial = trialOf(trials, l.id)
-  const canAsk = ['Contacted', 'Follow-up'].includes(l.status) && (!trial || ['Cancelled', 'No-show'].includes(trial.status))
+  const canAsk = ['New', 'Contacted', 'Follow-up'].includes(l.status) && (!trial || ['Cancelled', 'No-show'].includes(trial.status))
   const t0 = today()
   const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0
   const text = TEMPLATES[templateFor(l)](l, programName, memberName(me))

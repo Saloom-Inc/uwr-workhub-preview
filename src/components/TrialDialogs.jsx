@@ -1,5 +1,6 @@
 // Free trials. Sales asks for one, Operations books it, the trainer reports on it.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Plus, Sparkles, X } from 'lucide-react'
 import { Avatar, Badge, Modal } from './ui'
 import { TrainerPicker } from './SessionDialogs'
@@ -150,15 +151,15 @@ export function TrialReport({ trial, onClose }) {
 
 /** Operations: requests from Sales that still need a trainer and a time. */
 export function TrialRequests() {
-  const { trials, memberName } = useStore()
+  const { trials, memberName, inGrowth } = useStore()
   const courseName = useCourseName()
   const [open, setOpen] = useState(null)
   const waiting = trials.filter((t) => t.status === 'Requested').sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
-  if (!waiting.length && !open) return null
   return (
     <section aria-labelledby="trial-requests" className="anim-item panel mb-4 p-5">
-      <h2 id="trial-requests" className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-zinc-100"><Sparkles size={17} aria-hidden="true" /> {waiting.length} trial{waiting.length === 1 ? '' : 's'} to book</h2>
-      <ul className="mt-2 divide-y divide-zinc-800">
+      <h2 id="trial-requests" className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-zinc-100"><Sparkles size={17} aria-hidden="true" /> {waiting.length || 'No'} trial{waiting.length === 1 ? '' : 's'} to book</h2>
+      {!waiting.length && <p className="mt-1 text-sm text-zinc-500">Trials appear here when Sales presses Request trial on an enquiry. {inGrowth && <Link to="/sales" className="font-medium text-brand-400 underline underline-offset-4">Open Sales</Link>}</p>}
+      {waiting.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">
         {waiting.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
             <div className="min-w-0 text-sm">
@@ -169,7 +170,7 @@ export function TrialRequests() {
             <button className="btn-primary" onClick={() => setOpen(t)} aria-label={`Choose trainer and time for ${t.childName}`}>Choose trainer and time</button>
           </li>
         ))}
-      </ul>
+      </ul>}
       {open && <BookTrial trial={open} onClose={() => setOpen(null)} />}
     </section>
   )
