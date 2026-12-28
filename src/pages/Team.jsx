@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Plus, Crown, Eye, Check, Minus } from 'lucide-react'
 import { SECTIONS, PERSONAS, canSee } from '../data/nav'
 import { useStore } from '../data/store'
-import { Avatar, Modal, PageHeader, RecordForm } from '../components/ui'
+import Robot from '../components/Robot'
+import { Modal, PageHeader, RecordForm } from '../components/ui'
 import { TEAMS } from '../data/constants'
 import { daysFromToday } from '../data/dates'
 
@@ -26,6 +27,19 @@ const baseFields = [
 const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
 const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
+const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-200">{children}</span>
+
+/** Everyone gets their own robot, in the next colours down the list. It frowns when they have overdue work. */
+const ROBOTS = [['#8fe0b8', '#0b3a2a', '#ffffff'], ['#ffcf45', '#c23a22', '#ffffff'], ['#8ccbf5', '#142f3f', '#ffcf45'], ['#c3b3f5', '#35215f', '#ffffff'], ['#ffab7a', '#ffffff', '#35215f'], ['#0a7a4c', '#ffcf45', '#0b3a2a'], ['#142f3f', '#8fe0b8', '#142f3f'], ['#c23a22', '#ffffff', '#c23a22']]
+function PersonArt({ n, busy }) {
+  const [ground, head, ink] = ROBOTS[n % ROBOTS.length]
+  return (
+    <span aria-hidden="true" className="flex h-28 w-full items-end overflow-hidden rounded-t-lg pl-5" style={{ background: ground }}>
+      <span className="cover-part -mb-5" style={{ '--to': 'translateY(-12px) rotate(-3deg)' }}><Robot size={112} head={head} ink={ink} happy={!busy} /></span>
+    </span>
+  )
+}
+
 export default function Team() {
   const { members, tasks, trainings, content, add, update, remove, amOwner, canPreview, startPreview, me, previewing } = useStore()
   const [editing, setEditing] = useState(null)
@@ -47,30 +61,36 @@ export default function Team() {
       />
       {teams.map((team) => (
         <section key={team} className="mb-8">
-          <h2 className="mb-3 text-sm font-medium text-zinc-400">{team}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{team}</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {members.filter((m) => m.team === team).map((m) => {
               const open = tasks.filter((t) => t.assigneeId === m.id && t.status !== 'Done')
               const overdue = open.filter((t) => daysFromToday(t.due) < 0).length
               const sessions = trainings.filter((t) => t.trainerId === m.id && daysFromToday(t.date) >= 0).length
               const items = content.filter((c) => c.ownerId === m.id && c.stage !== 'Published').length
               return (
-                <div key={m.id} className="anim-item lift panel relative flex items-stretch">
-                <button onClick={() => setEditing(m)} className="flex min-w-0 flex-1 items-center gap-4 p-4 text-left">
-                  <Avatar name={m.name} size="h-11 w-11" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.name}{m.isOwner && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400"><Crown size={10} /> Owner</span>}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
-                    <p className="truncate text-xs text-zinc-500">{m.role}</p>
-                    <p className="mt-2 text-xs text-zinc-400">
-                      {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>}, {sessions} sessions, {items} content
-                    </p>
-                  </div>
-                </button>
-                {canPreview && !previewing && m.id !== me && (
-                  <button onClick={() => { startPreview(m.id); window.scrollTo(0, 0) }} title={`See WorkHub as ${m.name}`} className="m-2 flex shrink-0 items-center gap-1 self-start rounded-md px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200">
-                    <Eye size={14} aria-hidden="true" /> Preview
+                <div key={m.id} className="cover-host anim-item lift panel relative flex flex-col">
+                  <button onClick={() => setEditing(m)} className="flex flex-1 flex-col rounded-lg text-left">
+                    <PersonArt n={members.indexOf(m)} busy={overdue > 0} />
+                    <span className="flex w-full flex-1 flex-col p-4">
+                      <span className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{m.name}</span>
+                      <span className="text-sm text-zinc-500">{m.role || 'No job title yet'}</span>
+                      <span className="mt-2.5 flex min-h-6 flex-wrap gap-1.5">
+                        {m.isOwner && <Chip><Crown size={12} aria-hidden="true" /> Owner</Chip>}
+                        {m.access && m.access !== 'member' && <Chip>{ACCESS_LABEL[m.access]}</Chip>}
+                        {m.isTrainer && m.access !== 'trainer' && <Chip>Trainer</Chip>}
+                      </span>
+                      <span className="mt-4 grid w-full grid-cols-3 gap-2 border-t border-zinc-700/70 pt-3 text-xs text-zinc-500">
+                        {[[open.length, open.length === 1 ? 'task' : 'tasks'], [sessions, 'sessions'], [items, 'content']].map(([n, l]) => <span key={l}><span className="figure block text-xl text-zinc-100">{n}</span>{l}</span>)}
+                      </span>
+                      {overdue > 0 && <span className="mt-2 text-xs font-medium text-rose-400">{overdue} overdue</span>}
+                    </span>
                   </button>
-                )}
+                  {canPreview && !previewing && m.id !== me && (
+                    <button onClick={() => { startPreview(m.id); window.scrollTo(0, 0) }} title={`See WorkHub as ${m.name}`} className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105">
+                      <Eye size={14} aria-hidden="true" /> Preview
+                    </button>
+                  )}
                 </div>
               )
             })}

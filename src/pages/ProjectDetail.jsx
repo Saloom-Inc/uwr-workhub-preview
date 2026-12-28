@@ -5,7 +5,7 @@ import { Pencil, Plus, Columns3, List, GanttChart } from 'lucide-react'
 import { useStore } from '../data/store'
 import Board from '../components/Board'
 import Timeline from '../components/Timeline'
-import { Avatar, Badge, Modal, PageHeader, RecordForm } from '../components/ui'
+import { Avatar, Badge, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { FilterBar, IssueList, TypeIcon, useIssueFilter, useOpenIssue, SubtaskCount, isSub } from '../components/issues'
 import { openCreate } from '../components/CreateIssue'
 import { TASK_STATUSES, TYPE_STYLE } from '../data/constants'
@@ -68,23 +68,20 @@ export default function ProjectDetail() {
   return (
     <>
       <PageHeader
-        title={<span className="flex items-center gap-3">{project.name}<span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-sm text-zinc-400">{project.key}</span></span>}
+        title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="rounded-full bg-sun px-3 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
         subtitle={`${project.client}, ${project.team}, Lead ${memberName(project.ownerId)}, ${fmtDate(project.start)} to ${fmtDate(project.due)}, ${done}/${projectTasks.length} done`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />
             {(isOps || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
             {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>}
           </div>
         }
-      />
-      {project.description && <p className="-mt-3 mb-5 max-w-3xl text-sm text-zinc-400">{project.description}</p>}
+      >
+        {project.description && <p className="mt-2 max-w-xl text-sm font-medium text-inherit">{project.description}</p>}
+      </PageHeader>
 
-      <div className="mb-4 flex gap-1 border-b border-white/10">
-        {VIEWS.map(([k, label, Icon]) => (
-          <button key={k} onClick={() => setView(k)} className={`flex items-center gap-2 border-b-2 px-4 py-2 text-sm ${view === k ? 'border-brand-500 text-zinc-100' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}><Icon size={15} />{label}</button>
-        ))}
-      </div>
+      <div className="mb-5"><Pills label="View" value={view} onChange={setView} options={VIEWS.map(([k, label]) => [k, label])} /></div>
 
       <FilterBar filter={filter} setFilter={setFilter} extra={view === 'timeline' && (
         <select aria-label="Group by" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-[13px] text-zinc-300">

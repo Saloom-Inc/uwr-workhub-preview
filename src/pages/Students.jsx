@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, BookOpen, Users } from 'lucide-react'
+import { CalendarClock, Plus, Search } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, EmptyState, Modal, PageHeader, RecordForm } from '../components/ui'
+import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm, Ring } from '../components/ui'
+import CourseCover from '../components/CourseCover'
 import { STUDENT_STATUSES, enrolmentProgress } from '../data/training'
 import { fmtDate, today } from '../data/dates'
 
@@ -18,48 +19,39 @@ export const studentFields = [
   { name: 'notifyGuardian', label: 'Booking confirmations to the parent', type: 'select', options: [{ value: 'true', label: 'Send by email and WhatsApp' }, { value: 'false', label: "Don't send" }] },
   { name: 'notes', label: 'Notes (allergies, needs, goals)', type: 'textarea' },
 ]
-const courseFields = [
-  { name: 'name', label: 'Course name', required: true },
-  { name: 'level', label: 'Level', placeholder: 'e.g. Beginner, Level 2' },
-  { name: 'sessionsPlanned', label: 'Sessions in the course', type: 'number' },
-  { name: 'skills', label: 'Skills rated each session (comma separated)', full: true },
-  { name: 'description', label: 'Description', type: 'textarea' },
-]
+const VIEW_KEY = 'wh-students-view'
 
-function Courses() {
-  const { courses, enrolments, add, update, remove, isOps } = useStore()
-  const [editing, setEditing] = useState(null)
-  const save = (d) => {
-    const data = { ...d, sessionsPlanned: Number(d.sessionsPlanned) || 12, skills: String(d.skills || '').split(',').map((s) => s.trim()).filter(Boolean) }
-    if (editing === 'new') add('courses', data); else update('courses', editing.id, data)
-    setEditing(null)
-  }
+function StudentCard({ s, progress, next, courses, memberName }) {
+  const main = progress[0]
+  const course = main && courses.find((c) => c.id === main.e.courseId)
   return (
-    <>
-      {isOps && <div className="mb-4 flex justify-end"><button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> New course</button></div>}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {courses.map((c) => (
-          <button key={c.id} disabled={!isOps} onClick={() => setEditing(c)} className="anim-item lift panel p-5 text-left">
-            <div className="flex items-start justify-between gap-2"><h3 className="font-medium">{c.name}</h3>{c.level && <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-zinc-400">{c.level}</span>}</div>
-            <p className="mt-1 text-sm text-zinc-400">{c.sessionsPlanned} sessions, {enrolments.filter((e) => e.courseId === c.id && e.status === 'Active').length} active students</p>
-            <div className="mt-3 flex flex-wrap gap-1">{c.skills.map((s) => <span key={s} className="rounded bg-brand-500/10 px-1.5 py-0.5 text-[11px] text-brand-400">{s}</span>)}</div>
-          </button>
-        ))}
-      </div>
-      {!courses.length && <EmptyState text={isOps ? 'No courses yet. Add your first course, such as "Robotics Level 1, 12 sessions".' : 'No courses yet.'} />}
-      <Modal open={!!editing} title={editing === 'new' ? 'New course' : 'Edit course'} onClose={() => setEditing(null)}>
-        <RecordForm fields={courseFields}
-          initial={editing === 'new' ? { sessionsPlanned: 12, skills: 'Building, Coding, Problem solving, Teamwork, Creativity' } : editing && { ...editing, skills: editing.skills.join(', ') }}
-          onSubmit={save}
-          onDelete={editing && editing !== 'new' && !enrolments.some((e) => e.courseId === editing.id) ? () => { remove('courses', editing.id); setEditing(null) } : undefined} />
-      </Modal>
-    </>
+    <Link to={`/students/${s.id}`} className="cover-host panel lift flex h-full flex-col">
+      <span className="relative block">
+        {course ? <CourseCover course={course} className="h-24 rounded-t-lg" /> : <span className="block h-24 rounded-t-lg bg-zinc-800" />}
+        <span className="absolute -bottom-6 left-4 rounded-full bg-zinc-900 p-1"><Avatar name={s.name} size="h-12 w-12" /></span>
+        <span className="absolute right-3 top-3"><Badge value={s.status} /></span>
+      </span>
+      <span className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-8">
+        <span>
+          <span className="block font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{s.name}</span>
+          <span className="block truncate text-sm text-zinc-500">{[s.school, s.grade, s.className].filter(Boolean).join(', ') || 'No school added'}</span>
+        </span>
+        {main ? (
+          <span className="flex items-center gap-3">
+            <Ring pct={main.pct} size={52} label={`${main.pct}% of ${course?.name} done`} />
+            <span className="min-w-0 text-sm"><span className="block truncate font-medium text-zinc-200">{course?.name}</span><span className="block truncate text-xs text-zinc-500">{main.done} of {main.planned} classes, with {memberName(main.e.trainerId)}</span></span>
+          </span>
+        ) : <span className="text-sm text-zinc-500">Not enrolled in a course yet</span>}
+        <span className="mt-auto flex items-center gap-2 border-t border-zinc-700/70 pt-3 text-sm text-zinc-400"><CalendarClock size={15} aria-hidden="true" />{next ? <>Next class {fmtDate(next.date)}, {next.start}</> : 'No class booked'}{progress.length > 1 && <span className="ml-auto text-xs">{progress.length} courses</span>}</span>
+      </span>
+    </Link>
   )
 }
 
 export default function Students() {
   const { students, enrolments, sessions, courses, memberName, add, isOps, me } = useStore()
-  const [tab, setTab] = useState('students')
+  const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'cards')
+  const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v) }
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('Active')
   const [trainer, setTrainer] = useState('')
@@ -81,20 +73,18 @@ export default function Students() {
     <>
       <PageHeader title="Students"
         subtitle={isOps ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : 'Students you teach. Only admins, ops admins and each student’s own trainer can see student records.'}
-        action={isOps && tab === 'students' && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button>} />
+        action={isOps && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
-          {[['students', 'Students', Users], ['courses', 'Courses', BookOpen]].map(([k, label, Icon]) => (
-            <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${tab === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={14} />{label}</button>
-          ))}
-        </div>
-        {tab === 'students' && <>
           <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           {isOps && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
-        </>}
+          <span className="ml-auto"><Pills label="Show as" value={view} onChange={setView} options={[['cards', 'Cards'], ['table', 'Table']]} /></span>
       </div>
-      {tab === 'courses' ? <Courses /> : (
+      {view === 'cards' ? (rows.length ? (
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {rows.map((r) => <li key={r.s.id} className="anim-item"><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}
+        </ul>
+      ) : <EmptyState text={students.length ? 'No students match.' : isOps ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />) : (
         <div className="panel overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
             <thead><tr className="border-b border-white/[0.06] text-left text-xs text-zinc-500">

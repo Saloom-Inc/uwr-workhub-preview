@@ -12,6 +12,7 @@
 @theme static {
   --color-tint-1: #ffd98a; --color-tint-2: #a9e4c4; --color-tint-3: #b4d6fb; --color-tint-4: #ffc2b0;
   --color-tint-5: #d7cbfa; --color-tint-6: #c9e59b; --color-tint-7: #a6e0e2; --color-tint-8: #f8c6dc;
+  --color-leaf: #0a7a4c;             /* a done or current date */
 }
 @theme {
   /* Neutrals run from page (950) to ink (100). */
@@ -168,6 +169,9 @@ html.still .circuit-pulse { display: none; }
 .cover-host:is(:hover, :focus-within) .cover-spin { animation-play-state: running; }
 .cover-host .circuit-pulse { animation-play-state: paused; opacity: 0; }
 .cover-host:is(:hover, :focus-within) .circuit-pulse { animation-play-state: running; opacity: 1; animation-duration: 2.2s; }
+
+/* The tray in a page banner keeps its buttons on their own surface, whatever colour the banner is. */
+.banner-tray .btn-primary, .banner-tray .btn-ghost { flex-shrink: 0; }
 
 /* Bars that grow in when they appear. */
 @keyframes wh-grow { from { transform: scaleY(0); } }

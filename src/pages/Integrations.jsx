@@ -6,6 +6,8 @@ import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
 import GoogleConnect from '../components/GoogleConnect'
 
+const TILE = ['#8fe0b8', '#8ccbf5', '#ffcf45', '#c3b3f5', '#ffab7a', '#f8c6dc']
+
 const STATUS_CLS = {
   Connected: 'bg-emerald-500/15 text-emerald-400',
   'Needs setup': 'bg-amber-500/15 text-amber-400',
@@ -58,13 +60,13 @@ export default function Integrations() {
       <PageHeader title="Integrations" subtitle="Tools connected to WorkHub, and what each one does." />
       <GoogleConnect />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {cards.map(({ name, icon: Icon, what, status, note, to, cta }) => (
+        {cards.map(({ name, icon: Icon, what, status, note, to, cta }, i) => (
           <div key={name} className="anim-item lift panel flex flex-col p-5">
             <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-zinc-300"><Icon size={19} /></span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-md text-on-sun" style={{ background: TILE[i % TILE.length] }}><Icon size={26} aria-hidden="true" /></span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers' || name === 'Booking alerts') ? '…' : status}</span>
             </div>
-            <h2 className="mt-4 font-medium">{name}</h2>
+            <h2 className="mt-4 font-display text-lg font-bold tracking-tight">{name}</h2>
             <p className="mt-1 flex-1 text-sm text-zinc-400">{what}</p>
             {note && <p className="mt-2 text-xs text-zinc-500">{note}</p>}
             {to && <Link to={to} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-400 hover:underline">{cta} <ArrowRight size={14} /></Link>}

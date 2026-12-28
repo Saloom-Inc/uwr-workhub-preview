@@ -5,7 +5,7 @@ import { Search, Pencil, Copy, Printer, FileText, ExternalLink, Plus, ArrowLeft,
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
-import { Avatar, PageHeader, Modal, RecordForm, EmptyState } from '../components/ui'
+import { Avatar, PageHeader, Modal, Pills, RecordForm, EmptyState } from '../components/ui'
 import CourseCover, { coverGround, coverInk } from '../components/CourseCover'
 import { LEVELS, courseKind } from '../data/courseArt'
 import { enrolmentProgress } from '../data/training'
@@ -181,19 +181,6 @@ function CourseCard({ course: c, students = 0, isOps, onEdit, onDelete }) {
           </span>
         </span>
       </Link>
-    </div>
-  )
-}
-
-function Pills({ label, value, onChange, options }) {
-  return (
-    <div role="group" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-zinc-900 p-1 shadow-[var(--shadow-stock)]">
-      {options.map(([v, text, n]) => (
-        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${value === v ? 'font-semibold text-on-sun' : 'text-zinc-400 hover:text-zinc-100'}`}>
-          {value === v && <motion.span layoutId={`pill-${label}`} className="absolute inset-0 rounded-full bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 36 }} />}
-          <span className="relative">{text}{n !== undefined && <span className="ml-1.5 text-xs opacity-70">{n}</span>}</span>
-        </button>
-      ))}
     </div>
   )
 }

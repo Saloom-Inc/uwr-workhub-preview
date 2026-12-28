@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Plus, ChevronRight, Trash2, ArrowRightLeft, Sparkles, CalendarDays } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
-import { PageHeader, Modal, EmptyState, Avatar } from '../components/ui'
+import { Avatar, DateLeaf, EmptyState, Modal, PageHeader, People, Ring } from '../components/ui'
 import { TEAMS, ACTION_STATUSES } from '../data/constants'
 import { today, mondayOf, addDaysIso, fmtDate, DAY_NAMES } from '../data/dates'
 
@@ -117,7 +117,7 @@ export function useMyMeetingActions() {
 }
 
 export default function Meetings() {
-  const { meetings, teamActions, update } = useStore()
+  const { meetings, teamActions, update, memberName } = useStore()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const mine = useMyMeetingActions()
@@ -159,12 +159,13 @@ export default function Meetings() {
               return (
                 <li key={m.id}>
                   <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
-                    <span className="w-24 shrink-0 text-sm tabular-nums text-zinc-400">{fmtDate(m.date)}</span>
+                    <DateLeaf date={m.date} tone={m.date === t0 ? 'var(--color-leaf)' : undefined} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-zinc-100">{m.title}</span>
-                      <span className="block truncate text-xs text-zinc-500">{m.teams.join(', ')}, {m.attendees.length} people{m.notes ? '' : ', no minutes yet'}</span>
+                      <span className="block truncate font-display text-lg font-bold tracking-tight text-zinc-100">{m.title}</span>
+                      <span className="block truncate text-sm text-zinc-500">{m.teams.join(', ')}{m.notes ? '' : ', no minutes yet'}</span>
                     </span>
-                    <span className="text-right text-xs text-zinc-400">{acts.length ? `${done} of ${acts.length} actions done` : 'No actions'}</span>
+                    <span className="hidden sm:block"><People names={m.attendees.map(memberName)} max={4} /></span>
+                    {acts.length ? <Ring pct={Math.round((done / acts.length) * 100)} size={48} label={`${done} of ${acts.length} actions done`}>{done}/{acts.length}</Ring> : <span className="w-12 text-center text-xs text-zinc-500">No actions</span>}
                     <ChevronRight size={16} className="text-zinc-500" aria-hidden="true" />
                   </button>
                 </li>

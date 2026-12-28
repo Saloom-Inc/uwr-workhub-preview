@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, PageHeader } from '../components/ui'
+import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { addDaysIso, DAY_NAMES, fmtDate, mondayOf, today } from '../data/dates'
 import { sessionDue } from '../data/training'
@@ -19,21 +20,25 @@ export default function Sessions() {
   const inWeek = sessions.filter((x) => x.date >= week && x.date <= addDaysIso(week, 6) && mine(x) && x.status !== 'Cancelled')
   const overdue = sessions.filter((x) => sessionDue(x, t0) && x.date < week && mine(x))
   const name = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
-  const course = (x) => courses.find((c) => c.id === enrolments.find((e) => e.id === x.enrolmentId)?.courseId)?.name ?? ''
+  const courseOf = (x) => courses.find((c) => c.id === enrolments.find((e) => e.id === x.enrolmentId)?.courseId)
   const trainerIds = [...new Set(sessions.map((x) => x.trainerId).filter(Boolean))]
 
   const Card = ({ x }) => {
     const due = sessionDue(x, t0)
     const canLog = isOps || x.trainerId === me
+    const c = courseOf(x)
     return (
-      <div className={`rounded-lg border p-2.5 text-xs ${due ? 'border-amber-500/40 bg-amber-500/[0.06]' : 'border-white/[0.08] bg-zinc-900'}`}>
-        <div className="flex items-center justify-between"><span className="font-medium tabular-nums text-zinc-300">{x.start}–{x.end}</span>{x.status !== 'Scheduled' && <Badge value={x.status} />}</div>
-        <Link to={`/students/${x.studentId}`} className="mt-1 block truncate text-sm font-medium text-zinc-100 hover:text-brand-400">{name(x.studentId)}</Link>
-        <p className="truncate text-zinc-500">{course(x)}</p>
-        <p className="mt-1 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(x.trainerId)} size="h-4 w-4" />{memberName(x.trainerId)}</p>
-        {x.location && <p className="truncate text-zinc-500">{x.location}</p>}
-        <BookingAlert x={x} compact />
-        {canLog && due && <button onClick={() => setFeedback(x)} className="btn-primary mt-2 h-7 w-full justify-center text-[11px]">Log feedback</button>}
+      <div className={`cover-host lift overflow-hidden rounded-lg bg-zinc-900 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
+        {c && <CourseCover course={c} className="h-14" />}
+        <div className="p-3">
+          <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{x.start}–{x.end}</span>{x.status !== 'Scheduled' && <Badge value={x.status} />}</div>
+          <Link to={`/students/${x.studentId}`} className="mt-1 block truncate font-display text-base font-bold tracking-tight text-zinc-100 hover:underline">{name(x.studentId)}</Link>
+          <p className="truncate text-zinc-500">{c?.name}</p>
+          <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(x.trainerId)} size="h-5 w-5" />{memberName(x.trainerId)}</p>
+          {x.location && <p className="mt-1 truncate text-zinc-500">{x.location}</p>}
+          <BookingAlert x={x} compact />
+          {canLog && due && <button onClick={() => setFeedback(x)} className="btn-primary mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs">Log feedback</button>}
+        </div>
       </div>
     )
   }
@@ -65,10 +70,10 @@ export default function Sessions() {
           const date = addDaysIso(week, i)
           const items = inWeek.filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
           return (
-            <div key={d} className={`min-h-40 rounded-lg border p-2 ${date === t0 ? 'border-brand-500/40 bg-brand-500/[0.04]' : 'border-white/[0.06] bg-white/[0.015]'}`}>
-              <p className="mb-2 px-1 text-xs font-medium text-zinc-400">{d} <span className={date === t0 ? 'text-brand-400' : 'text-zinc-500'}>{fmtDate(date)}</span></p>
+            <div key={d} className={`min-h-44 rounded-lg p-2 ${date === t0 ? 'bg-sun/25' : 'bg-zinc-800/60'}`}>
+              <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'bg-sun text-on-sun' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
               <div className="space-y-2">{items.map((x) => <Card key={x.id} x={x} />)}</div>
-              {!items.length && <p className="px-1 text-[11px] text-zinc-500">—</p>}
+              {!items.length && <p className="px-2.5 text-xs text-zinc-400">Free</p>}
             </div>
           )
         })}

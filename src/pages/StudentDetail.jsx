@@ -2,11 +2,22 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Pencil, Plus, CalendarPlus, FileText, Phone, Mail, School, MessageSquareText, FolderOpen } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, Modal, PageHeader, RecordForm } from '../components/ui'
+import { Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
+import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { studentFields } from './Students'
 import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
+
+/** One dot per planned class: filled when done, ringed when booked. */
+function ClassTrack({ done, booked, planned }) {
+  const n = Math.min(Math.max(planned, done), 40)
+  return (
+    <div aria-hidden="true" className="mt-4 flex flex-wrap gap-1.5">
+      {Array.from({ length: n }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < done ? 'bar-grow bg-brand-500' : i < done + booked ? 'bg-sun ring-1 ring-inset ring-black/20' : 'bg-zinc-700'}`} style={{ animationDelay: `${i * 35}ms` }} />)}
+    </div>
+  )
+}
 
 export default function StudentDetail() {
   const { id } = useParams()
@@ -39,7 +50,7 @@ export default function StudentDetail() {
   return (
     <>
       <PageHeader
-        title={<span className="flex items-center gap-3"><Avatar name={s.name} size="h-10 w-10" />{s.name}</span>}
+        title={s.name}
         subtitle={[s.school, s.grade, s.className].filter(Boolean).join(', ') || 'Student'}
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -53,26 +64,26 @@ export default function StudentDetail() {
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           <section className="panel p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="font-medium">Courses</h2>{isOps && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
-            {!courses.length && isOps && <p className="text-sm text-zinc-500">Create a course first under Students → Courses.</p>}
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Courses</h2>{isOps && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
+            {!courses.length && isOps && <p className="text-sm text-zinc-500">Add a course first on the Courses page.</p>}
             <div className="space-y-3">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
                 const c = courses.find((x) => x.id === e.courseId)
                 return (
-                  <div key={e.id} className="rounded-lg border border-white/[0.08] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><p className="font-medium">{c?.name}{c?.level && <span className="ml-2 text-xs text-zinc-500">{c.level}</span>}</p><p className="text-xs text-zinc-500">Trainer {memberName(e.trainerId)}{e.startDate && `, started ${fmtDate(e.startDate)}`}</p></div>
-                      <div className="flex items-center gap-2"><Badge value={e.status} />
-                        {isOps && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
-                        {isOps && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                  <div key={e.id} className="cover-host overflow-hidden rounded-lg bg-zinc-800/60 sm:flex">
+                    {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
+                    <div className="min-w-0 flex-1 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p></div>
+                        <div className="flex items-center gap-1"><Badge value={e.status} />
+                          {isOps && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
+                          {isOps && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                        </div>
                       </div>
+                      <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
+                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}</p>
                     </div>
-                    <div className="mt-3 flex items-center gap-3">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-brand-500" style={{ width: `${p.pct}%` }} /></div>
-                      <span className="text-sm tabular-nums text-zinc-300">{p.done}/{p.planned} sessions</span>
-                    </div>
-                    <p className="mt-1 text-xs text-zinc-500">{p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}</p>
                   </div>
                 )
               })}
@@ -81,7 +92,7 @@ export default function StudentDetail() {
           </section>
 
           <section className="panel p-5">
-            <h2 className="mb-3 font-medium">Sessions</h2>
+            <h2 className="mb-3 font-display text-base font-bold tracking-tight">Classes</h2>
             <ul className="divide-y divide-white/[0.05]">
               {list.map((x) => {
                 const due = sessionDue(x, t0)
@@ -89,9 +100,9 @@ export default function StudentDetail() {
                 const avg = avgRating(x.ratings)
                 return (
                   <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">
-                    <div className="w-24 shrink-0 text-sm"><p className="font-medium">{fmtDate(x.date)}</p><p className="text-xs text-zinc-500">{x.start}–{x.end}</p></div>
+                    <DateLeaf date={x.date} tone={x.status === 'Completed' ? 'var(--color-leaf)' : undefined} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">{memberName(x.trainerId)}{x.location && `, ${x.location}`}</span></div>
+                      <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium tabular-nums text-zinc-200">{x.start}–{x.end}</span><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">{memberName(x.trainerId)}{x.location && `, ${x.location}`}</span></div>
                       <BookingAlert x={x} />
                       {x.topics && <p className="mt-1 text-sm text-zinc-300">{x.topics}</p>}
                       {x.feedback && <p className="mt-1 flex gap-1.5 text-sm text-zinc-400"><MessageSquareText size={14} className="mt-0.5 shrink-0" />{x.feedback}</p>}
@@ -103,13 +114,13 @@ export default function StudentDetail() {
                   </li>
                 )
               })}
-              {!list.length && <li className="py-6 text-center text-sm text-zinc-500">No sessions yet.</li>}
+              {!list.length && <li className="py-6 text-center text-sm text-zinc-500">No classes yet.</li>}
             </ul>
           </section>
         </div>
 
         <aside className="panel h-fit space-y-3 p-5 text-sm">
-          <h2 className="font-medium">Details</h2>
+          <h2 className="font-display text-base font-bold tracking-tight">Details</h2>
           {s.school && <p className="flex items-center gap-2 text-zinc-300"><School size={14} className="text-zinc-500" />{s.school}{s.grade && `, ${s.grade}`}</p>}
           {s.guardianName && <p className="text-zinc-300"><span className="text-zinc-500">Guardian:</span> {s.guardianName}</p>}
           {s.guardianPhone && <a href={`https://wa.me/${s.guardianPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><Phone size={14} />{s.guardianPhone}</a>}

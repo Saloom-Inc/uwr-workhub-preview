@@ -3,20 +3,10 @@ import { Link } from 'react-router-dom'
 import { Users, CalendarCheck, MessageSquareWarning, UserCheck, Star, NotebookPen, AlertTriangle } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, PageHeader } from '../components/ui'
+import { Stat } from '../components/growth'
 import { addDaysIso, mondayOf, today, toMin, fmtDate } from '../data/dates'
 import { lastDays, isWeekend, periodStats, scoreTone } from '../data/daily'
 import { avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
-
-function Tile({ label, value, hint, icon: Icon, tone = 'text-zinc-400', to }) {
-  const body = (
-    <div className="anim-item lift panel h-full p-4">
-      <div className="flex items-center justify-between"><p className="text-[13px] text-zinc-400">{label}</p><Icon size={16} className={tone} /></div>
-      <p className="mt-2 text-[28px] font-semibold tabular-nums tracking-tight text-zinc-100">{value}</p>
-      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
-    </div>
-  )
-  return to ? <Link to={to}>{body}</Link> : body
-}
 
 const Bar = ({ pct, tone = 'bg-brand-500' }) => (
   <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]"><div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
@@ -71,11 +61,11 @@ export default function TrainingDashboard() {
     <>
       <PageHeader title="Training dashboard" subtitle={isOps ? 'Students, sessions and trainers at a glance.' : 'Your students and sessions at a glance.'} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Tile label="Active students" value={activeStudents.length} hint={`${enrolments.filter((e) => e.status === 'Active').length} active enrolments`} icon={Users} to="/students" />
-        <Tile label="Sessions this week" value={thisWeek.length} hint={`${thisWeek.filter((x) => x.status === 'Completed').length} completed so far`} icon={CalendarCheck} tone="text-brand-400" to="/sessions" />
-        <Tile label="Feedback to log" value={feedbackDue.length} hint={feedbackDue.length ? `Oldest ${fmtDate(feedbackDue.map((x) => x.date).sort()[0])}` : 'All caught up'} icon={MessageSquareWarning} tone={feedbackDue.length ? 'text-amber-400' : 'text-emerald-400'} to="/sessions" />
-        <Tile label="Attendance, last 30 days" value={last30.length ? `${Math.round((attended / last30.length) * 100)}%` : '—'} hint={`${attended} of ${last30.length} sessions attended`} icon={UserCheck} tone="text-emerald-400" />
-        <Tile label="Average rating, 30 days" value={avg30 ? avg30.toFixed(1) : '—'} hint="Across all skills, 1 to 5" icon={Star} tone="text-violet-400" />
+        <Stat label="Active students" value={activeStudents.length} hint={`${enrolments.filter((e) => e.status === 'Active').length} active enrolments`} icon={Users} to="/students" />
+        <Stat label="Sessions this week" value={thisWeek.length} hint={`${thisWeek.filter((x) => x.status === 'Completed').length} completed so far`} icon={CalendarCheck} tone="text-brand-400" to="/sessions" />
+        <Stat label="Feedback to log" value={feedbackDue.length} hint={feedbackDue.length ? `Oldest ${fmtDate(feedbackDue.map((x) => x.date).sort()[0])}` : 'All caught up'} icon={MessageSquareWarning} tone={feedbackDue.length ? 'text-amber-400' : 'text-emerald-400'} to="/sessions" />
+        <Stat label="Attendance, last 30 days" value={last30.length ? `${Math.round((attended / last30.length) * 100)}%` : '—'} hint={`${attended} of ${last30.length} sessions attended`} icon={UserCheck} tone="text-emerald-400" />
+        <Stat label="Average rating, 30 days" value={avg30 ? avg30.toFixed(1) : '—'} hint="Across all skills, 1 to 5" icon={Star} tone="text-violet-400" />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">

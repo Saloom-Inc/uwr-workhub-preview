@@ -33,6 +33,8 @@ async function sweep(theme, width, list) {
   for (const path of list) {
     await page.goto(BASE + path)
     await page.waitForTimeout(1200)
+    // the greeting fades in letter by letter; on a slow machine that is still running here, and half-faded text reads as low contrast.
+    await page.waitForFunction(() => ![...document.querySelectorAll('h1 span')].some((el) => getComputedStyle(el).opacity < 1), null, { timeout: 8000 }).catch(() => problems.push(`${path} heading never finished appearing`))
     // the click-spark layer lies over the whole page and stops axe reading any colours, so take it out first.
     await page.addStyleTag({ content: '.pointer-events-none.absolute.inset-0, canvas { display: none !important }' })
     await page.addScriptTag({ content: axe })
@@ -78,8 +80,14 @@ async function keyboard() {
     return /Search or jump/.test(await focused())
   })
   for (const [path, name] of [['/sales?tab=leads', 'lead'], ['/training', 'training session'], ['/marketing?tab=campaigns', 'campaign']]) {
-    await step(`${name} row opens`, async () => { await go(path); await page.locator('tbody button').first().focus(); await press('Enter'); return !!await page.locator('dialog[open]').count() })
+    await step(`${name} row opens`, async () => { await go(path); await page.locator('main tbody button, main li > button').first().focus(); await press('Enter'); return !!await page.locator('dialog[open]').count() })
   }
+  await step('issue counts filter the list and Students switches to a table', async () => {
+    await go('/issues'); const before = await page.locator('main tbody tr').count()
+    await page.getByRole('group', { name: 'Status' }).getByRole('button').nth(3).focus(); await press('Enter'); const after = await page.locator('main tbody tr').count()
+    await go('/students'); await page.getByRole('button', { name: 'Table' }).focus(); await press('Enter')
+    return after > 0 && after < before && await page.locator('main tbody a, main tbody button').count() > 0
+  })
   await step('team report row opens', async () => { await go('/daily?view=team'); await page.locator('tbody button[aria-expanded]').first().focus(); await press('Enter'); return !!await page.locator('button[aria-expanded=true]').count() })
   await step('availability is marked with arrows and Space', async () => {
     await go('/availability'); await page.getByRole('button', { name: 'Edit a week' }).click(); await page.waitForTimeout(400)
@@ -107,5 +115,5 @@ await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l),
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
-console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 10 keyboard checks. No problems found.`)
+console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 11 keyboard checks. No problems found.`)
 process.exit(0)

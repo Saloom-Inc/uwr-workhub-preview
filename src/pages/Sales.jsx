@@ -90,7 +90,7 @@ function Today({ openLead }) {
         <Stat label="Enrolled (paid)" value={s.enrolled} hint={s.conversion == null ? 'No decisions yet' : `${Math.round(s.conversion * 100)}% of decided leads`} icon={CheckCircle2} tone="text-emerald-400" />
         <Stat label="Fees collected" value={aed(s.collected)} hint="Paid this month" icon={Banknote} tone="text-emerald-400" />
         <Stat label="Not contacted in 24h" value={fresh.length} hint="First call within 24 hours" icon={Clock} tone="text-rose-400" warn={fresh.length > 0} />
-        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} families, ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} />
+        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} ${owed.length === 1 ? 'family' : 'families'}, ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

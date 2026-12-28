@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ExternalLink, Plus } from 'lucide-react'
+import { ClipboardCheck, Clapperboard, ExternalLink, FileText, Library, NotebookText, Plus, Wrench } from 'lucide-react'
 import { useStore } from '../data/store'
 import Board from '../components/Board'
-import { Avatar, Modal, PageHeader, RecordForm } from '../components/ui'
+import { Avatar, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { CONTENT_STAGES, CONTENT_TYPES } from '../data/constants'
 import { dueLabel } from '../data/dates'
 
@@ -19,6 +19,9 @@ const fields = (members) => {
   ]
 }
 
+const TYPE = { Curriculum: [Library, '#8fe0b8'], 'Lesson plan': [NotebookText, '#ffcf45'], Video: [Clapperboard, '#ffab7a'], Worksheet: [FileText, '#8ccbf5'], 'Kit guide': [Wrench, '#c3b3f5'], Assessment: [ClipboardCheck, '#f8c6dc'] }
+const icon = (type) => { const I = (TYPE[type] || TYPE.Curriculum)[0]; return <I size={12} aria-hidden="true" /> }
+
 export default function Content() {
   const { content, members, add, update, remove, memberName } = useStore()
   const [editing, setEditing] = useState(null)
@@ -32,11 +35,7 @@ export default function Content() {
         subtitle="Drag items through the pipeline as they move from idea to published."
         action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> New item</button>}
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {['All', ...CONTENT_TYPES].map((t) => (
-          <button key={t} onClick={() => setType(t)} className={`rounded-full px-3 py-1 text-sm ${type === t ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{t}</button>
-        ))}
-      </div>
+      <div className="mb-5"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /></div>
       <Board
         columns={CONTENT_STAGES}
         items={items}
@@ -46,8 +45,8 @@ export default function Content() {
           const due = dueLabel(c.due, c.stage === 'Published')
           return (
             <button className="w-full text-left" onClick={() => setEditing(c)}>
-              <p className="text-[11px] text-zinc-500">{c.type}</p>
-              <p className="mt-0.5 text-sm">{c.title}</p>
+              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
+              <p className="mt-2 font-medium leading-snug">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
                 <span className="flex -space-x-1.5">
                   <Avatar name={memberName(c.ownerId)} size="h-6 w-6" />

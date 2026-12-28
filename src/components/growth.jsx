@@ -1,6 +1,6 @@
 // Building blocks shared by the Sales and Marketing pages.
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight, Send, Check, MessageSquareText } from 'lucide-react'
 import { useStore } from '../data/store'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
@@ -30,14 +30,19 @@ export function Tabs({ tabs, tab, setTab }) {
   )
 }
 
-export function Stat({ label, value, hint, icon: Icon, tone = 'text-zinc-400', warn }) {
-  return (
-    <div className="anim-item lift panel p-4">
-      <div className="flex items-center justify-between"><p className="text-[13px] text-zinc-400">{label}</p>{Icon && <Icon size={16} className={tone} />}</div>
-      <p className={`mt-2 text-[26px] font-semibold tabular-nums tracking-tight ${warn ? 'text-rose-400' : 'text-zinc-100'}`}>{value}</p>
-      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
-    </div>
-  )
+const CHIP = { 'text-brand-400': '#8fe0b8', 'text-emerald-400': '#8fe0b8', 'text-rose-400': '#ffab7a', 'text-amber-400': '#ffcf45', 'text-violet-400': '#c3b3f5', 'text-sky-400': '#8ccbf5' }
+/** A number worth knowing, with its icon on a coloured tile. */
+export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to }) {
+  const body = (<>
+    <span className="flex items-start justify-between gap-2">
+      <span className="text-sm text-zinc-400">{label}</span>
+      {Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: CHIP[tone] || CHIP['text-sky-400'] }}><Icon size={19} aria-hidden="true" /></span>}
+    </span>
+    <span className={`figure mt-1 block text-3xl ${warn ? 'text-rose-400' : 'text-zinc-100'}`}>{value}</span>
+    {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
+  </>)
+  const cls = 'anim-item lift panel block h-full p-4'
+  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
 export const useOptions = () => {

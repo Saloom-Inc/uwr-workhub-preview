@@ -36,7 +36,7 @@ export const NAV_ITEMS = SECTIONS.flatMap((s) => s.items)
 
 export const pageMeta = (pathname) => {
   const hit = NAV_ITEMS.find((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))
-  return hit ? { icon: hit.icon } : null
+  return hit ? { icon: hit.icon, to: hit.to } : null
 }
 
 // People on these teams work on growth, not delivery: they don't get the training pages

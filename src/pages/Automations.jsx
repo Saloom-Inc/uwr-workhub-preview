@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Play, Pencil, Trash2, Clock, Zap } from 'lucide-react'
+import { CalendarDays, CircleCheckBig, FileText, PhoneCall, Plus, Play, Pencil, Trash2, Clock, Zap } from 'lucide-react'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
@@ -16,14 +16,19 @@ const ago = (iso) => {
   return `${Math.round(m / 1440)}d ago`
 }
 
+/** What kind of thing sets the rule off, as a coloured tile. */
+const KIND = { task: [CircleCheckBig, '#8ccbf5'], lead: [PhoneCall, '#ffcf45'], session: [CalendarDays, '#8fe0b8'], person: [FileText, '#c3b3f5'] }
+
 function RuleRow({ rule, onEdit }) {
   const { update, remove, memberName, projects } = useStore()
   const projectName = (id) => projects.find((p) => p.id === id)?.name ?? 'a project'
   const { when, then } = describe(rule, { memberName, projectName })
   const timed = TRIGGERS[rule.trigger]?.timed
+  const [Icon, ground] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, '#ffab7a']
   return (
     <li className="flex flex-wrap items-start gap-4 px-5 py-4">
-      <div className="pt-0.5">
+      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: ground }}><Icon size={20} /></span>
+      <div className="order-last pt-1.5">
         <Switch label={rule.name || 'Automation'} isLabelHidden value={!!rule.enabled} onChange={(v) => update('automations', rule.id, { enabled: v })} />
       </div>
       <div className="min-w-0 flex-1">
