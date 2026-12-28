@@ -26,6 +26,8 @@ const courseFields = (programs) => [
   { name: 'published', label: 'Show to sales and marketing', type: 'select', options: [{ value: 'true', label: 'Yes, ready to share' }, { value: 'false', label: 'Not yet, draft' }] },
 ]
 
+const LEVELS = ['Junior', 'Intermediate', 'Senior']
+
 const lines = (t) => String(t || '').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean)
 
 /** "Q: ...\nanswer" pairs. Lines before the first Q: are ignored. */
@@ -85,12 +87,15 @@ export default function CourseLibrary() {
   const [q, setQ] = useState('')
   const [program, setProgram] = useState('')
   const [edit, modal] = useCourseEditor()
-  const programName = (id) => programs.find((p) => p.id === id)?.name || 'Other courses'
+  // Courses without a program are grouped by level (Junior, Intermediate, Senior) instead of one long list.
+  const groupOf = (c) => c.programId || (LEVELS.includes(c.level) ? c.level : '')
+  const groupName = (g) => (LEVELS.includes(g) ? `${g} courses` : programs.find((p) => p.id === g)?.name || 'Other courses')
+  const groupRank = (g) => (LEVELS.includes(g) ? 50 + LEVELS.indexOf(g) : programs.find((p) => p.id === g)?.sort ?? 99)
   const list = courses
     .filter((c) => isOps || c.published !== false)
     .filter((c) => !program || c.programId === program)
     .filter((c) => !q || `${c.name} ${c.level} ${c.audience} ${c.description}`.toLowerCase().includes(q.toLowerCase()))
-  const groups = [...new Set(list.map((c) => c.programId || ''))].sort((a, b) => (programs.find((p) => p.id === a)?.sort ?? 99) - (programs.find((p) => p.id === b)?.sort ?? 99))
+  const groups = [...new Set(list.map(groupOf))].sort((a, b) => groupRank(a) - groupRank(b))
 
   return (
     <>
@@ -113,19 +118,19 @@ export default function CourseLibrary() {
 
       {groups.map((g) => (
         <section key={g || 'none'} className="anim-item panel mb-5">
-          <h2 className="px-5 pb-1 pt-4 text-sm font-semibold text-zinc-200">{programName(g)}</h2>
+          <h2 className="px-5 pb-1 pt-4 text-sm font-semibold text-zinc-200">{groupName(g)}</h2>
           <ul className="divide-y divide-zinc-700/70">
-            {list.filter((c) => (c.programId || '') === g).map((c) => {
+            {list.filter((c) => groupOf(c) === g).map((c) => {
               const s = stats[c.id]
               return (
                 <li key={c.id}>
                   <button onClick={() => navigate(`/courses/${c.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2 font-medium text-zinc-100">{c.name}
-                        {c.level && <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] font-normal text-zinc-400">{c.level}</span>}
+                        {c.level && c.level !== g && <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] font-normal text-zinc-400">{c.level}</span>}
                         {c.published === false && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-normal text-amber-400">Draft</span>}
                       </span>
-                      <span className="mt-0.5 block truncate text-sm text-zinc-400">{[c.audience, c.duration || `${c.sessionsPlanned} sessions`].filter(Boolean).join(', ')}</span>
+                      <span className="mt-0.5 block truncate text-sm text-zinc-400">{[c.audience || c.format, c.duration || `${c.sessionsPlanned} sessions`].filter(Boolean).join(', ')}</span>
                     </span>
                     <span className="hidden text-right text-sm sm:block">
                       <span className="block text-zinc-200">{c.price || 'Price not set'}</span>
