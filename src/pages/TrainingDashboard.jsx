@@ -84,7 +84,7 @@ export default function TrainingDashboard() {
           <p className="mb-4 text-xs text-zinc-500">Booked hours against the hours each trainer marked free.</p>
           <div className="space-y-3">
             {load.map((t) => (
-              <div key={t.id} className="grid grid-cols-[160px_1fr_110px] items-center gap-3 text-sm">
+              <div key={t.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_110px] items-center gap-3 text-sm">
                 <span className="flex items-center gap-2 truncate"><Avatar name={memberName(t.id)} size="h-6 w-6" />{memberName(t.id)}</span>
                 <div title={`${t.booked} h booked of ${t.free} h free`}><Bar pct={t.free ? (t.booked / t.free) * 100 : t.booked ? 100 : 0} tone={t.free && t.booked > t.free ? 'bg-rose-500' : 'bg-brand-500'} /></div>
                 <span className="text-right text-xs tabular-nums text-zinc-400">{t.booked}h / {t.free ? `${t.free}h free` : 'no availability'}{t.due ? <span className="block text-amber-400">{t.due} feedback due</span> : null}</span>
@@ -118,7 +118,7 @@ export default function TrainingDashboard() {
         </div>
         <div className="space-y-3">
           {reporters.map((r) => (
-            <div key={r.id} className="grid grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
+            <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
               <span className="flex items-center gap-2 truncate"><Avatar name={memberName(r.id)} size="h-6 w-6" />{memberName(r.id)}</span>
               <div title={`${r.done} of ${r.planned} to-dos done`}><Bar pct={r.pct ?? 0} tone="bg-brand-500" /></div>
               <span className="text-right text-xs tabular-nums text-zinc-400"><span className={`font-semibold ${scoreTone(r.pct)}`}>{r.pct == null ? '–' : `${r.pct}%`}</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
@@ -132,7 +132,7 @@ export default function TrainingDashboard() {
         <h2 className="mb-4 font-medium">Courses: average progress of active students</h2>
         <div className="space-y-3">
           {courseRows.map(({ c, n, pct }) => (
-            <div key={c.id} className="grid grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
+            <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
               <span className="truncate">{c.name}{c.level && <span className="ml-1.5 text-xs text-zinc-500">{c.level}</span>}</span>
               <Bar pct={pct} tone="bg-brand-500" />
               <span className="text-right text-xs tabular-nums text-zinc-400">{pct}%, {n} student{n === 1 ? '' : 's'}</span>

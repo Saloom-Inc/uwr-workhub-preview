@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Maximize2, Minimize2, X, Flame, Trophy, Radio } from 'lucide-react'
+import { setStill, useStill } from '../data/theme'
+import { Maximize2, Minimize2, X, Flame, Trophy, Radio, Pause, Play } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import Aurora from '../components/reactbits/Aurora'
 import DecryptedText from '../components/reactbits/DecryptedText'
@@ -103,6 +104,7 @@ const HEAT_DAYS = 14
 export default function Mission() {
   const { projects, tasks, trainings, content, members, memberName } = useStore()
   const [full, setFull] = useState(false)
+  const still = useStill()
   const [win, setWin] = useState(null)
   const minute = useNow(60000)
   useEffect(() => { setWinGlobal = setWin; return () => { setWinGlobal = () => {} } }, [])
@@ -177,9 +179,9 @@ export default function Mission() {
   ]
 
   return (
-    <div className="theme-dark relative h-full overflow-hidden bg-black text-zinc-100">
+    <main className="theme-dark relative h-full overflow-hidden bg-black text-zinc-100">
       <div className="pointer-events-none absolute inset-0 opacity-70">
-        <Aurora colorStops={['#0a7a4c', '#ffcf45', '#2f8f6b']} amplitude={1.1} blend={0.6} speed={0.6} />
+        {!still && <Aurora colorStops={['#0a7a4c', '#ffcf45', '#2f8f6b']} amplitude={1.1} blend={0.6} speed={0.6} />}
       </div>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,transparent_0%,var(--color-board)_75%)]" />
 
@@ -198,6 +200,7 @@ export default function Mission() {
           <div className="flex items-center gap-5">
             <Clock />
             <div className="flex gap-1">
+              <button onClick={() => setStill(!still)} aria-pressed={still} title="Pause animations" className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-snow">{still ? <Play size={18} /> : <Pause size={18} />}</button>
               <button onClick={toggleFull} className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-snow" title="Full screen">{full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
               <Link to="/" className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-snow" title="Back to WorkHub"><X size={18} /></Link>
             </div>
@@ -219,14 +222,14 @@ export default function Mission() {
             <Title right={<span className="flex items-center gap-2 text-[11px] text-zinc-500">quiet {[0, 1, 2, 3, 4].map((v) => <i key={v} className="h-3 w-3 rounded" style={{ background: heatColor(v) }} />)} overloaded</span>}>
               <span className="flex items-center gap-2"><Flame size={14} className="text-orange-400" /> Workload, next 14 days</span>
             </Title>
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Workload, next 14 days" className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-1">
                 <thead>
                   <tr className="text-[10px] text-zinc-500">
-                    <th className="w-40 text-left font-medium" />
+                    <th className="w-40 text-left font-medium"><span className="sr-only">Person</span></th>
                     <th className="font-medium text-rose-400">Late</th>
                     {days.map((d, i) => (
-                      <th key={i} className={`font-medium ${i === 0 ? 'text-brand-400' : ''} ${[0, 6].includes(d.getDay()) ? 'opacity-50' : ''}`}>
+                      <th key={i} className={`font-medium ${i === 0 ? 'text-brand-400' : ''} ${[0, 6].includes(d.getDay()) ? 'font-normal' : ''}`}>
                         {d.toLocaleDateString(undefined, { weekday: 'narrow' })}<br />{d.getDate()}
                       </th>
                     ))}
@@ -236,7 +239,7 @@ export default function Mission() {
                   {heat.map(({ m, late, cells }) => (
                     <tr key={m.id}>
                       <td><span className="flex items-center gap-2 text-sm"><Avatar name={m.name} size="h-7 w-7" /><span className="truncate">{m.name}</span></span></td>
-                      <td><div className={`flex h-8 items-center justify-center rounded-md text-xs font-bold ${late ? 'animate-pulse bg-rose-500/30 text-rose-200' : 'bg-white/[0.03] text-zinc-600'}`}>{late || ''}</div></td>
+                      <td><div className={`flex h-8 items-center justify-center rounded-md text-xs font-bold ${late ? 'animate-pulse bg-rose-500/30 text-rose-200' : 'bg-white/[0.03] text-zinc-500'}`}>{late || ''}</div></td>
                       {cells.map((v, i) => (
                         <td key={i}>
                           <div title={`${v} load`} className={`h-8 rounded-md transition-opacity ${i === 0 ? 'ring-1 ring-brand-400/60' : ''}`} style={{ background: heatColor(Math.min(v, 4)) }} />
@@ -331,6 +334,6 @@ export default function Mission() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   )
 }

@@ -139,7 +139,7 @@ export default function Meetings() {
               <li key={a.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-zinc-100">{a.action}</span>
-                  <span className={`block text-xs ${a.due && a.due < t0 ? 'text-rose-500' : 'text-zinc-500'}`}>{a.due ? `Due ${fmtDate(a.due)}` : 'No date'}{a.meeting ? `, from ${a.meeting.title}` : ''}</span>
+                  <span className={`block text-xs ${a.due && a.due < t0 ? 'text-rose-400' : 'text-zinc-500'}`}>{a.due ? `Due ${fmtDate(a.due)}` : 'No date'}{a.meeting ? `, from ${a.meeting.title}` : ''}</span>
                 </span>
                 <label className="sr-only" htmlFor={`my-${a.id}`}>Status</label>
                 <select id={`my-${a.id}`} className="input h-8 w-36 py-0 text-xs" value={a.status} onChange={(e) => update('teamActions', a.id, { status: e.target.value })}>{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
@@ -189,7 +189,7 @@ function ActionRow({ a, people, onCarry, onDelete }) {
       <Avatar name={memberName(a.ownerId)} size="h-7 w-7" />
       <span className="min-w-0 flex-1">
         <span className={`block text-sm ${a.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{a.action}</span>
-        <span className={`block text-xs ${a.due && a.due < t0 && a.status !== 'Done' ? 'text-rose-500' : 'text-zinc-500'}`}>{a.ownerId ? memberName(a.ownerId) : 'No owner'}{a.due ? `, due ${fmtDate(a.due)}` : ''}</span>
+        <span className={`block text-xs ${a.due && a.due < t0 && a.status !== 'Done' ? 'text-rose-400' : 'text-zinc-500'}`}>{a.ownerId ? memberName(a.ownerId) : 'No owner'}{a.due ? `, due ${fmtDate(a.due)}` : ''}</span>
         <span className="mt-2 flex flex-wrap items-center gap-2">
           {people && (
             <>

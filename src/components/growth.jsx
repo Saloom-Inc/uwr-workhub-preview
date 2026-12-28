@@ -73,7 +73,11 @@ export function CrudTable({ collection, rows, columns, fields, title, hint, addL
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} onClick={() => setEditing(r)} className={`cursor-pointer border-t border-zinc-800 transition hover:bg-white/[0.03] ${rowClass?.(r) ?? ''}`}>
-                  {columns.map((c) => <td key={c.key} className={`px-3 py-2.5 align-middle text-zinc-300 first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.render ? c.render(r) : r[c.key] || <span className="text-zinc-600">–</span>}</td>)}
+                  {columns.map((c, i) => {
+                    const cell = c.render ? c.render(r) : r[c.key] || <span className="text-zinc-500">–</span>
+                    // The first cell is a real button, so the row opens from the keyboard and screen readers too.
+                    return <td key={c.key} className={`px-3 py-2.5 align-middle text-zinc-300 first:pl-5 last:pr-5 ${c.className ?? ''}`}>{i === 0 ? <button type="button" className="min-h-6 text-left hover:underline">{cell}</button> : cell}</td>
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -136,7 +140,7 @@ export function TargetsTable({ mode, month, setMonth }) {
                 </td>
                 <td className="px-3">
                   {mode === 'sales'
-                    ? <input type="number" min="0" defaultValue={r.target || ''} onBlur={(e) => num(e.target.value) !== r.target && save(r, { enrolmentTarget: num(e.target.value) })} className="input h-8 w-20" />
+                    ? <input aria-label="Target" type="number" min="0" defaultValue={r.target || ''} onBlur={(e) => num(e.target.value) !== r.target && save(r, { enrolmentTarget: num(e.target.value) })} className="input h-8 w-20" />
                     : <span className="tabular-nums">{r.target || '–'}</span>}
                 </td>
                 {mode === 'sales' ? <>
@@ -146,7 +150,7 @@ export function TargetsTable({ mode, month, setMonth }) {
                   <td className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
                   <td className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
                 </> : <>
-                  <td className="px-3"><div className="flex items-center gap-1"><input type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
+                  <td className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
                   <td className="px-3 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
                   <td className="px-3">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
                   <td className="px-3 tabular-nums">{r.enrolled}</td>
@@ -184,7 +188,7 @@ export function ActionsPanel({ team }) {
         { key: 'ownerId', label: 'Owner', render: (r) => (r.ownerId ? <span className="flex items-center gap-2"><Avatar name={memberName(r.ownerId)} size="h-6 w-6" />{memberName(r.ownerId)}</span> : '–') },
         { key: 'due', label: 'Due', render: (r) => <span className={r.due && r.due < t0 && !['Done', 'Missed'].includes(r.status) ? 'font-medium text-rose-400' : ''}>{r.due ? fmtDate(r.due) : '–'}</span> },
         { key: 'status', label: 'Status', render: (r) => (
-          <select value={r.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+          <select aria-label="Status" value={r.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         ) },
         { key: 'notes', label: 'Notes', render: (r) => <span className="text-xs text-zinc-500">{r.notes}</span> },
       ]} />
@@ -238,7 +242,7 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
           {report?.reviewNote && <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Review</p>{report.reviewNote}</div>}
           {isOps && report?.submittedAt && (
             <div className="flex gap-2 border-t border-zinc-800 pt-3">
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Decision or note for the team" className="input" />
+              <input aria-label="Decision or note for the team" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Decision or note for the team" className="input" />
               <button onClick={() => { update('teamReports', report.id, { reviewNote: note || report.reviewNote || 'Reviewed', reviewedAt: new Date().toISOString() }); setNote('') }} className="btn-primary shrink-0"><Check size={15} /> {report.reviewedAt ? 'Save' : 'Mark reviewed'}</button>
             </div>
           )}

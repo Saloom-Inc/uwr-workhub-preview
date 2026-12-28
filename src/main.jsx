@@ -9,7 +9,7 @@ import { MotionConfig } from 'motion/react'
 import { Theme } from '@astryxdesign/core/theme'
 import { circuitTheme } from './theme/circuitTheme'
 import App from './App.jsx'
-import { initTheme, useThemeChoice } from './data/theme'
+import { initTheme, useStill, useThemeChoice } from './data/theme'
 import { StoreProvider } from './data/store.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import PublicReport from './pages/PublicReport.jsx'
@@ -20,7 +20,8 @@ initTheme()
 
 function Root({ children }) {
   const mode = useThemeChoice()
-  return <Theme theme={circuitTheme} mode={mode}><MotionConfig reducedMotion="user">{children}</MotionConfig></Theme>
+  const still = useStill()
+  return <Theme theme={circuitTheme} mode={mode}><MotionConfig reducedMotion={still ? 'always' : 'user'}>{children}</MotionConfig></Theme>
 }
 
 createRoot(document.getElementById('root')).render(

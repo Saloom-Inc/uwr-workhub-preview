@@ -38,7 +38,7 @@ export default function CalendarPage() {
         title="Calendar"
         subtitle="Tasks, training sessions, content deadlines and project due dates."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CalendarSubscribe />
             <button className="btn-ghost p-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium">{cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
@@ -56,7 +56,7 @@ export default function CalendarPage() {
             const dayEvents = events.filter((e) => e.date === key)
             const inMonth = d.getMonth() === cursor.getMonth()
             return (
-              <div key={key} className={`min-h-28 border-b border-r border-white/5 p-1.5 ${inMonth ? '' : 'bg-black/20 opacity-50'}`}>
+              <div key={key} className={`min-h-28 border-b border-r border-white/5 p-1.5 ${inMonth ? '' : 'bg-zinc-800/60'}`}>
                 <span className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayIso ? 'bg-brand-500 text-on-brand' : 'text-zinc-400'}`}>{d.getDate()}</span>
                 <div className="space-y-1">
                   {dayEvents.slice(0, 3).map((e, i) => (

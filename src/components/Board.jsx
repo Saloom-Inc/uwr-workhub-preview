@@ -21,7 +21,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
             className={`flex min-h-64 flex-col rounded-lg border p-2.5 transition duration-200 ${over === col ? 'border-brand-500/50 bg-brand-500/[0.06]' : 'border-zinc-700/60 bg-zinc-800/60'}`}
           >
             <div className="mb-3 flex items-center justify-between px-1">
-              <h3 className="text-xs font-semibold text-zinc-400">{col}</h3>
+              <h2 className="text-xs font-semibold text-zinc-400">{col}</h2>
               <span className="rounded-full bg-white/5 px-2 text-xs text-zinc-400">{colItems.length}</span>
             </div>
             <div className="flex flex-col gap-2">

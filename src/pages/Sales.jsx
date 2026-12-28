@@ -162,7 +162,7 @@ function Pipeline({ openLead }) {
                   </div>
                 </div>
               ))}
-              {!items.length && <div className="rounded-lg border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-600">Empty</div>}
+              {!items.length && <div className="rounded-lg border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-500">Empty</div>}
             </div>
           </div>
         )
@@ -190,9 +190,9 @@ function LeadLog() {
       rows={rows} fields={fields} fromForm={fromLeadForm}
       defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', nextFollowUp: t0 }}
       extra={<>
-        <div className="relative"><Search size={14} className="absolute top-2.5 left-2.5 text-zinc-500" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-9 w-40 pl-8" /></div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="input h-9 w-40"><option value="open">Open leads</option><option value="all">All</option>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-        <select value={program} onChange={(e) => setProgram(e.target.value)} className="input h-9 w-48"><option value="">All programs</option>{programOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <div className="relative"><Search size={14} className="absolute top-2.5 left-2.5 text-zinc-500" /><input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-9 w-40 pl-8" /></div>
+        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="input h-9 w-40"><option value="open">Open leads</option><option value="all">All</option>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+        <select aria-label="Program" value={program} onChange={(e) => setProgram(e.target.value)} className="input h-9 w-48"><option value="">All programs</option>{programOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
       </>}
       empty="No enquiries match."
       columns={[
@@ -201,8 +201,8 @@ function LeadLog() {
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
         { key: 'source', label: 'Source' },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },
-        { key: 'status', label: 'Status', render: (l) => <select value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('leads', l.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
-        { key: 'nextFollowUp', label: 'Next follow-up', render: (l) => (isOpen(l) ? (l.nextFollowUp ? <span className={l.nextFollowUp < t0 ? 'font-medium text-rose-400' : l.nextFollowUp === t0 ? 'font-medium text-amber-400' : ''}>{fmtDate(l.nextFollowUp)}</span> : <span className="text-xs font-medium text-amber-400">Missing</span>) : <span className="text-zinc-600">–</span>) },
+        { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('leads', l.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
+        { key: 'nextFollowUp', label: 'Next follow-up', render: (l) => (isOpen(l) ? (l.nextFollowUp ? <span className={l.nextFollowUp < t0 ? 'font-medium text-rose-400' : l.nextFollowUp === t0 ? 'font-medium text-amber-400' : ''}>{fmtDate(l.nextFollowUp)}</span> : <span className="text-xs font-medium text-amber-400">Missing</span>) : <span className="text-zinc-500">–</span>) },
         { key: 'fee', label: 'Fee', render: (l) => (l.fee ? aed(l.fee) : '–') },
         { key: 'reasonLost', label: 'Reason lost', render: (l) => (l.status === 'Lost' ? l.reasonLost || <span className="text-xs text-amber-400">Add reason</span> : '') },
       ]} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, FolderKanban, CornerDownLeft, School } from 'lucide-react'
 import { useStore } from '../data/store'
@@ -12,19 +12,27 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [i, setI] = useState(0)
+  const before = useRef(null)
   const navigate = useNavigate()
   const openIssue = useOpenIssue()
 
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen((o) => !o); setQ(''); setI(0) }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); before.current = document.activeElement; setOpen((o) => !o); setQ(''); setI(0) }
       if (e.key === 'Escape') setOpen(false)
     }
-    const onOpen = () => { setOpen(true); setQ(''); setI(0) }
+    const onOpen = () => { before.current = document.activeElement; setOpen(true); setQ(''); setI(0) }
     window.addEventListener('keydown', onKey)
     window.addEventListener('wh:palette', onOpen)
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('wh:palette', onOpen) }
   }, [])
+
+  // Give the keyboard back to where it was when the search closes.
+  useEffect(() => {
+    if (!open) return undefined
+    const from = before.current
+    return () => { if (document.activeElement === document.body && from?.isConnected) from.focus() }
+  }, [open])
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -41,11 +49,12 @@ export default function CommandPalette() {
   const go = (r) => { setOpen(false); r?.run() }
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/30 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
-      <div className="panel w-full max-w-xl overflow-hidden bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Search" className="panel w-full max-w-xl overflow-hidden bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-white/10 px-4">
           <Search size={16} className="text-zinc-500" />
-          <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0) }} placeholder="Search issues, projects, pages…"
+          <input aria-label="Search issues, projects, pages" role="combobox" aria-expanded="true" aria-controls="cp-list" aria-activedescendant={results.length ? `cp-${i}` : undefined} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0) }} placeholder="Search issues, projects, pages…"
             onKeyDown={(e) => {
+              if (e.key === 'Tab') e.preventDefault() // the field is the only stop; arrows pick a result
               if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, results.length - 1)) }
               if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)) }
               if (e.key === 'Enter') go(results[i])
@@ -53,18 +62,18 @@ export default function CommandPalette() {
             className="h-12 flex-1 bg-transparent text-sm outline-none" />
           <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-zinc-500">ESC</kbd>
         </div>
-        <ul className="max-h-96 overflow-y-auto p-2">
+        <ul id="cp-list" role="listbox" aria-label="Results" className="max-h-96 overflow-y-auto p-2">
           {results.map((r, idx) => (
-            <li key={r.kind + (r.t?.id || r.label)}>
-              <button onMouseEnter={() => setI(idx)} onClick={() => go(r)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${idx === i ? 'bg-brand-500/10 text-zinc-100' : 'text-zinc-300'}`}>
+            <li key={r.kind + (r.t?.id || r.label)} id={`cp-${idx}`} role="option" aria-selected={idx === i}>
+              <button tabIndex={-1} onMouseEnter={() => setI(idx)} onClick={() => go(r)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${idx === i ? 'bg-brand-500/10 text-zinc-100' : 'text-zinc-300'}`}>
                 {r.kind === 'issue' ? <TypeIcon type={r.t.type} /> : r.kind === 'project' ? <FolderKanban size={14} className="text-zinc-500" /> : r.kind === 'student' ? <School size={14} className="text-zinc-500" /> : <CornerDownLeft size={14} className="text-zinc-500" />}
                 {r.sub && <span className="font-mono text-xs text-zinc-500">{r.sub}</span>}
                 <span className="flex-1 truncate">{r.label}</span>
-                <span className="text-[10px] text-zinc-600">{r.kind}</span>
+                <span className="text-[10px] text-zinc-500">{r.kind}</span>
               </button>
             </li>
           ))}
-          {!results.length && <li className="px-3 py-6 text-center text-sm text-zinc-500">No matches.</li>}
+          {!results.length && <li role="option" aria-selected="false" aria-disabled="true" className="px-3 py-6 text-center text-sm text-zinc-500">No matches.</li>}
         </ul>
       </div>
     </div>

@@ -64,7 +64,7 @@ export default function Integrations() {
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-zinc-300"><Icon size={19} /></span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers' || name === 'Booking alerts') ? '…' : status}</span>
             </div>
-            <h3 className="mt-4 font-medium">{name}</h3>
+            <h2 className="mt-4 font-medium">{name}</h2>
             <p className="mt-1 flex-1 text-sm text-zinc-400">{what}</p>
             {note && <p className="mt-2 text-xs text-zinc-500">{note}</p>}
             {to && <Link to={to} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-400 hover:underline">{cta} <ArrowRight size={14} /></Link>}
@@ -74,7 +74,7 @@ export default function Integrations() {
       {live && isAdmin && (ch?.email || ch?.whatsapp) && (
         <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h3 className="font-medium">Send me a test</h3>
+            <h2 className="font-medium">Send me a test</h2>
             <p className="mt-1 text-sm text-zinc-400">Sends your own morning summary now, by email and WhatsApp (if you have a number).</p>
             {test && <p className="mt-2 text-sm text-zinc-300">{test}</p>}
           </div>
@@ -84,7 +84,7 @@ export default function Integrations() {
       {live && isAdmin && ch?.whatsapp && (
         <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h3 className="font-medium">Test the trainer WhatsApp</h3>
+            <h2 className="font-medium">Test the trainer WhatsApp</h2>
             <p className="mt-1 text-sm text-zinc-400">Sends a sample 15-minute session reminder to your own number (from Team).</p>
             {waTest && <p className="mt-2 text-sm text-zinc-300">{waTest}</p>}
           </div>
@@ -92,7 +92,7 @@ export default function Integrations() {
         </div>
       )}
       {!live && <div className="mt-10 panel p-5">
-        <h3 className="font-medium">Sample data</h3>
+        <h2 className="font-medium">Sample data</h2>
         <p className="mt-1 text-sm text-zinc-400">Data is saved in this browser only for now. Reset brings back the sample projects and people.</p>
         <button className="btn mt-3 border border-white/10 text-zinc-300 hover:bg-white/5" onClick={() => { if (window.confirm('Reset all data to the sample set?')) reset() }}>Reset to sample data</button>
       </div>}

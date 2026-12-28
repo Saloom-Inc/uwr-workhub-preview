@@ -69,7 +69,7 @@ export default function GoogleConnect() {
         <div className="flex gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-snow"><GoogleMark /></span>
           <div>
-            <h3 className="font-medium">My Google account</h3>
+            <h2 className="font-medium">My Google account</h2>
             <p className="mt-1 max-w-xl text-sm text-zinc-400">
               Connect once. Sessions you're booked on go straight into your Google Calendar (and move or disappear when they change),
               and each student gets a Drive folder shared with their trainer. WorkHub only sees calendar events and files it creates.

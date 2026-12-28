@@ -48,7 +48,7 @@ export default function Sessions() {
           {isOps && <button className="btn-primary" onClick={() => setBooking(true)}><CalendarPlus size={16} /> Book session</button>}
         </div>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select className="input h-9 w-52" value={trainer} onChange={(e) => setTrainer(e.target.value)}>
+        <select aria-label="Trainer" className="input h-9 w-52" value={trainer} onChange={(e) => setTrainer(e.target.value)}>
           {isOps && <option value="">All trainers</option>}
           {[...new Set([me, ...trainerIds])].filter(Boolean).map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}
         </select>
@@ -68,7 +68,7 @@ export default function Sessions() {
             <div key={d} className={`min-h-40 rounded-lg border p-2 ${date === t0 ? 'border-brand-500/40 bg-brand-500/[0.04]' : 'border-white/[0.06] bg-white/[0.015]'}`}>
               <p className="mb-2 px-1 text-xs font-medium text-zinc-400">{d} <span className={date === t0 ? 'text-brand-400' : 'text-zinc-500'}>{fmtDate(date)}</span></p>
               <div className="space-y-2">{items.map((x) => <Card key={x.id} x={x} />)}</div>
-              {!items.length && <p className="px-1 text-[11px] text-zinc-600">—</p>}
+              {!items.length && <p className="px-1 text-[11px] text-zinc-500">—</p>}
             </div>
           )
         })}

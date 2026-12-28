@@ -36,7 +36,7 @@ export default function Projects() {
             return (
               <Link key={p.id} to={`/projects/${p.id}`} className="anim-item lift panel block p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-medium"><span className="mr-2 font-mono text-xs text-zinc-500">{p.key}</span>{p.name}</h3>
+                  <h2 className="font-medium"><span className="mr-2 font-mono text-xs text-zinc-500">{p.key}</span>{p.name}</h2>
                   <span className="shrink-0"><Badge value={p.status} /></span>
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">{p.client}, {p.team}</p>

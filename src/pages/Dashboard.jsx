@@ -92,7 +92,8 @@ function Hero({ firstName, stats, calm }) {
       <div className="relative flex items-center justify-between gap-8 px-6 pb-7 pt-7 sm:px-9 sm:pt-9">
         <div className="min-w-0">
           <p className="mb-2 text-sm text-board-muted">{date}</p>
-          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" />
+          <h1 className="sr-only">Home, {greeting().toLowerCase()} {firstName}</h1>
+          <div aria-hidden="true"><BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" /></div>
           <div className="mt-6 flex flex-wrap gap-2">
             {view.isOps && open('/sessions')
               ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
@@ -166,7 +167,7 @@ export default function Dashboard() {
               {dueSoon.map((t) => {
                 const due = dueLabel(t.due)
                 return (
-                  <li key={t.id} onClick={() => openIssue(t.id)} className="-mx-2 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-white/[0.03]">
+                  <li key={t.id}><button type="button" onClick={() => openIssue(t.id)} className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer text-left items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-white/[0.03]">
                     <Avatar name={memberName(t.assigneeId)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{t.title}</p>
@@ -174,7 +175,7 @@ export default function Dashboard() {
                     </div>
                     <Badge value={t.priority} kind="priority" />
                     <span className={`w-24 text-right text-xs ${due.tone}`}>{due.text}</span>
-                  </li>
+                  </button></li>
                 )
               })}
             </ul>

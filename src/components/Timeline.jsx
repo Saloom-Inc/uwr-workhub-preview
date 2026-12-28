@@ -102,7 +102,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                   {days.map((d) => {
                     const dt = parse(d)
                     const show = zoom === 'Weeks' || dt.getDay() === 1
-                    return <div key={d} style={{ width: dayW }} className={`shrink-0 text-center text-[10px] leading-5 ${d === t0 ? 'font-bold text-brand-400' : 'text-zinc-600'}`}>{show ? dt.getDate() : ''}</div>
+                    return <div key={d} style={{ width: dayW }} className={`shrink-0 text-center text-[10px] leading-5 ${d === t0 ? 'font-bold text-brand-400' : 'text-zinc-500'}`}>{show ? dt.getDate() : ''}</div>
                   })}
                 </div>
               )}
@@ -138,11 +138,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                     <div key={item.id} className="group relative flex h-10 border-b border-white/5 hover:bg-white/[0.02]">
                       <div style={{ width: leftWidth, paddingLeft: 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
                         {item.expandable && (
-                          <button onClick={() => onToggle?.(item)} className="text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
+                          <button onClick={() => onToggle?.(item)} aria-expanded={!!item.expanded} aria-label={`Show what is inside ${item.label}`} className="flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
-                        {item.onAdd && <button onClick={item.onAdd} title="Add subtask" className="hidden h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200 group-hover:flex"><Plus size={13} /></button>}
+                        {item.onAdd && <button onClick={item.onAdd} title="Add subtask" className="flex h-6 w-6 items-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100 justify-center rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200"><Plus size={13} /></button>}
                         {item.avatar}
                       </div>
                       <div className="relative flex-1">
@@ -167,7 +167,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                             </div>
                           )
                         ) : (
-                          <span className="sticky left-2 top-0 flex h-full items-center pl-3 text-[11px] text-zinc-600">No dates, open to schedule</span>
+                          <span className="sticky left-2 top-0 flex h-full items-center pl-3 text-[11px] text-zinc-500">No dates, open to schedule</span>
                         )}
                         {live && <span className="absolute -top-0.5 z-20 rounded bg-zinc-800 px-1.5 text-[10px] text-zinc-200" style={{ left: x }}>{s} → {e}</span>}
                       </div>

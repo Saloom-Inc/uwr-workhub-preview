@@ -26,19 +26,20 @@
   --color-zinc-900: var(--color-background-card);
   --color-zinc-950: var(--color-background-body);
   --color-white: var(--wh-overlay); /* "white/x" overlays become ink tints on paper */
+  --color-field: var(--wh-field);
   --color-snow: #ffffff;                       /* real white, for text on a coloured fill */
   --color-brand-50: var(--color-accent-muted);
   --color-brand-400: var(--color-text-accent);
   --color-brand-500: var(--color-accent);
   --color-brand-600: var(--wh-accent-strong);
   --color-on-brand: var(--color-on-accent);
-  /* Status hues: Astryx's text tones, tuned for contrast on the surfaces in both modes. */
+  /* Status hues. The 400s are used for small text on their own tints, so each is at least 4.5:1 there (dark values in .theme-dark). */
   --color-sky-300: var(--color-text-blue);     --color-sky-400: var(--color-icon-blue);
-  --color-emerald-300: var(--color-text-green); --color-emerald-400: var(--color-icon-green);
-  --color-amber-300: var(--color-text-orange);  --color-amber-400: var(--color-icon-orange);
-  --color-rose-300: var(--color-text-red);      --color-rose-400: var(--color-icon-red);
+  --color-emerald-300: var(--color-text-green); --color-emerald-400: #0a6a2f;
+  --color-amber-300: var(--color-text-orange);  --color-amber-400: #9c4400;
+  --color-rose-300: var(--color-text-red);      --color-rose-400: #b80f2b;
   --color-violet-300: var(--color-text-purple); --color-violet-400: var(--color-icon-purple);
-  --color-orange-400: var(--color-icon-orange);
+  --color-orange-400: #9c4400;
   /* Circuit material */
   --color-board: #0b3a2a;           /* solder mask: sidebar, Today board, login */
   --color-board-2: #0f4a36;
@@ -74,15 +75,10 @@
   color-scheme: dark;
   /* Status inks for dark surfaces, set here so an always-dark board keeps them while the app is in light mode. */
   --color-sky-300: #afd7ff; --color-emerald-300: #8fe0b8; --color-amber-300: #ffcf7a; --color-rose-300: #ffb2b8; --color-violet-300: #cbbdf8;
-  --color-rose-400: #ff7d86;
+  --color-rose-400: #ff8a92; --color-amber-400: #ffb45e; --color-emerald-400: #62d392; --color-orange-400: #ffb45e;
 }
 html { color-scheme: light; }
-html.theme-dark {
-  color-scheme: dark;
-  /* Status inks for dark surfaces, set here so an always-dark board keeps them while the app is in light mode. */
-  --color-sky-300: #afd7ff; --color-emerald-300: #8fe0b8; --color-amber-300: #ffcf7a; --color-rose-300: #ffb2b8; --color-violet-300: #cbbdf8;
-  --color-rose-400: #ff7d86;
-}
+html.theme-dark { color-scheme: dark; }
 
 html, body { overflow-x: clip; }
 html, body, #root { height: 100%; }
@@ -101,7 +97,7 @@ body {
 
 .page-title { font-family: var(--font-family-heading); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; color: var(--color-text-primary); }
 
-@utility input { @apply w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-600 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
+@utility input { @apply w-full rounded-md border border-field bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
 /* Native selects get the same chevron in light and dark. */
 select.input, select.select {
   appearance: none;
@@ -147,6 +143,8 @@ html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
 .board-btn-primary:hover { background: var(--color-sun-strong); }
 .board-figure, .figure { font-family: var(--font-family-heading); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
 
+.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .7rem 1.1rem; border-radius: 999px; background: var(--color-sun); color: var(--color-on-sun); font-weight: 600; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
 /* Settled state. */
 .pressed { color: var(--color-text-accent); font-weight: 600; }
 
@@ -156,6 +154,7 @@ html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
 @keyframes wh-pulse { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -100; } }
 .circuit-pulse { stroke-dasharray: 5 101; animation: wh-pulse 5s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .circuit-pulse { display: none; } }
+html.still .circuit-pulse { display: none; }
 
 /* Robot mark: eyes track the pointer (Robot.jsx), and it blinks now and then. */
 @keyframes wh-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
@@ -190,6 +189,8 @@ html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
 @keyframes mc-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); } }
 .mc-pop { animation: mc-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
 
+/* "Animations: off" in the account menu does the same as the computer's own setting. */
+html.still :is(*, *::before, *::after) { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

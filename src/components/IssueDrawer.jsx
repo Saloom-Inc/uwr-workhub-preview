@@ -1,5 +1,5 @@
 import { celebrate } from '../data/celebrate'
-import { useEffect, useState } from 'react'
+import { cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { X, Trash2, Link2, MessageSquare, History, Plus, Check } from 'lucide-react'
 import { useStore } from '../data/store'
@@ -12,19 +12,19 @@ const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 p
 
 function Row({ label, children }) {
   return (
-    <div className="grid grid-cols-[110px_1fr] items-center gap-2">
+    <div role="group" aria-label={label} className="grid grid-cols-[110px_1fr] items-center gap-2">
       <span className="text-xs text-zinc-500">{label}</span>
-      <div>{children}</div>
+      <div>{isValidElement(children) && (children.type === 'select' || children.type === 'input' || children.type === Editable) ? cloneElement(children, { 'aria-label': label }) : children}</div>
     </div>
   )
 }
 
 // Text that saves when you leave the field.
-function Editable({ value, onSave, multiline, className = '', placeholder }) {
+function Editable({ value, onSave, multiline, className = '', placeholder, 'aria-label': name }) {
   const [v, setV] = useState(value ?? '')
   useEffect(() => { setV(value ?? '') }, [value]) // eslint-disable-line react-hooks/set-state-in-effect
   const commit = () => { if (v !== (value ?? '')) onSave(v) }
-  const props = { value: v, placeholder, onChange: (e) => setV(e.target.value), onBlur: commit, className: `${field} ${className}` }
+  const props = { value: v, placeholder, 'aria-label': name || placeholder, onChange: (e) => setV(e.target.value), onBlur: commit, className: `${field} ${className}` }
   return multiline
     ? <textarea rows={5} {...props} />
     : <input {...props} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
@@ -42,6 +42,15 @@ function describe(a, memberName, issues) {
   }
 }
 
+/** Tab and Shift+Tab go round inside the open panel instead of into the page behind it. */
+const keepFocusInside = (e) => {
+  if (e.key !== 'Tab') return
+  const all = [...e.currentTarget.querySelectorAll('a[href], button, input, select, textarea')].filter((x) => !x.disabled && x.offsetParent)
+  const first = all[0], last = all.at(-1)
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === e.currentTarget)) { e.preventDefault(); last?.focus() }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+}
+
 export default function IssueDrawer() {
   const [params] = useSearchParams()
   const id = params.get('issue')
@@ -51,6 +60,16 @@ export default function IssueDrawer() {
   const [draft, setDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
   const issue = tasks.find((t) => t.id === id)
+
+  // Move the keyboard into the panel when it opens, and back to where the person was when it closes.
+  const panel = useRef(null)
+  const isOpen = !!id
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const from = document.activeElement
+    panel.current?.focus()
+    return () => { if (from?.isConnected) from.focus() }
+  }, [isOpen])
 
   useEffect(() => {
     if (!id) return undefined
@@ -63,7 +82,7 @@ export default function IssueDrawer() {
   if (!issue) {
     return (
       <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-xl border-l border-zinc-700 bg-zinc-900 p-6">
-        <button onClick={() => close(null)} className="btn-ghost float-right p-1"><X size={18} /></button>
+        <button onClick={() => close(null)} aria-label="Close" className="btn-ghost float-right p-1"><X size={18} /></button>
         <p className="text-sm text-zinc-400">This issue was deleted or you don't have access.</p>
       </aside>
     )
@@ -99,7 +118,7 @@ export default function IssueDrawer() {
   return (
     <>
       <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
-      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={`Issue ${issueKey(issue)}`} onKeyDown={keepFocusInside} className="anim-drawer outline-none fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-2 text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
@@ -116,7 +135,7 @@ export default function IssueDrawer() {
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <Editable value={issue.title} onSave={(title) => title.trim() && set({ title: title.trim() })} className="!text-xl !font-semibold" />
+          <Editable aria-label="Summary" value={issue.title} onSave={(title) => title.trim() && set({ title: title.trim() })} className="!text-xl !font-semibold" />
 
           <div className="mt-4 grid gap-1.5">
             <Row label="Status"><select value={issue.status} onChange={(e) => set({ status: e.target.value })} className={sel}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></Row>
@@ -124,7 +143,7 @@ export default function IssueDrawer() {
             <Row label="Priority"><select value={issue.priority} onChange={(e) => set({ priority: e.target.value })} className={sel}>{PRIORITIES.map((s) => <option key={s}>{s}</option>)}</select></Row>
             <Row label="Assignee">
               <div className="flex items-center gap-1">
-                <select value={issue.assigneeId || ''} onChange={(e) => set({ assigneeId: e.target.value })} className={sel}>{people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+                <select aria-label="Assignee" value={issue.assigneeId || ''} onChange={(e) => set({ assigneeId: e.target.value })} className={sel}>{people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
                 {me && issue.assigneeId !== me && <button onClick={() => set({ assigneeId: me })} className="whitespace-nowrap text-xs text-brand-400 hover:underline">Assign to me</button>}
               </div>
             </Row>
@@ -151,7 +170,7 @@ export default function IssueDrawer() {
           </div>
 
           <h3 className="mb-1 mt-6 text-xs font-medium text-zinc-500">Description</h3>
-          <Editable multiline value={issue.description} onSave={(description) => set({ description })} placeholder="Add details, steps, links…" />
+          <Editable aria-label="Description" multiline value={issue.description} onSave={(description) => set({ description })} placeholder="Add details, steps, links…" />
 
           {issue.type !== 'Epic' && !isSub(issue) && (
             <div className="mt-6">
@@ -171,7 +190,7 @@ export default function IssueDrawer() {
                       <span className="font-mono text-[11px] text-zinc-500">{issueKey(c)}</span>
                       <span className={`truncate ${c.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{c.title}</span>
                     </button>
-                    <select value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
+                    <select aria-label={`Assignee of ${c.title}`} value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
                       {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
                   </li>
@@ -223,7 +242,7 @@ export default function IssueDrawer() {
                   <Avatar name={c.authorId ? memberName(c.authorId) : 'Automation'} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{c.authorId ? memberName(c.authorId) : 'Automation'}</span>, {relTime(c.createdAt)}
-                      {c.authorId === me && <button onClick={() => remove('comments', c.id)} className="ml-2 text-zinc-600 hover:text-rose-400">Delete</button>}
+                      {c.authorId === me && <button onClick={() => remove('comments', c.id)} className="ml-2 text-zinc-500 hover:text-rose-400">Delete</button>}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-200">{c.body}</p>
                   </div>
@@ -232,7 +251,7 @@ export default function IssueDrawer() {
               <div className="flex gap-3">
                 <Avatar name={memberName(me)} />
                 <div className="flex-1">
-                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder="Add a comment… (Ctrl+Enter to send)"
+                  <textarea aria-label="Add a comment… (Ctrl+Enter to send)" value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder="Add a comment… (Ctrl+Enter to send)"
                     onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) postComment() }} className="input" />
                   <button onClick={postComment} disabled={!draft.trim()} className="btn-primary mt-2 disabled:opacity-40">Comment</button>
                 </div>
@@ -243,7 +262,7 @@ export default function IssueDrawer() {
               {history.map((a) => (
                 <li key={a.id} className="flex items-start gap-3 text-sm">
                   <Avatar name={a.actorId ? memberName(a.actorId) : 'WorkHub'} size="h-6 w-6" />
-                  <p className="text-zinc-400"><span className="text-zinc-200">{a.actorId ? memberName(a.actorId) : 'WorkHub'}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-600">{relTime(a.createdAt)}</span></p>
+                  <p className="text-zinc-400"><span className="text-zinc-200">{a.actorId ? memberName(a.actorId) : 'WorkHub'}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-500">{relTime(a.createdAt)}</span></p>
                 </li>
               ))}
               {!history.length && <li className="text-sm text-zinc-500">No changes recorded yet.</li>}

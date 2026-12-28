@@ -169,7 +169,7 @@ function CourseCard({ course: c, students = 0, isOps, onEdit, onDelete }) {
         </span>
         <span className="flex flex-1 flex-col gap-3 p-4">
           <span>
-            <span className="block font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{c.name}</span>
+            <h2 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{c.name}</h2>
             <span className="mt-1 block text-sm text-zinc-500">{[courseKind(c).label, c.level].filter(Boolean).join(', ')}</span>
           </span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
@@ -229,7 +229,7 @@ export default function CourseLibrary() {
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search courses</span>
           <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-          <input className="input h-10 rounded-full pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input aria-label="Search courses" className="input h-10 rounded-full pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {levels.length > 1 && <Pills label="Level" value={level} onChange={setLevel} options={[['', 'All', visible.length], ...levels.map((l) => [l, l, visible.filter((c) => levelOf(c) === l).length])]} />}
         {visible.some(isOnline) && <Pills label="Where" value={mode} onChange={setMode} options={[['', 'Anywhere'], ['online', 'Online'], ['person', 'In person']]} />}
@@ -318,7 +318,7 @@ export function CourseSheet() {
       <header className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: coverGround(c), color: ink }}>
         <CourseCover course={c} align="xMaxYMid" className="h-36 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
         <div className="relative flex flex-col justify-end md:min-h-56 px-6 py-7 sm:px-9 md:w-[58%]">
-          <p className="text-sm font-medium text-inherit opacity-85">{[program, courseKind(c).label, c.level].filter(Boolean).join(', ')}</p>
+          <p className="text-sm font-medium text-inherit">{[program, courseKind(c).label, c.level].filter(Boolean).join(', ')}</p>
           <h1 className="mt-1 font-display text-4xl font-bold leading-[1.05] text-inherit tracking-tight text-balance sm:text-5xl">{c.name}</h1>
           {c.published === false && <p className="mt-3 text-sm text-inherit">Draft. Sales and Marketing don’t see it yet.</p>}
         </div>
@@ -344,7 +344,7 @@ export function CourseSheet() {
           <Block title="Overview">
             <p className="max-w-prose text-[15px] leading-relaxed text-zinc-300">{c.description || 'No overview yet.'}</p>
             <dl className="mt-5 grid gap-4 border-t border-zinc-700/70 pt-5 text-sm sm:grid-cols-3">
-              {facts.map(([Icon, l, v]) => <div key={l} className="flex gap-3"><Icon size={18} className="mt-0.5 shrink-0 text-brand-400" aria-hidden="true" /><div><dt className="text-xs text-zinc-500">{l}</dt><dd className="mt-0.5 font-medium text-zinc-100">{v}</dd></div></div>)}
+              {facts.map(([Icon, l, v]) => <div key={l} className="relative pl-8"><dt className="text-xs text-zinc-500"><Icon size={18} className="absolute left-0 top-0.5 text-brand-400" aria-hidden="true" />{l}</dt><dd className="mt-0.5 font-medium text-zinc-100">{v}</dd></div>)}
             </dl>
           </Block>
           {lines(c.outcomes).length > 0 && <Block title="What students learn"><List text={c.outcomes} /></Block>}

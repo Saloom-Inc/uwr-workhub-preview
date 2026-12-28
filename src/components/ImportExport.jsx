@@ -138,9 +138,9 @@ export function ImportButton() {
             {source === 'sheet' ? (
               live ? (
                 <div>
-                  <label className="label">Google Sheets link</label>
+                  <label className="label" htmlFor="im-google-sheets-link">Google Sheets link</label>
                   <div className="flex gap-2">
-                    <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && fromSheet()} placeholder="https://docs.google.com/spreadsheets/d/…" className="input flex-1" />
+                    <input id="im-google-sheets-link" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && fromSheet()} placeholder="https://docs.google.com/spreadsheets/d/…" className="input flex-1" />
                     <button className="btn-primary" disabled={busy || !link.trim()} onClick={fromSheet}>{busy ? <Loader2 size={15} className="animate-spin" /> : 'Load'}</button>
                   </div>
                   <p className="mt-2 text-xs text-zinc-500">In Sheets, set Share to "Anyone with the link: Viewer". The first row must be column names, such as Title, Assignee, Status, Due. The tab in the link is the one imported.</p>
@@ -148,8 +148,8 @@ export function ImportButton() {
               ) : <p className="text-sm text-zinc-400">Google Sheet import works on the live site. Use a CSV file here.</p>
             ) : (
               <div>
-                <label className="label">CSV file</label>
-                <input type="file" accept=".csv,text/csv" onChange={(e) => fromFile(e.target.files[0])} className="input py-1.5" />
+                <label className="label" htmlFor="im-csv-file">CSV file</label>
+                <input id="im-csv-file" type="file" accept=".csv,text/csv" onChange={(e) => fromFile(e.target.files[0])} className="input py-1.5" />
                 <p className="mt-2 text-xs text-zinc-500">In Google Sheets: File → Download → CSV. In Excel: Save as → CSV.</p>
               </div>
             )}
@@ -158,8 +158,8 @@ export function ImportButton() {
         ) : (
           <div className="space-y-4">
             <div>
-              <label className="label">Add to project</label>
-              <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="input">
+              <label className="label" htmlFor="im-add-to-project">Add to project</label>
+              <select id="im-add-to-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className="input">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}
               </select>
               {map.project != null && <p className="mt-1 text-xs text-zinc-500">Rows with a Project column that matches a project key or name go to that project instead.</p>}

@@ -87,7 +87,7 @@ export default function ProjectDetail() {
       </div>
 
       <FilterBar filter={filter} setFilter={setFilter} extra={view === 'timeline' && (
-        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-[13px] text-zinc-300">
+        <select aria-label="Group by" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-[13px] text-zinc-300">
           <option value="epic">Group by epic</option><option value="assignee">Group by assignee</option>
         </select>
       )} />

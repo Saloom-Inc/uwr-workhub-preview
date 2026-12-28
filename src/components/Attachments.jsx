@@ -88,9 +88,9 @@ export default function Attachments({ issue }) {
       </div>
       {adding && (
         <div className="mb-2 space-y-2 rounded-lg border border-white/[0.08] p-3">
-          <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLink()} placeholder="Paste a Google Drive, Docs, Sheets or any link" className="input h-8" />
+          <input aria-label="Paste a Google Drive, Docs, Sheets or any link" autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLink()} placeholder="Paste a Google Drive, Docs, Sheets or any link" className="input h-8" />
           <div className="flex gap-2">
-            <input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLink()} placeholder="Name (optional)" className="input h-8 flex-1" />
+            <input aria-label="Name (optional)" value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLink()} placeholder="Name (optional)" className="input h-8 flex-1" />
             <button onClick={addLink} className="btn-primary h-8 px-3 text-xs">Attach</button>
           </div>
         </div>

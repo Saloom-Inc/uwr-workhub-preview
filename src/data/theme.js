@@ -21,6 +21,7 @@ export function setTheme(choice) {
 
 export function initTheme() {
   applyTheme()
+  applyMotion()
   media()?.addEventListener?.('change', () => { if (getThemeChoice() === 'system') applyTheme() })
 }
 
@@ -45,4 +46,23 @@ export function useThemeChoice() {
     return () => window.removeEventListener('wh-theme', on)
   }, [])
   return choice
+}
+
+// Animations on or off, for people who want the page to hold still. Off also follows the computer's own setting.
+const STILL = 'wh-still'
+export const isStill = () => localStorage.getItem(STILL) === '1' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const applyMotion = () => document.documentElement.classList.toggle('still', localStorage.getItem(STILL) === '1')
+export function setStill(still) {
+  if (still) localStorage.setItem(STILL, '1'); else localStorage.removeItem(STILL)
+  applyMotion()
+  window.dispatchEvent(new Event('wh-motion'))
+}
+export function useStill() {
+  const [still, set] = useState(isStill)
+  useEffect(() => {
+    const on = () => set(isStill())
+    window.addEventListener('wh-motion', on)
+    return () => window.removeEventListener('wh-motion', on)
+  }, [])
+  return still
 }

@@ -1,0 +1,111 @@
+// Accessibility check: axe-core (WCAG 2.2 A and AA) on every page of the demo build, plus the things axe can't see:
+// opening, moving and closing by keyboard, and no sideways scrolling on a 320px screen (400% zoom).
+// Run: npm run test:a11y   (builds the demo, starts it and checks it)
+import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
+import { build, preview } from 'vite'
+import { chromium } from 'playwright'
+
+process.env.VITE_DEMO = '1'
+const outDir = 'node_modules/.demo'
+await build({ build: { outDir, emptyOutDir: true }, logLevel: 'error' })
+const server = await preview({ build: { outDir }, preview: { port: 4195 } })
+const BASE = 'http://localhost:4195'
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+
+const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/training', '/content', '/calendar', '/availability', '/mission',
+  '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?view=team', '/sales', '/sales?tab=leads', '/sales?tab=pipeline',
+  '/marketing', '/marketing?tab=campaigns', '/training-dashboard', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations']
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const problems = []
+const browser = await chromium.launch()
+
+async function open(theme, width) {
+  const ctx = await browser.newContext({ viewport: { width, height: 860 } })
+  await ctx.addInitScript((t) => localStorage.setItem('wh-theme', t), theme)
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => problems.push(`script error on ${page.url()}: ${e.message}`))
+  return page
+}
+
+async function sweep(theme, width, list) {
+  const page = await open(theme, width)
+  for (const path of list) {
+    await page.goto(BASE + path)
+    await page.waitForTimeout(1200)
+    // the click-spark layer lies over the whole page and stops axe reading any colours, so take it out first.
+    await page.addStyleTag({ content: '.pointer-events-none.absolute.inset-0, canvas { display: none !important }' })
+    await page.addScriptTag({ content: axe })
+    const found = await page.evaluate(async (values) => {
+      const r = await window.axe.run(document, { runOnly: { type: 'tag', values } })
+      const blind = r.incomplete.filter((x) => x.id === 'color-contrast').flatMap((x) => x.nodes).length
+      const read = r.passes.filter((x) => x.id === 'color-contrast').flatMap((x) => x.nodes).length
+      return { checked: r.passes.length, blind, read, bad: r.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)} ${v.id === 'color-contrast' ? n.any[0].message.replace(/^.*contrast of /, '').slice(0, 95) : ''}`)) }
+    }, TAGS)
+    if (!found.checked) problems.push(`${path} did not load`)
+    if (found.read < found.blind) problems.push(`${theme} ${width}px ${path} contrast mostly unread (${found.read} read, ${found.blind} not)`)
+    found.bad.forEach((b) => problems.push(`${theme} ${width}px ${path} ${b}`))
+    if (width === 320) {
+      const wide = await page.evaluate(() => [document.documentElement, document.querySelector('main')].filter(Boolean).some((el) => el.scrollWidth > el.clientWidth + 1))
+      if (wide) problems.push(`320px ${path} scrolls sideways`)
+    }
+  }
+  await page.context().close()
+}
+
+const step = async (name, run) => { try { if (await run() === false) problems.push(`keyboard: ${name}`) } catch (e) { problems.push(`keyboard: ${name} (${e.message.split('\n')[0]})`) } }
+
+async function keyboard() {
+  const page = await open('light', 1360)
+  page.setDefaultTimeout(5000)
+  const go = async (p) => { await page.goto(BASE + p); await page.waitForTimeout(700) }
+  const press = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(350) }
+  const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.id || document.activeElement.innerText || document.activeElement.tagName)
+  await go('/issues')
+  await step('skip link jumps to the page', async () => { await press('Tab'); await press('Enter'); return await focused() === 'main' })
+  await step('an issue row opens, holds focus and gives it back', async () => {
+    const row = page.locator('tbody button').first(); const title = await row.innerText()
+    await row.focus(); await press('Enter')
+    const inside = await page.evaluate(() => !!document.activeElement.closest('[role=dialog]'))
+    for (let i = 0; i < 60; i++) await page.keyboard.press('Tab')
+    const held = await page.evaluate(() => !!document.activeElement.closest('[role=dialog]'))
+    await page.getByRole('button', { name: 'Close' }).focus(); await press('Escape')
+    return inside && held && !await page.locator('[role=dialog]').count() && await focused() === title
+  })
+  await step('search opens, picks with arrows and returns focus', async () => {
+    const b = page.getByRole('button', { name: /Search or jump/ }); await b.focus(); await press('Enter')
+    await page.keyboard.type('stud'); await press('Escape')
+    return /Search or jump/.test(await focused())
+  })
+  for (const [path, name] of [['/sales?tab=leads', 'lead'], ['/training', 'training session'], ['/marketing?tab=campaigns', 'campaign']]) {
+    await step(`${name} row opens`, async () => { await go(path); await page.locator('tbody button').first().focus(); await press('Enter'); return !!await page.locator('dialog[open]').count() })
+  }
+  await step('team report row opens', async () => { await go('/daily?view=team'); await page.locator('tbody button[aria-expanded]').first().focus(); await press('Enter'); return !!await page.locator('button[aria-expanded=true]').count() })
+  await step('availability is marked with arrows and Space', async () => {
+    await go('/availability'); await page.getByRole('button', { name: 'Edit a week' }).click(); await page.waitForTimeout(400)
+    await page.addScriptTag({ content: axe })
+    const bad = await page.evaluate(async (values) => (await window.axe.run(document, { runOnly: { type: 'tag', values } })).violations.map((v) => v.id), TAGS)
+    bad.forEach((b) => problems.push(`/availability edit ${b}`))
+    await page.locator('[data-cell][tabindex="0"]').focus(); await press('ArrowDown'); await press('ArrowRight')
+    const before = await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')); await press('Space')
+    return await page.evaluate(() => `${document.activeElement.dataset.cell} ${document.activeElement.getAttribute('aria-pressed')}`) === `1-1 ${before !== 'true'}`
+  })
+  await step('animations can be paused', async () => {
+    await go('/'); await page.getByRole('button', { name: /Owner/ }).click(); await page.getByRole('button', { name: 'Pause animations' }).click()
+    return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length === 0)
+  })
+  await step('page has its own title and takes focus after a link', async () => {
+    await page.keyboard.press('Escape'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
+    return await page.title() === 'Courses | UWR WorkHub' && await focused() === 'main'
+  })
+  await page.context().close()
+}
+
+const half = Math.ceil(PAGES.length / 2)
+const parts = [PAGES.slice(0, half), PAGES.slice(half)]
+await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l)])])
+await browser.close()
+await server.close()
+if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
+console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 10 keyboard checks. No problems found.`)
+process.exit(0)

@@ -113,7 +113,7 @@ function ContentCalendar() {
   return (
     <CrudTable collection="mktContent" title="Content calendar" hint="Every post, ad, flyer and school email, planned 2 weeks ahead. At least 4 posts a week; one shows real students." addLabel="Plan content"
       rows={rows} defaults={{ date: addDaysIso(t0, 7), channel: 'Instagram', contentType: 'Post', status: 'Idea' }}
-      extra={<select value={range} onChange={(e) => setRange(e.target.value)} className="input h-9 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
+      extra={<select aria-label="Dates shown" value={range} onChange={(e) => setRange(e.target.value)} className="input h-9 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
       fields={[
         { name: 'topic', label: 'Topic / idea', required: true, full: true },
         { name: 'date', label: 'Date', type: 'date', required: true },

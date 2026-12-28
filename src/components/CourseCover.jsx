@@ -4,7 +4,7 @@ import { courseKind } from '../data/courseArt'
 
 // Artwork inks. They stay the same in light and dark, like the kits themselves.
 const C = { sun: '#ffcf45', tomato: '#ea5338', blue: '#2f6fed', sky: '#8ccbf5', leaf: '#0a7a4c', mint: '#8fe0b8', night: '#142f3f', pine: '#0b3a2a', lilac: '#c3b3f5', plum: '#35215f', peach: '#ffab7a', white: '#ffffff' }
-const GROUND = { blocks: C.sun, bricks: C.tomato, circuit: C.leaf, code: C.night, app: C.sky, ai: C.lilac, solid: C.peach }
+const GROUND = { blocks: C.sun, bricks: '#c23a22', circuit: C.leaf, code: C.night, app: C.sky, ai: C.lilac, solid: C.peach }
 /** Text on a cover: dark ink on light grounds, white on dark ones. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const coverInk = (c) => (['circuit', 'code', 'bricks'].includes(courseKind(c).key) ? C.white : '#10231b')

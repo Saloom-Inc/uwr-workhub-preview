@@ -58,6 +58,15 @@ function MyWeek({ week, memberId }) {
   const setCell = (k, on) => setCells((c) => { const n = new Set(c); if (on) n.add(k); else n.delete(k); return n })
   const down = (k) => { paint.current = !cells.has(k); setCell(k, paint.current); setDirty(true) }
   const enter = (k) => { if (paint.current !== null) { setCell(k, paint.current); setDirty(true) } }
+  // One tab stop for the whole grid: arrows move, Space or Enter marks a half hour.
+  const [at, setAt] = useState({ day: 0, slot: 0 })
+  const moveCell = (e, k) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setCell(k, !cells.has(k)); setDirty(true); return }
+    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]
+    if (!step) return
+    e.preventDefault()
+    document.querySelector(`[data-cell="${at.day + step[0]}-${at.slot + step[1]}"]`)?.focus()
+  }
   const toggleDay = (day) => { const all = SLOTS.every((s) => cells.has(key(day, s))); setCells((c) => { const n = new Set(c); SLOTS.forEach((s) => (all ? n.delete(key(day, s)) : n.add(key(day, s)))); return n }); setDirty(true) }
 
   const copyLast = () => {
@@ -75,7 +84,7 @@ function MyWeek({ week, memberId }) {
     <div className="panel p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-zinc-400">
-          {saved.length ? <>Saved for {memberName(memberId)}: <b className="text-zinc-200">{hours(saved)} hours</b> free this week.</> : <>Nothing saved for this week yet. Click or drag to mark when you’re free.</>}
+          {saved.length ? <>Saved for {memberName(memberId)}: <b className="text-zinc-200">{hours(saved)} hours</b> free this week.</> : <>Nothing saved for this week yet. Click or drag to mark when you’re free. With the keyboard, use the arrows and Space.</>}
           {dirty && <span className="ml-2 text-amber-400">Unsaved changes ({hours(ranges)} h)</span>}
         </p>
         <div className="flex gap-2">
@@ -94,12 +103,15 @@ function MyWeek({ week, memberId }) {
           ))}
           {SLOTS.map((s) => (
             <div key={s} className="contents">
-              <div className="pr-2 text-right text-[10px] leading-5 text-zinc-500">{s % 60 === 0 ? toHm(s) : ''}</div>
+              <div className="pr-2 text-right text-[10px] leading-6 text-zinc-500">{s % 60 === 0 ? toHm(s) : ''}</div>
               {DAY_NAMES.map((_, day) => {
                 const k = key(day, s), on = cells.has(k)
                 return (
-                  <div key={k} onMouseDown={() => down(k)} onMouseEnter={() => enter(k)}
-                    className={`h-5 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
+                  <button key={k} type="button" data-cell={`${day}-${SLOTS.indexOf(s)}`} tabIndex={at.day === day && at.slot === SLOTS.indexOf(s) ? 0 : -1}
+                    aria-pressed={on} aria-label={`${DAY_NAMES[day]} ${toHm(s)}, free`}
+                    onFocus={() => setAt({ day, slot: SLOTS.indexOf(s) })} onKeyDown={(e) => moveCell(e, k)}
+                    onMouseDown={() => down(k)} onMouseEnter={() => enter(k)}
+                    className={`h-6 focus-visible:relative focus-visible:z-10 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
                 )
               })}
             </div>
@@ -121,9 +133,9 @@ function TeamWeek({ week, onEdit }) {
   return (
     <div className="space-y-4">
       <div className="panel flex flex-wrap items-end gap-3 p-4">
-        <div><label className="label">Day</label><select className="input h-9 w-40" value={q.day} onChange={(e) => setQ({ ...q, day: e.target.value })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d} {fmtDate(addDaysIso(week, i))}</option>)}</select></div>
-        <div><label className="label">From</label><input type="time" step="1800" className="input h-9 w-32" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></div>
-        <div><label className="label">To</label><input type="time" step="1800" className="input h-9 w-32" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></div>
+        <div><label className="label" htmlFor="av-day">Day</label><select id="av-day" className="input h-9 w-40" value={q.day} onChange={(e) => setQ({ ...q, day: e.target.value })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d} {fmtDate(addDaysIso(week, i))}</option>)}</select></div>
+        <div><label className="label" htmlFor="av-from">From</label><input id="av-from" type="time" step="1800" className="input h-9 w-32" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></div>
+        <div><label className="label" htmlFor="av-to">To</label><input id="av-to" type="time" step="1800" className="input h-9 w-32" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></div>
         <div className="min-w-0 flex-1">
           <p className="label flex items-center gap-1"><Search size={12} /> Free for the whole slot</p>
           <div className="flex min-h-9 flex-wrap items-center gap-2">
@@ -193,7 +205,7 @@ export default function Availability() {
           </div>
         )}
         {isOps && tab === 'mine' && (
-          <select className="input h-9 w-56" value={who || ''} onChange={(e) => setWho(e.target.value)}>
+          <select aria-label="Person" className="input h-9 w-56" value={who || ''} onChange={(e) => setWho(e.target.value)}>
             {members.map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === me ? ' (me)' : ''}</option>)}
           </select>
         )}

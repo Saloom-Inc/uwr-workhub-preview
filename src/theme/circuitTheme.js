@@ -34,6 +34,7 @@ export const circuitTheme = defineTheme({
     '--wh-ink-6': ['#8fa297', '#627a6e'],
     '--wh-overlay': ['#0f241b', '#ffffff'],
     '--wh-accent-strong': ['#075f3a', '#7be3b0'],
+    '--wh-field': ['#7b8f83', '#6d8a7c'], // field outlines, 3:1 on their surface
     '--wh-edge': ['rgb(16 60 40 / 0.09)', 'rgb(255 255 255 / 0.06)'],
     '--wh-cast': ['rgb(16 60 40 / 0.10)', 'rgb(0 0 0 / 0.5)'],
     '--wh-cast-lift': ['rgb(16 60 40 / 0.20)', 'rgb(0 0 0 / 0.7)'],

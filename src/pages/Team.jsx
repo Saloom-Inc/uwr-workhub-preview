@@ -99,7 +99,7 @@ function WhoSeesWhat() {
         <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Who sees what</h2>
         <p className="text-xs text-zinc-500">Set by two choices when you add someone: their access level and their team. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
       </div>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label="Who sees what" className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-y border-zinc-700/70 text-left text-xs text-zinc-500">
@@ -114,8 +114,8 @@ function WhoSeesWhat() {
                 {PERSONAS.map((p) => (
                   <td key={p.key} className="px-2 py-2 text-center">
                     {canSee(n, p.view)
-                      ? <Check size={15} className="inline text-emerald-500" aria-label="Yes" />
-                      : <Minus size={15} className="inline text-zinc-600" aria-label="No" />}
+                      ? <Check size={15} className="inline text-emerald-400" aria-label="Yes" />
+                      : <Minus size={15} className="inline text-zinc-500" aria-label="No" />}
                   </td>
                 ))}
               </tr>

@@ -52,20 +52,20 @@ export default function CreateIssue() {
     <Modal open title="Create issue" onClose={() => setForm(null)}>
       {!projects.length ? <p className="text-sm text-zinc-400">Create a project first.</p> : (
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
-          <div className="col-span-2 sm:col-span-1"><label className="label">Project</label><select value={form.projectId} onChange={set('projectId')} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}</select></div>
-          <div className="col-span-2 sm:col-span-1"><label className="label">Type</label><select value={form.type} onChange={set('type')} className="input">{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
-          <div className="col-span-2"><label className="label">Summary</label><input autoFocus required value={form.title} onChange={set('title')} className="input" placeholder="What needs to be done?" /></div>
-          <div className="col-span-2"><label className="label">Description</label><textarea rows={3} value={form.description} onChange={set('description')} className="input" /></div>
-          <div><label className="label">Assignee</label><select value={form.assigneeId} onChange={set('assigneeId')} className="input"><option value="">Unassigned</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-          <div><label className="label">Priority</label><select value={form.priority} onChange={set('priority')} className="input">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
-          <div><label className="label">Status</label><select value={form.status} onChange={set('status')} className="input">{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
+          <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cr-project">Project</label><select id="cr-project" value={form.projectId} onChange={set('projectId')} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}</select></div>
+          <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cr-type">Type</label><select id="cr-type" value={form.type} onChange={set('type')} className="input">{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+          <div className="col-span-2"><label className="label" htmlFor="cr-summary">Summary</label><input id="cr-summary" autoFocus required value={form.title} onChange={set('title')} className="input" placeholder="What needs to be done?" /></div>
+          <div className="col-span-2"><label className="label" htmlFor="cr-description">Description</label><textarea id="cr-description" rows={3} value={form.description} onChange={set('description')} className="input" /></div>
+          <div><label className="label" htmlFor="cr-assignee">Assignee</label><select id="cr-assignee" value={form.assigneeId} onChange={set('assigneeId')} className="input"><option value="">Unassigned</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+          <div><label className="label" htmlFor="cr-priority">Priority</label><select id="cr-priority" value={form.priority} onChange={set('priority')} className="input">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
+          <div><label className="label" htmlFor="cr-status">Status</label><select id="cr-status" value={form.status} onChange={set('status')} className="input">{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
           {form.type === 'Subtask' ? (
-            <div><label className="label">Parent issue</label><select required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
+            <div><label className="label" htmlFor="cr-parent-issue">Parent issue</label><select id="cr-parent-issue" required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           ) : (
-            <div><label className="label">Epic</label><select value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
+            <div><label className="label" htmlFor="cr-epic">Epic</label><select id="cr-epic" value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           )}
-          <div><label className="label">Start date</label><input type="date" value={form.start} onChange={set('start')} className="input" /></div>
-          <div><label className="label">Due date</label><input type="date" value={form.due} onChange={set('due')} className="input" /></div>
+          <div><label className="label" htmlFor="cr-start-date">Start date</label><input id="cr-start-date" type="date" value={form.start} onChange={set('start')} className="input" /></div>
+          <div><label className="label" htmlFor="cr-due-date">Due date</label><input id="cr-due-date" type="date" value={form.due} onChange={set('due')} className="input" /></div>
           {leadOnly && <p className="col-span-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">Only {memberName(project?.ownerId)}, the project lead, and ops admins add issues to {project?.name}. You can add subtasks to issues assigned to you, and comment on or update any issue.</p>}
           <div className="col-span-2 mt-2 flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create another</label>

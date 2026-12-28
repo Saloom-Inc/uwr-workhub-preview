@@ -15,7 +15,7 @@ const friendly = (m) =>
 function Shell({ children }) {
   return (
     <div className="flex min-h-full bg-zinc-950">
-      <div {...circuitHost} className="board circuit-host theme-dark relative m-3 mr-0 hidden flex-1 overflow-hidden rounded-xl lg:block">
+      <div {...circuitHost} className="board circuit-host theme-dark relative m-3 [&_.circuit-pulse]:hidden [&_.robot-eye]:animate-none mr-0 hidden flex-1 overflow-hidden rounded-xl lg:block">
         <Circuit className="[mask-image:linear-gradient(black_26%,transparent_35%,transparent_69%,black_78%)]" />
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
           <div className="flex items-center gap-3">
@@ -30,7 +30,7 @@ function Shell({ children }) {
           <p className="text-xs text-board-muted">Unique World Robotics</p>
         </div>
       </div>
-      <div className="flex w-full items-center justify-center p-6 lg:w-[480px] lg:shrink-0">
+      <main className="flex w-full items-center justify-center p-6 lg:w-[480px] lg:shrink-0">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-board"><Robot size={36} /></span>
@@ -38,7 +38,7 @@ function Shell({ children }) {
           </div>
           {children}
         </div>
-      </div>
+      </main>
     </div>
   )
 }
@@ -72,7 +72,7 @@ function Login() {
         <div><label className="label" htmlFor="password">Password</label><input id="password" name="password" type="password" required className="input" autoComplete="current-password" /></div>
         <button disabled={busy} className="btn-primary h-11 w-full justify-center">{busy ? <Loader2 size={16} className="animate-spin" /> : 'Log in'}</button>
       </form>
-      {msg && <p className="mt-3 text-sm text-rose-400">{msg}</p>}
+      {msg && <p role="alert" className="mt-3 text-sm text-rose-400">{msg}</p>}
     </Shell>
   )
 }
@@ -95,7 +95,7 @@ function Setup({ email, onDone }) {
         <div><label className="label" htmlFor="team">Team</label><select id="team" name="team" className="input">{TEAMS.map((t) => <option key={t}>{t}</option>)}</select></div>
         <button className="btn-primary w-full justify-center">Finish setup</button>
       </form>
-      {msg && <p className="mt-3 text-sm text-rose-400">{msg}</p>}
+      {msg && <p role="alert" className="mt-3 text-sm text-rose-400">{msg}</p>}
     </Shell>
   )
 }

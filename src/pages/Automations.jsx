@@ -172,7 +172,7 @@ export default function Automations() {
     <>
       <PageHeader title="Automations" subtitle={`Simple rules: when something happens, WorkHub does the next step for you. ${on} of ${automations.length} switched on. Alerts appear in the Inbox.`}
         action={(
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button label="Run checks now" icon={<Play size={15} />} isLoading={running} onClick={runNow} />
             <Button variant="primary" label="New automation" icon={<Plus size={16} />} onClick={() => setEditing(blankRule())} />
           </div>
