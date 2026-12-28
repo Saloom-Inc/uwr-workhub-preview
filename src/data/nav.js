@@ -60,9 +60,11 @@ export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam }) => {
  */
 export const pinnedFor = ({ myAccess, amTrainer, myTeam }) => {
   if (myAccess === 'ops' || myAccess === 'admin') return ['/', '/issues', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+  if (GROWTH_TEAMS.includes(myTeam)) {
+    // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
+    return ['/', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]
+  }
   if (amTrainer || myAccess === 'trainer') return ['/', '/sessions', '/students', '/availability', '/daily', '/issues']
-  if (myTeam === 'Sales') return ['/', '/sales', '/courses', '/meetings', '/issues']
-  if (myTeam === 'Marketing') return ['/', '/marketing', '/courses', '/meetings', '/issues']
   return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 
