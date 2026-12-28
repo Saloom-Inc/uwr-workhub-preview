@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, Plus, Search } from 'lucide-react'
+import { CalendarClock, FileSpreadsheet, Plus, Search } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm, Ring } from '../components/ui'
+import StudentImport from '../components/StudentImport'
 import CourseCover from '../components/CourseCover'
 import { STUDENT_STATUSES, enrolmentProgress } from '../data/training'
 import { fmtDate, today } from '../data/dates'
@@ -56,6 +57,7 @@ export default function Students() {
   const [status, setStatus] = useState('Active')
   const [trainer, setTrainer] = useState('')
   const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
   const t0 = today()
 
   const rows = students
@@ -73,7 +75,8 @@ export default function Students() {
     <>
       <PageHeader title="Students"
         subtitle={isOps ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : 'Students you teach. Only admins, ops admins and each student’s own trainer can see student records.'}
-        action={isOps && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button>} />
+        action={isOps && <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Import from Excel</button><button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button></div>} />
+      {importing && <StudentImport onClose={() => setImporting(false)} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>

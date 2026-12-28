@@ -61,7 +61,8 @@ export default function ProjectDetail() {
   const { filter, setFilter, filtered } = useIssueFilter(projectTasks)
   if (!project) return <p className="text-zinc-400">Project not found. <Link className="text-brand-400" to="/projects">Back to projects</Link></p>
 
-  const done = projectTasks.filter((t) => t.status === 'Done').length
+  const counted = projectTasks.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask') // same count as the project card
+  const done = counted.filter((t) => t.status === 'Done').length
   const canAdd = canAddIssue(id, '', 'Task')
   const setView = (v) => { const n = new URLSearchParams(params); n.set('view', v); setParams(n) }
 
@@ -69,7 +70,7 @@ export default function ProjectDetail() {
     <>
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="rounded-full bg-sun px-3 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
-        subtitle={`${project.client}, ${project.team}, Lead ${memberName(project.ownerId)}, ${fmtDate(project.start)} to ${fmtDate(project.due)}, ${done}/${projectTasks.length} done`}
+        subtitle={[project.client, project.team, project.ownerId ? `led by ${memberName(project.ownerId)}` : 'no lead yet', project.start && project.due && `${fmtDate(project.start)} to ${fmtDate(project.due)}`, `${done} of ${counted.length} tasks done`].filter(Boolean).join(', ')}
         action={
           <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />

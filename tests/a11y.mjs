@@ -33,8 +33,15 @@ async function sweep(theme, width, list) {
   for (const path of list) {
     await page.goto(BASE + path)
     await page.waitForTimeout(1200)
-    // the greeting fades in letter by letter; on a slow machine that is still running here, and half-faded text reads as low contrast.
-    await page.waitForFunction(() => ![...document.querySelectorAll('h1 span')].some((el) => getComputedStyle(el).opacity < 1), null, { timeout: 8000 }).catch(() => problems.push(`${path} heading never finished appearing`))
+    // on a slow machine tiles and the greeting are still fading in here, and half-faded text reads as low contrast. Wait until nothing has moved for a while.
+    await page.waitForFunction(() => {
+      const moving = document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)
+        || [...document.querySelectorAll('main [style*="opacity"]')].some((el) => { const o = parseFloat(el.style.opacity); return o > 0 && o < 1 })
+        || [...document.querySelectorAll('h1 span')].some((el) => getComputedStyle(el).opacity < 1)
+      if (moving || !document.querySelector('h1')) window.stillSince = 0
+      else window.stillSince ||= performance.now()
+      return window.stillSince && performance.now() - window.stillSince > 400
+    }, null, { timeout: 10000 }).catch(() => problems.push(`${path} never finished appearing`))
     // the click-spark layer lies over the whole page and stops axe reading any colours, so take it out first.
     await page.addStyleTag({ content: '.pointer-events-none.absolute.inset-0, canvas { display: none !important }' })
     await page.addScriptTag({ content: axe })
@@ -88,6 +95,16 @@ async function keyboard() {
     await go('/students'); await page.getByRole('button', { name: 'Table' }).focus(); await press('Enter')
     return after > 0 && after < before && await page.locator('main tbody a, main tbody button').count() > 0
   })
+  for (const [path, name] of [['/students', 'Import from Excel'], ['/projects', 'New project']]) {
+    await step(`${name} opens, passes the checks and gives focus back`, async () => {
+      await go(path); await page.getByRole('button', { name, exact: true }).focus(); await press('Enter')
+      if (path === '/projects') await page.getByRole('button', { name: /^Patent/ }).click()
+      await page.waitForTimeout(500); await page.addScriptTag({ content: axe })
+      const bad = await page.evaluate(async (values) => (await window.axe.run('dialog[open]', { runOnly: { type: 'tag', values } })).violations.map((v) => `${v.id} ${v.nodes[0].html.slice(0, 100)}`), TAGS)
+      bad.forEach((b) => problems.push(`${name} dialog ${b}`))
+      await press('Escape'); return !await page.locator('dialog[open]').count() && await focused() === name
+    })
+  }
   await step('team report row opens', async () => { await go('/daily?view=team'); await page.locator('tbody button[aria-expanded]').first().focus(); await press('Enter'); return !!await page.locator('button[aria-expanded=true]').count() })
   await step('availability is marked with arrows and Space', async () => {
     await go('/availability'); await page.getByRole('button', { name: 'Edit a week' }).click(); await page.waitForTimeout(400)
@@ -115,5 +132,5 @@ await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l),
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
-console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 11 keyboard checks. No problems found.`)
+console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 13 keyboard checks. No problems found.`)
 process.exit(0)
