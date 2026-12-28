@@ -40,3 +40,6 @@ export const SLOT_BADGE = {
 export const isTrainer = (m) => !!m && (m.access === 'trainer' || !!m.isTrainer)
 
 export const sessionDue = (s, todayIso) => s.status === 'Scheduled' && s.date <= todayIso
+
+/** No feedback an hour after the class ended (class times are Dubai time, UTC+4). Same rule as the alert in the database. */
+export const reportLate = (s) => s.status === 'Scheduled' && Date.parse(`${s.date}T${s.end}:00+04:00`) + 3600e3 <= Date.now()

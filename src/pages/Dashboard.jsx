@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import BlurText from '../components/reactbits/BlurText'
 import { openCreate } from '../components/CreateIssue'
-import { CheckCircle2, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen } from 'lucide-react'
+import { CheckCircle2, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen, BellRing } from 'lucide-react'
 import Circuit, { circuitHost } from '../components/Circuit'
 import Robot from '../components/Robot'
 import HomeTiles from '../components/HomeTiles'
@@ -13,6 +14,8 @@ import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
 import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
+import { reportLate } from '../data/training'
+import { SessionFeedback } from '../components/SessionDialogs'
 
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
 
@@ -117,6 +120,34 @@ function Hero({ firstName, stats, calm }) {
   )
 }
 
+/** Classes that ended without a report: the trainer's own, and for the training head everyone's. Stays until they are filled in. */
+function MissingReports() {
+  const { me, sessions, students, automations, memberName, isOps } = useStore()
+  const [open, setOpen] = useState(null)
+  // The training head is whoever the "alert the training head" rule names on the Automations page.
+  const head = isOps && automations.some((r) => r.preset === 'feedback_head' && r.enabled && r.params?.who?.some((w) => w === me || w === 'managers'))
+  const late = sessions.filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+  if (!late.length && !open) return null
+  return (
+    <section aria-labelledby="late-reports" className="mb-5 rounded-lg bg-sun px-5 py-4 text-on-sun">
+      <h2 id="late-reports" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-inherit"><BellRing size={18} aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
+      <ul className="mt-2 divide-y divide-on-sun/20">
+        {late.slice(0, 5).map((s) => {
+          const student = students.find((x) => x.id === s.studentId)?.name ?? 'Student'
+          return (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
+              <span className="min-w-0"><strong className="font-semibold">{student}</strong>, {fmtDate(s.date)} at {s.start}{s.trainerId !== me && `, with ${memberName(s.trainerId)}`}</span>
+              <button className="min-h-6 rounded font-semibold underline underline-offset-4" aria-label={`Fill in the report for ${student}, ${fmtDate(s.date)}`} onClick={() => setOpen(s)}>Fill in the report</button>
+            </li>
+          )
+        })}
+      </ul>
+      {late.length > 5 && <Link to="/sessions" className="mt-1 inline-block text-sm font-semibold underline underline-offset-4">See all {late.length} on Sessions</Link>}
+      {open && <SessionFeedback session={open} onClose={() => setOpen(null)} />}
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const view = useStore()
   const { projects, tasks, trainings, content, sessions, members, memberName, me, isOps } = view
@@ -155,6 +186,7 @@ export default function Dashboard() {
         { n: overdue.length, l: 'overdue', warn: overdue.length > 0, to: '/issues' },
         { n: actionsLeft, l: actionsLeft === 1 ? 'meeting to-do' : 'meeting to-dos', to: '/meetings' },
       ]} />
+      <MissingReports />
 
       <HomeTiles />
 

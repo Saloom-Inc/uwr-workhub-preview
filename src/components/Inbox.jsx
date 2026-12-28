@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Zap, Send, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
+import { reportLate } from '../data/training'
 
 const SEEN = 'wh-inbox-seen'
 const ago = (iso) => {
@@ -24,10 +25,10 @@ export function useInbox() {
     const needs = [
       ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} overdue since ${fmtDate(t.due)}`, issue: t.id })),
       ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
-      ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled').sort((a, b) => a.start.localeCompare(b.start))
+      ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled' && !reportLate(s)).sort((a, b) => a.start.localeCompare(b.start))
         .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
-      ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date < t0)
-        .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Log feedback for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
+      ...sessions.filter((s) => s.trainerId === me && reportLate(s))
+        .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
     ]
     // Daily report: trainers plan the day and send a report; managers see blockers.
     const mineToday = dailyReports.find((r) => r.memberId === me && r.date === t0)

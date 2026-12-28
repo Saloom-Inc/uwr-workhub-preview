@@ -12,6 +12,7 @@ export const TRIGGERS = {
   lead_stale: { label: 'A lead has no update for some days', kind: 'lead', fields: ['lead_status', 'days'], timed: true },
   session_booked: { label: 'A session is booked', kind: 'session', fields: [] },
   daily_missing: { label: 'A daily report is not sent by a time', kind: 'person', fields: ['time', 'who_group'], timed: true },
+  feedback_missing: { label: 'A class has no report after it ended', kind: 'session', fields: [], timed: true },
 }
 
 /** What a rule does, and which records it works on. */
@@ -62,6 +63,7 @@ export function describe(rule, { memberName, projectName }) {
     lead_stale: `a lead stays in ${c.status || 'Contacted'} for ${c.days || 3} days`,
     session_booked: 'a session is booked',
     daily_missing: `${c.who === 'everyone' ? 'someone' : 'a trainer'} has not sent their daily report by ${c.time || '20:00'} (Monday to Friday)`,
+    feedback_missing: 'a class has no report one hour after it ended (again each day, for a week)',
   }[rule.trigger] ?? 'something happens'
   const whoLabel = (w) => [...(PEOPLE[kind] || []), ...ANYONE].find(([k]) => k === w)?.[1].replace(/^The /, 'the ') ?? memberName(w)
   const then = {
@@ -87,4 +89,6 @@ export const PRESETS = [
   { preset: 'lead_quiet', name: 'Lead in Contacted for 3 days: nudge its owner', trigger: 'lead_stale', config: { status: 'Contacted', days: 3 }, action: 'notify', params: { who: ['lead_owner'], message: 'Follow up with {parent}: no update for {days} days' } },
   { preset: 'session_booked', name: 'Session booked: tell the trainer', trigger: 'session_booked', config: {}, action: 'notify', params: { who: ['trainer'] } },
   { preset: 'daily_missing', name: 'Daily report not sent by 8 PM: nudge the trainer', trigger: 'daily_missing', config: { time: '20:00', who: 'trainers' }, action: 'notify', params: { who: ['person'], message: "Please send today's daily report" } },
+  { preset: 'feedback_trainer', name: 'Class report missing: alert the trainer', trigger: 'feedback_missing', config: {}, action: 'notify', params: { who: ['trainer'], message: 'Fill in the class report for {student}, {date} at {time}' } },
+  { preset: 'feedback_head', name: 'Class report missing: alert the training head', trigger: 'feedback_missing', config: {}, action: 'notify', params: { who: ['managers'], message: '{trainer} has not filled in the report for {student}, {date} at {time}' } },
 ]
