@@ -10,8 +10,8 @@ export function seedData() {
   const members = [
     { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin', isOwner: true },
     { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '', access: 'ops' },
-    { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer' },
-    { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer' },
+    { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer', managerId: 'm2' },
+    { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer', managerId: 'm2' },
     { id: 'm4', name: 'Fatima Z.', role: 'Head of Content', team: 'Technical', email: '', contentLead: true },
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
     { id: 'm7', name: 'Noor A.', role: 'Sales Executive', team: 'Sales', email: '' },
@@ -103,18 +103,30 @@ export function seedData() {
   ]
   // Daily plans and reports for the last two weeks (trainers and a coordinator).
   const PLAN = ['Prepare lesson kit', 'Run session', 'Log session feedback', 'Charge and test robots', 'Update lesson slides', 'Call a parent', 'Plan next week', 'Tidy lab', 'Review student projects']
-  const dailyReports = []
+  const dailyReports = [], todos = []
   ;[['m3', 0.85], ['m6', 0.6], ['m2', 0.75]].forEach(([memberId, rate], k) => {
     for (let d = -13; d <= 0; d++) {
       const date = day(d), dow = new Date(date + 'T00:00:00').getDay()
       if (dow === 6 || (dow === 0 && d !== 0)) continue
       if ((d + k * 3) % 7 === 3 && d !== 0) continue // a missed day now and then
       const n = 3 + ((d * 7 + k) & 3)
-      const items = Array.from({ length: n }, (_, i) => ({ id: `${memberId}${d}${i}`, text: PLAN[(i + k + Math.abs(d)) % PLAN.length], done: d === 0 ? i < 1 : ((i * 37 + Math.abs(d) * 11 + k * 5) % 100) / 100 < rate, note: '' }))
+      Array.from({ length: n }, (_, i) => PLAN[(i + k + Math.abs(d)) % PLAN.length]).forEach((title, i) => {
+        // Finished that day, or carried over and finished the next one.
+        const done = d === 0 ? i < 1 : ((i * 37 + Math.abs(d) * 11 + k * 5) % 100) / 100 < rate
+        todos.push({ id: `td-${memberId}${d}${i}`, memberId, title, note: '', due: date, important: false, repeat: '', steps: [], doneAt: done ? `${date}T12:00:00.000Z` : d === 0 ? '' : `${day(d + 1)}T06:00:00.000Z`, createdAt: `${date}T04:00:00.000Z` })
+      })
       const sent = d !== 0
-      dailyReports.push({ id: `dr-${memberId}-${d}`, memberId, date, items, summary: sent ? 'Sessions done, feedback logged.' : '', blockers: sent && (d + k) % 5 === 0 ? 'Two robots have weak batteries.' : '', hours: sent ? 7 + (k % 2) : '', submittedAt: sent ? `${date}T17:${10 + k}:00.000Z` : '', managerNote: '', reviewerId: '', reviewedAt: '', createdAt: `${date}T05:00:00.000Z` })
+      dailyReports.push({ id: `dr-${memberId}-${d}`, memberId, date, items: [], summary: sent ? 'Sessions done, feedback logged.' : '', blockers: sent && (d + k) % 5 === 0 ? 'Two robots have weak batteries.' : '', hours: sent ? 7 + (k % 2) : '', submittedAt: sent ? `${date}T17:${10 + k}:00.000Z` : '', managerNote: '', reviewerId: '', reviewedAt: '', createdAt: `${date}T05:00:00.000Z` })
     }
   })
+  const mine = (id, title, due, extra = {}) => ({ id, memberId: 'm1', title, note: '', due: due === '' ? '' : day(due), important: false, repeat: '', steps: [], doneAt: '', createdAt: `${day(-2)}T06:00:00.000Z`, ...extra })
+  todos.push(
+    mine('td1', 'Approve the winter camp budget', -1, { important: true, note: 'Ask for the bus quote first.' }),
+    mine('td2', 'Prepare the FTC scrimmage', 0, { steps: [{ id: 's1', text: 'Book the hall', done: true }, { id: 's2', text: 'Invite three teams', done: false }, { id: 's3', text: 'Check the field parts', done: false }] }),
+    mine('td3', 'Review the week with the team', 3, { repeat: 'week' }),
+    mine('td4', 'Look at a second 3D printer', ''),
+    mine('td5', 'Send the lab floor plan', -1, { doneAt: `${day(-1)}T10:00:00.000Z` }),
+  )
   // Sales & Marketing sample data
   const programs = ['FTC / competition coaching', 'Earth Prize / Conrad training', 'Weekend robotics classes', 'Holiday camp', 'F1 in Schools / STEM Racing', 'Other']
     .map((name, i) => ({ id: `pg${i + 1}`, name, active: true, sort: i + 1 }))
@@ -173,5 +185,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todos, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

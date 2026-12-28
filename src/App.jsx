@@ -80,9 +80,10 @@ function UserMenu({ compact = false, up = false }) {
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [open])
+  const words = name.trim().split(/\s+/), initials = ((words[0]?.[0] || '?') + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase() // the letters on the round button
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={compact ? `Account menu, ${name}` : undefined} className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-sm text-zinc-300 transition hover:bg-white/[0.06] ${compact ? 'justify-center' : ''}`}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={compact ? `${initials}, account menu, ${name}` : undefined} className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-sm text-zinc-300 transition hover:bg-white/[0.06] ${compact ? 'justify-center' : ''}`}>
         <Avatar name={name} size="h-8 w-8" />
         {!compact && <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
@@ -184,7 +185,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v3.6</span>
+            <span>v4.0</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>

@@ -13,7 +13,7 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
 )
 
 export default function TrainingDashboard() {
-  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [] } = useStore()
+  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], todos = [], seesDay } = useStore()
   const t0 = today(), week = mondayOf(), weekEnd = addDaysIso(week, 6), d30 = addDaysIso(t0, -30)
   const hrs = (x) => (toMin(x.end) - toMin(x.start)) / 60
 
@@ -49,7 +49,7 @@ export default function TrainingDashboard() {
   }).filter((x) => x.reasons.length)
 
   const workDays = lastDays(t0, 7).filter((d) => !isWeekend(d))
-  const reporters = (isOps ? trainerIds : [me]).filter(Boolean).map((id) => ({ id, ...periodStats(dailyReports, id, workDays) }))
+  const reporters = (isOps ? trainerIds : [me]).filter((id) => id && seesDay(id)).map((id) => ({ id, ...periodStats(dailyReports, todos, id, workDays) }))
 
   const courseRows = courses.map((c) => {
     const ens = enrolments.filter((e) => e.courseId === c.id && e.status === 'Active')
@@ -101,10 +101,10 @@ export default function TrainingDashboard() {
         </section>
       </div>
 
-      <section className="panel mt-5 p-5">
+      {reporters.length > 0 && <section className="panel mt-5 p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div><h2 className="font-medium">Daily reports, last 7 days</h2><p className="text-xs text-zinc-500">Reports sent on working days and how much of the plan got done.</p></div>
-          <Link to={isOps ? '/daily?view=team' : '/daily'} className="btn border border-zinc-700 text-zinc-300 hover:bg-white/5"><NotebookPen size={15} /> {isOps ? 'Team reports' : 'My daily report'}</Link>
+          <Link to={reporters.some((r) => r.id !== me) ? '/daily?view=team' : '/daily'} className="btn border border-zinc-700 text-zinc-300 hover:bg-white/5"><NotebookPen size={15} /> {reporters.some((r) => r.id !== me) ? 'Team reports' : 'My day'}</Link>
         </div>
         <div className="space-y-3">
           {reporters.map((r) => (
@@ -114,9 +114,8 @@ export default function TrainingDashboard() {
               <span className="text-right text-xs tabular-nums text-zinc-400"><span className={`font-semibold ${scoreTone(r.pct)}`}>{r.pct == null ? '–' : `${r.pct}%`}</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
             </div>
           ))}
-          {!reporters.length && <p className="text-sm text-zinc-500">No trainers yet.</p>}
         </div>
-      </section>
+      </section>}
 
       <section className="panel mt-5 p-5">
         <h2 className="mb-4 font-medium">Courses: average progress of active students</h2>

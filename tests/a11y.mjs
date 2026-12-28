@@ -14,9 +14,14 @@ const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/training', '/content', '/content?view=pipeline', '/calendar', '/availability', '/mission',
-  '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?view=team', '/sales', '/sales?tab=leads', '/sales?tab=pipeline',
+  '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?view=team', '/sales', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/training-dashboard', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+// Extra states of a page that a plain visit doesn't show.
+const STATES = {
+  '/daily?check=opened': (page) => page.locator('main li button[aria-expanded]').first().click(),
+  '/daily?check=trainer': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm3')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.getByText('End-of-day report', { exact: true }).waitFor() },
+}
 const problems = []
 const browser = await chromium.launch()
 
@@ -33,6 +38,7 @@ async function sweep(theme, width, list) {
   for (const path of list) {
     await page.goto(BASE + path)
     await page.waitForTimeout(1200)
+    if (STATES[path]) await STATES[path](page)
     // on a slow machine tiles and the greeting are still fading in here, and half-faded text reads as low contrast. Wait until nothing has moved for a while.
     await page.waitForFunction(() => {
       const moving = document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)
@@ -105,6 +111,13 @@ async function keyboard() {
       await press('Escape'); return !await page.locator('dialog[open]').count() && await focused() === name
     })
   }
+  await step('to-do: add, open, add a subtask, tick it, all by keyboard', async () => {
+    await go('/daily'); await page.getByLabel('Add a to-do', { exact: true }).focus(); await page.keyboard.type('Check the kits tomorrow'); await press('Enter')
+    await page.getByRole('button', { name: /^Check the kits/ }).focus(); await press('Enter')
+    await page.getByLabel('Add a subtask', { exact: true }).focus(); await page.keyboard.type('Count parts'); await press('Enter')
+    await page.getByRole('checkbox', { name: 'Count parts' }).focus(); await press('Space')
+    return await page.getByRole('checkbox', { name: 'Count parts' }).getAttribute('aria-checked') === 'true'
+  })
   await step('team report row opens', async () => { await go('/daily?view=team'); await page.locator('tbody button[aria-expanded]').first().focus(); await press('Enter'); return !!await page.locator('button[aria-expanded=true]').count() })
   await step('availability is marked with arrows and Space', async () => {
     await go('/availability'); await page.getByRole('button', { name: 'Edit a week' }).click(); await page.waitForTimeout(400)
@@ -132,5 +145,5 @@ await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l),
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
-console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 13 keyboard checks. No problems found.`)
+console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 14 keyboard checks. No problems found.`)
 process.exit(0)

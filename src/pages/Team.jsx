@@ -22,6 +22,7 @@ const baseFields = [
   { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
   { name: 'isTrainer', label: 'Also takes training sessions?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: also a trainer (availability, sessions, feedback)' }] },
   { name: 'contentLead', label: 'Manages content?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: runs the content library and pipeline' }] },
+  { name: 'managerId', label: 'Who sees their to-dos and daily report?', type: 'select', options: [] },
   { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
   { name: 'notifyWhatsapp', label: 'WhatsApp session alerts', type: 'select', options: [{ value: 'true', label: 'On: new session + 15-minute reminder' }, { value: 'false', label: 'Off' }] },
 ]
@@ -50,7 +51,9 @@ export default function Team() {
   const accessOpts = editingOwner ? ACCESS_OPTIONS.filter((o) => o.value === 'admin')
     : amOwner ? ACCESS_OPTIONS
       : editingAdmin ? ACCESS_OPTIONS.filter((o) => o.value === 'admin') : ACCESS_OPTIONS.filter((o) => o.value !== 'admin')
-  const fields = baseFields.map((f) => (f.name === 'access' ? { ...f, options: accessOpts } : f))
+  const heads = [{ value: '', label: 'Only the owner' }, ...members.filter((m) => !m.isOwner && m.id !== editing?.id).map((m) => ({ value: m.id, label: `${m.name} and the owner` }))]
+  const fields = baseFields.filter((f) => !(editingOwner && f.name === 'managerId')) // nobody sees the owner's
+    .map((f) => (f.name === 'access' ? { ...f, options: accessOpts } : f.name === 'managerId' ? { ...f, options: heads } : f))
   const teams = TEAMS.filter((t) => members.some((m) => m.team === t))
 
   return (

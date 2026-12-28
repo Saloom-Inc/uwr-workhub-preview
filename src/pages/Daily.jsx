@@ -3,13 +3,14 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 // Managers (admin, ops admin) get a team view with completion, blockers and a 14-day trend.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Plus, Trash2, Send, CheckCircle2, Circle, AlertTriangle, CalendarCheck, ListChecks, Sparkles, Users, Check, MessageSquareText, Clock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Send, CheckCircle2, Circle, AlertTriangle, CalendarCheck, ListChecks, Users, Check, MessageSquareText, Clock } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, PageHeader, EmptyState } from '../components/ui'
+import { Avatar, PageHeader, EmptyState, Pills } from '../components/ui'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
-import { newItem, reportScore, scoreWord, scoreTone, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
+import { dayScore, scoreWord, scoreTone, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
 import { isTrainer } from '../data/training'
-import { celebrate } from '../data/celebrate'
+import { dayItems } from '../data/todos'
+import TodoList from '../components/TodoList'
 
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
 const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '')
@@ -51,7 +52,7 @@ function useFacts(memberId, date) {
     return {
       sessions: mySessions.map((s) => ({ ...s, label: `Session: ${studentName(s.studentId)} ${s.start}` })),
       held: mySessions.filter((s) => s.status === 'Completed').length,
-      closedIssues, dueIssues: dueIssues.map((t) => ({ ...t, label: `${issueKey(t)} ${t.title}` })),
+      closedIssues: closedIssues.map((t) => ({ ...t, label: `${issueKey(t)} ${t.title}` })), dueIssues: dueIssues.map((t) => ({ ...t, label: `${issueKey(t)} ${t.title}` })),
       // Open actions from meeting minutes for this week.
       meetingActions: teamActions.filter((a) => a.ownerId === memberId && !['Done', 'Missed'].includes(a.status) && (!a.due || a.due <= addDaysIso(mondayOf(date), 4)))
         .map((a) => ({ ...a, label: a.action })),
@@ -59,11 +60,23 @@ function useFacts(memberId, date) {
   }, [sessions, activity, tasks, students, issueKey, teamActions, memberId, date])
 }
 
+/** The part of the report that writes itself, without saying the same thing twice. */
+function useWritten(memberId, date) {
+  const { todos } = useStore()
+  const facts = useFacts(memberId, date)
+  const done = dayItems(todos, memberId, date).filter((i) => i.done)
+  const rows = [
+    ...done.map((i) => ({ id: i.id, text: i.steps.length ? `${i.title} (${i.steps.map((x) => x.text).join(', ')})` : i.title })),
+    ...facts.sessions.filter((x) => x.status === 'Completed').map((x) => ({ id: x.id, text: x.label })),
+    ...facts.closedIssues.map((x) => ({ id: x.id, text: x.label })),
+  ]
+  return rows.filter((r, i) => rows.findIndex((x) => x.text === r.text) === i)
+}
+
 function MyDay({ date, setDate }) {
-  const { me, dailyReports, add, update } = useStore()
+  const { me, members, amOwner, dailyReports, todos, add, update } = useStore()
   const report = dailyReports.find((r) => r.memberId === me && r.date === date)
   const facts = useFacts(me, date)
-  const [text, setText] = useState('')
   const [summary, setSummary] = useState(report?.summary ?? '')
   const [blockers, setBlockers] = useState(report?.blockers ?? '')
   const [hours, setHours] = useState(report?.hours ?? '')
@@ -79,77 +92,42 @@ function MyDay({ date, setDate }) {
     if (!creating.current) creating.current = add('dailyReports', { memberId: me, date, items: [], summary: '', blockers: '', ...patch }).finally(() => { creating.current = null })
     return creating.current
   }
-  const items = report?.items ?? []
-  const setItems = (next) => save({ items: next })
-  const addText = (t) => { if (t.trim() && !items.some((i) => i.text === t.trim())) setItems([...items, newItem(t)]) }
-  const toggle = (id) => {
-    const next = items.map((i) => (i.id === id ? { ...i, done: !i.done } : i))
-    setItems(next)
-    if (next.length && next.every((i) => i.done) && !items.every((i) => i.done)) celebrate()
-  }
-  const score = reportScore(report)
-  const submit = () => save({ summary, blockers, hours: hours === '' ? '' : Number(hours), submittedAt: new Date().toISOString() })
-  const suggestions = [...facts.sessions, ...facts.dueIssues, ...facts.meetingActions].filter((s) => !items.some((i) => i.text === s.label)).slice(0, 6)
+  const score = dayScore(todos, me, date)
+  const submit = () => save({ summary, blockers, hours: hours === '' ? '' : Number(hours), submittedAt: new Date().toISOString(), autoSent: false })
+  const suggestions = [...facts.sessions, ...facts.dueIssues, ...facts.meetingActions]
+  // What the report says without anyone typing: finished to-dos, classes held and project tasks closed.
+  const written = useWritten(me, date)
   const t0 = today()
-  const week = lastDays(date, 14).filter((d) => !isWeekend(d))
+  const week = lastDays(t0, 14).filter((d) => !isWeekend(d) || d === t0)
+  const manager = members.find((m) => m.id === members.find((x) => x.id === me)?.managerId)
+  const owner = members.find((m) => m.isOwner)
+  const readers = ['you', manager?.name, owner?.name].filter(Boolean)
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
-        <section className="anim-item panel p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-zinc-100">{date === t0 ? "Today's plan" : `Plan for ${dayLabel(date)}`}</h2>
-              <p className="text-xs text-zinc-500">Add what you'll do, tick it off as you go, then send your report at the end of the day.</p>
-            </div>
+        <TodoList suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
+
+        {!amOwner && <section className="anim-item panel p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{date === t0 ? 'End-of-day report' : `Report for ${dayLabel(date)}`}</h2>
             <DateNav date={date} setDate={setDate} />
           </div>
-
-          <form onSubmit={(e) => { e.preventDefault(); addText(text); setText('') }} className="mb-3 flex gap-2">
-            <input aria-label="Add a to-do, e.g. Prepare kits for Grade 6 class" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Add a to-do, e.g. Prepare kits for Grade 6 class" className="input" />
-            <button className="btn-primary shrink-0" disabled={!text.trim()}><Plus size={16} /> Add</button>
-          </form>
-
-          {suggestions.length > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 flex items-center gap-1 text-xs text-zinc-500"><Sparkles size={12} /> Quick add:</span>
-              {suggestions.map((s) => (
-                <button key={s.id} onClick={() => addText(s.label)} className="rounded-full border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 transition hover:border-brand-500 hover:text-brand-400">+ {s.label}</button>
-              ))}
-            </div>
-          )}
-
-          {items.length === 0 ? <EmptyState text="No to-dos yet. Add the first one above." /> : (
-            <ul className="divide-y divide-zinc-800">
-              {items.map((i) => (
-                <li key={i.id} className="group flex items-center gap-3 py-2.5">
-                  <button onClick={() => toggle(i.id)} aria-label={i.done ? 'Mark not done' : 'Mark done'} className={i.done ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'}>
-                    {i.done ? <CheckCircle2 size={20} /> : <Circle size={20} />}
-                  </button>
-                  <span className={`flex-1 text-sm ${i.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{i.text}</span>
-                  <button onClick={() => setItems(items.filter((x) => x.id !== i.id))} aria-label="Remove" className="text-zinc-500 opacity-0 transition hover:text-rose-400 group-hover:opacity-100"><Trash2 size={15} /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="anim-item panel p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-100">End-of-day report</h2>
-            {report?.submittedAt
-              ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400"><Check size={13} /> Sent {timeOf(report.submittedAt)}</span>
-              : <span className="rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-400">Not sent yet</span>}
-          </div>
+          <p className="mb-4 text-sm text-zinc-500">{report?.submittedAt ? `${report.autoSent ? 'Sent by itself' : 'Sent'} at ${timeOf(report.submittedAt)}. You can still add to it.`
+            : date === t0 ? 'This writes itself as you finish to-dos, and sends itself at 8 PM Dubai time. Add anything else below.' : 'Not sent.'}</p>
+          <ul className="mb-4 space-y-1.5 rounded-lg bg-zinc-800/60 p-4 text-sm" aria-label="Written for you">
+            {written.length ? written.map((w) => <li key={w.id} className="flex items-start gap-2 text-zinc-200"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" /><span className="min-w-0 break-words">{w.text}</span></li>)
+              : <li className="text-zinc-500">Nothing finished yet. Tick off a to-do and it appears here.</li>}
+          </ul>
           <div className="space-y-3">
-            <div><label className="label" htmlFor="dr-sum">What did you achieve?</label>
-              <textarea id="dr-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => report && summary !== report.summary && save({ summary })} className="input" placeholder="Sessions delivered, students' progress, anything finished…" /></div>
+            <div><label className="label" htmlFor="dr-sum">Anything to add?</label>
+              <textarea id="dr-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (report?.summary ?? '') && save({ summary })} className="input" placeholder="Work that was not on your list, students’ progress, ideas" /></div>
             <div><label className="label" htmlFor="dr-blk">Blockers or help needed</label>
-              <textarea id="dr-blk" rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} onBlur={() => report && blockers !== report.blockers && save({ blockers })} className="input" placeholder="Leave empty if none" /></div>
+              <textarea id="dr-blk" rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} onBlur={() => blockers !== (report?.blockers ?? '') && save({ blockers })} className="input" placeholder="Leave empty if none" /></div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="w-32"><label className="label" htmlFor="dr-hrs">Hours worked</label>
-                <input id="dr-hrs" type="number" min="0" max="24" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className="input" /></div>
-              <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send report'}</button>
+                <input id="dr-hrs" type="number" min="0" max="24" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} onBlur={() => String(hours) !== String(report?.hours ?? '') && save({ hours: hours === '' ? '' : Number(hours) })} className="input" /></div>
+              <button onClick={submit} className="btn-primary"><Send size={15} aria-hidden="true" /> {report?.submittedAt ? 'Update report' : 'Send now'}</button>
             </div>
             {report?.managerNote && (
               <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200">
@@ -157,7 +135,7 @@ function MyDay({ date, setDate }) {
               </div>
             )}
           </div>
-        </section>
+        </section>}
       </div>
 
       <div className="space-y-6">
@@ -165,7 +143,7 @@ function MyDay({ date, setDate }) {
           <div className="flex items-center gap-4">
             <Ring pct={score.pct} />
             <div>
-              <p className={`text-sm font-semibold ${scoreTone(score.pct)}`}>{scoreWord(score.pct)}</p>
+              <p className={`text-sm font-semibold ${date === t0 && score.pct < 100 ? 'text-zinc-300' : scoreTone(score.pct)}`}>{date === t0 && score.pct != null && score.pct < 100 ? 'In progress' : scoreWord(score.pct)}</p>
               <p className="text-xs text-zinc-500">{score.done} of {score.planned} to-dos done</p>
             </div>
           </div>
@@ -179,8 +157,8 @@ function MyDay({ date, setDate }) {
           <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">My last two weeks</h2>
           <div className="flex gap-1">
             {week.map((d) => {
-              const r = dailyReports.find((x) => x.memberId === me && x.date === d), p = reportScore(r).pct
-              return <button key={d} onClick={() => setDate(d)} title={`${dayLabel(d)}: ${p == null ? 'no plan' : `${p}% done`}${r?.submittedAt ? '' : r ? ' (not sent)' : ''}`}
+              const r = dailyReports.find((x) => x.memberId === me && x.date === d), p = dayScore(todos, me, d).pct
+              return <button key={d} onClick={() => setDate(d)} title={`${dayLabel(d)}: ${p == null ? 'no plan' : `${p}% done`}${amOwner || r?.submittedAt || p == null ? '' : ' (report not sent)'}`}
                 className={`h-9 flex-1 rounded-md ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-zinc-900' : ''} transition hover:opacity-80`} />
             })}
           </div>
@@ -212,17 +190,18 @@ function Tile({ label, value, hint, icon: Icon, tone }) {
 }
 
 function TeamRow({ m, report, date }) {
-  const { update, me } = useStore()
+  const { update, me, todos } = useStore()
   const facts = useFacts(m.id, date)
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState(report?.managerNote ?? '')
-  const s = reportScore(report)
-  const status = report?.submittedAt ? { t: `Sent ${timeOf(report.submittedAt)}`, c: 'bg-emerald-500/10 text-emerald-400' }
-    : report ? { t: 'Planned, not sent', c: 'bg-amber-500/10 text-amber-400' } : { t: 'Nothing yet', c: 'bg-zinc-800 text-zinc-400' }
+  const s = dayScore(todos, m.id, date), items = dayItems(todos, m.id, date)
+  const more = report || items.length > 0
+  const status = report?.submittedAt ? { t: `${report.autoSent ? 'Sent by itself' : 'Sent'} ${timeOf(report.submittedAt)}`, c: 'bg-emerald-500/10 text-emerald-400' }
+    : more ? { t: 'Planned, not sent', c: 'bg-amber-500/10 text-amber-400' } : { t: 'Nothing yet', c: 'bg-zinc-800 text-zinc-400' }
   return (
     <>
-      <tr onClick={() => report && setOpen((o) => !o)} className={`border-t border-zinc-800 ${report ? 'cursor-pointer hover:bg-white/[0.03]' : ''}`}>
-        <td className="py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div>{report ? <button type="button" aria-expanded={open} className="block text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button> : <p className="text-sm font-medium text-zinc-200">{m.name}</p>}<p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
+      <tr onClick={() => more && setOpen((o) => !o)} className={`border-t border-zinc-800 ${more ? 'cursor-pointer hover:bg-white/[0.03]' : ''}`}>
+        <td className="py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div>{more ? <button type="button" aria-expanded={open} className="block text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button> : <p className="text-sm font-medium text-zinc-200">{m.name}</p>}<p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
         <td className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{s.planned ? `${s.done}/${s.planned}` : '–'}</td>
         <td className="w-40 px-2">
@@ -234,18 +213,23 @@ function TeamRow({ m, report, date }) {
         <td className="px-2 text-sm tabular-nums text-zinc-300">{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
         <td className="pr-4 pl-2">{report?.blockers?.trim() ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={13} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={13} /> Reviewed</span> : null}</td>
       </tr>
-      {open && report && (
+      {open && more && (
         <tr className="bg-zinc-900/40"><td colSpan={7} className="px-4 pb-4 pt-1">
           <div className="grid gap-4 md:grid-cols-2">
             <ul className="space-y-1.5">
-              {report.items.map((i) => <li key={i.id} className="flex items-center gap-2 text-sm">{i.done ? <CheckCircle2 size={16} className="text-emerald-400" /> : <Circle size={16} className="text-zinc-500" />}<span className={i.done ? 'text-zinc-300' : 'text-zinc-500'}>{i.text}</span></li>)}
+              {items.map((i) => (
+                <li key={i.id} className="flex items-start gap-2 text-sm">{i.done ? <CheckCircle2 size={16} aria-label="Done" className="mt-0.5 shrink-0 text-emerald-400" /> : <Circle size={16} aria-label="Not done" className="mt-0.5 shrink-0 text-zinc-500" />}
+                  <span className="text-zinc-300">{i.title}{i.note && <span className="block text-xs text-zinc-500">{i.note}</span>}
+                    {i.steps.length > 0 && <span className="block text-xs text-zinc-500">Subtasks: {i.steps.map((x) => `${x.text}${x.done ? ' (done)' : ''}`).join(', ')}</span>}</span></li>
+              ))}
+              {!items.length && <li className="text-sm text-zinc-500">No to-dos that day.</li>}
             </ul>
-            <div className="space-y-2 text-sm">
-              {report.summary && <p className="text-zinc-300"><span className="text-xs font-medium text-zinc-500">Achieved: </span>{report.summary}</p>}
+            {!report ? <p className="text-sm text-zinc-500">No report sent yet.</p> : <div className="space-y-2 text-sm">
+              {report.summary && <p className="text-zinc-300"><span className="text-xs font-medium text-zinc-500">Added: </span>{report.summary}</p>}
               {report.blockers && <p className="text-rose-300"><span className="text-xs font-medium text-zinc-500">Blockers: </span>{report.blockers}</p>}
               <textarea aria-label="Note to them (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Note to them (optional)" className="input" />
               <button onClick={(e) => { e.stopPropagation(); update('dailyReports', report.id, { managerNote: note, reviewerId: me, reviewedAt: new Date().toISOString() }) }} className="btn-primary"><Check size={15} /> {report.reviewedAt ? 'Save note' : 'Mark reviewed'}</button>
-            </div>
+            </div>}
           </div>
         </td></tr>
       )}
@@ -254,29 +238,28 @@ function TeamRow({ m, report, date }) {
 }
 
 function TeamView({ date, setDate }) {
-  const { members, dailyReports } = useStore()
-  const [who, setWho] = useState('trainers')
-  const people = members.filter((m) => (who === 'trainers' ? isTrainer(m) : true) || dailyReports.some((r) => r.memberId === m.id && r.date === date))
+  const { me, members, dailyReports, todos, amOwner, seesDay } = useStore()
+  const [who, setWho] = useState('all')
+  const mine = members.filter((m) => m.id !== me && seesDay(m.id))
+  const people = mine.filter((m) => who === 'all' || (who === 'trainers' ? isTrainer(m) : !m.managerId))
   const ids = new Set(people.map((p) => p.id))
   const dayReports = dailyReports.filter((r) => r.date === date && ids.has(r.memberId))
   const sent = dayReports.filter((r) => r.submittedAt)
-  const planned = dayReports.reduce((n, r) => n + r.items.length, 0)
-  const done = dayReports.reduce((n, r) => n + r.items.filter((i) => i.done).length, 0)
+  const total = (d) => people.map((m) => dayScore(todos, m.id, d)).reduce((n, x) => ({ planned: n.planned + x.planned, done: n.done + x.done }), { planned: 0, done: 0 })
+  const { planned, done } = total(date)
   const days = lastDays(date, 14).filter((d) => !isWeekend(d))
   const trend = days.map((d) => {
     const rs = dailyReports.filter((r) => r.date === d && ids.has(r.memberId))
-    const p = rs.reduce((n, r) => n + r.items.length, 0), dn = rs.reduce((n, r) => n + r.items.filter((i) => i.done).length, 0)
+    const { planned: p, done: dn } = total(d)
     return { d, pct: p ? Math.round((dn / p) * 100) : null, sent: rs.filter((r) => r.submittedAt).length }
   })
-  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, m.id, days) }))
+  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, todos, m.id, days) }))
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <DateNav date={date} setDate={setDate} />
-        <div className="flex rounded-lg border border-zinc-700 p-0.5 text-sm">
-          {[['trainers', 'Trainers'], ['all', 'Everyone']].map(([k, l]) => <button key={k} onClick={() => setWho(k)} className={`rounded-md px-3 py-1.5 ${who === k ? 'bg-zinc-800 font-medium text-zinc-100' : 'text-zinc-400'}`}>{l}</button>)}
-        </div>
+        {amOwner && <Pills label="Who" value={who} onChange={setWho} options={[['all', 'Everyone'], ['heads', 'Report to me'], ['trainers', 'Trainers']]} />}
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -288,7 +271,7 @@ function TeamView({ date, setDate }) {
 
       <section className="anim-item panel overflow-x-auto">
         <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the to-dos and leave a note</p></div>
-        {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="No trainers yet. Tick 'Also takes training sessions?' on people under Team." /></div> : (
+        {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
           <table className="w-full min-w-[760px] text-left">
             <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Done</th><th className="px-2 pb-2 font-medium">Completion</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
             <tbody>{people.map((m) => <TeamRow key={m.id + date} m={m} date={date} report={dailyReports.find((r) => r.memberId === m.id && r.date === date)} />)}</tbody>
@@ -308,7 +291,7 @@ function TeamView({ date, setDate }) {
                   <tr key={m.id}>
                     <td className="whitespace-nowrap pr-2 text-xs text-zinc-300">{m.name}</td>
                     {days.map((d) => {
-                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = reportScore(r).pct
+                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = dayScore(todos, m.id, d).pct
                       return <td key={d}><button onClick={() => setDate(d)} title={`${m.name}, ${dayLabel(d)}: ${p == null ? 'no plan' : `${p}% done`}${r && !r.submittedAt ? ' (not sent)' : ''}`} className={`block h-6 w-full min-w-5 rounded ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400' : ''} hover:opacity-80`} /></td>
                     })}
                     <td className={`pl-2 text-right text-xs font-semibold tabular-nums ${scoreTone(pct)}`} title={`${n} reports sent`}>{pct == null ? '–' : `${pct}%`}</td>
@@ -339,21 +322,21 @@ function TeamView({ date, setDate }) {
 }
 
 export default function Daily() {
-  const { isOps } = useStore()
+  const { me, members, seesDay, amOwner } = useStore()
   const [params, setParams] = useSearchParams()
-  const view = isOps && params.get('view') === 'team' ? 'team' : 'me'
+  const leads = members.some((m) => m.id !== me && seesDay(m.id))
+  const view = leads && params.get('view') === 'team' ? 'team' : 'me'
   const [date, setDate] = useState(today())
   return (
     <>
-      <PageHeader title="Daily report" subtitle="Plan the day, tick off to-dos, send a short report. Managers see the whole team."
-        action={isOps && (
+      <PageHeader title="My day" subtitle={amOwner ? 'Your to-dos, and how everyone’s day is going.' : 'Your to-dos and your end-of-day report.'}
+        action={leads && (
           <SegmentedControl label="Whose day" value={view} onChange={(v) => setParams(v === 'team' ? { view: 'team' } : {})}>
             <SegmentedControlItem value="me" label="My day" icon={<CalendarCheck size={15} />} />
             <SegmentedControlItem value="team" label="Team" icon={<Users size={15} />} />
           </SegmentedControl>
         )} />
       {view === 'team' ? <TeamView date={date} setDate={setDate} /> : <MyDay date={date} setDate={setDate} />}
-      {!isOps && <p className="mt-6 text-xs text-zinc-500">Your manager can see your plan and report.</p>}
     </>
   )
 }

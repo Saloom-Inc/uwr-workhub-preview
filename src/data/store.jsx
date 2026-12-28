@@ -7,7 +7,7 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], todos: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -17,6 +17,7 @@ const loadLocal = () => {
       const saved = JSON.parse(raw)
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
+      if (!saved.todos) { const s = seedData(); saved.todos = s.todos; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => ({ ...m, managerId: m.managerId ?? s.members.find((x) => x.id === m.id)?.managerId ?? '' })) }
       return { ...EMPTY, ...saved }
     }
   } catch { /* ignore corrupt data */ }
@@ -200,9 +201,15 @@ export function StoreProvider({ children }) {
     [db.members],
   )
 
+  // Mirrors wh_sees_day: whose to-dos and daily reports I can read. Nobody reads the owner's.
+  const seesDay = useCallback((id) => {
+    const m = db.members.find((x) => x.id === id)
+    return id === me || (!!m && !m.isOwner && (amOwner || m.managerId === me))
+  }, [db.members, me, amOwner])
+
   // While previewing, hide what the database would not send this person (it still sends it to the admin).
   const shown = useMemo(() => {
-    if (!previewing) return db
+    if (!previewing) return live ? db : { ...db, todos: db.todos.filter((t) => seesDay(t.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
     const mine = (r) => r.trainerId === me
     const enrolments = isOps ? db.enrolments : db.enrolments.filter(mine)
     const studentIds = new Set(enrolments.map((e) => e.studentId))
@@ -215,7 +222,8 @@ export function StoreProvider({ children }) {
       enrolments,
       students: isOps ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       sessions: isOps ? db.sessions : db.sessions.filter(mine),
-      dailyReports: isOps ? db.dailyReports : db.dailyReports.filter((r) => r.memberId === me),
+      dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
+      todos: db.todos.filter((t) => seesDay(t.memberId)),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
       leads: growth(db.leads), targets: growth(db.targets), campaigns: growth(db.campaigns), mktContent: growth(db.mktContent),
@@ -223,15 +231,15 @@ export function StoreProvider({ children }) {
       meetings,
       teamActions: db.teamActions.filter((a) => inGrowth || a.team === myTeam || a.ownerId === me || meetingIds.has(a.meetingId)),
     }
-  }, [previewing, db, me, isOps, myTeam, inGrowth])
+  }, [previewing, db, me, isOps, myTeam, inGrowth, seesDay])
 
   const value = useMemo(
     () => ({
-      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError(''),
+      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
       add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -14,7 +14,7 @@ export const SECTIONS = [
     { to: '/training', label: 'Training', icon: GraduationCap, delivery: true },
     { to: '/content', label: 'Content', icon: FileText, delivery: true },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-    { to: '/daily', label: 'Daily report', icon: NotebookPen },
+    { to: '/daily', label: 'My day', icon: NotebookPen },
     { to: '/training-dashboard', label: 'Training dashboard', icon: BarChart3, roles: ['trainer', 'ops', 'admin'] },
     { to: '/students', label: 'Students', icon: School, roles: ['trainer', 'ops', 'admin'] },
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
@@ -59,14 +59,14 @@ export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam }) => {
  * sits under a closed "More" section (Mukhtar, Dec 27: "too much, need to simplify").
  */
 export const pinnedFor = ({ myAccess, amTrainer, myTeam, isContent }) => {
-  if (myAccess === 'ops') return ['/', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/content', '/team']
-  if (myAccess === 'admin') return ['/', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
-  if (isContent) return ['/', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability', '/daily'] : [])]
+  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/content', '/team']
+  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+  if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
-    return ['/', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]
+    return ['/', '/daily', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]
   }
-  if (amTrainer || myAccess === 'trainer') return ['/', '/sessions', '/students', '/availability', '/daily', '/issues']
+  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/availability', '/issues']
   return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 

@@ -101,7 +101,7 @@ function Hero({ firstName, stats, calm }) {
             {view.isOps && open('/sessions')
               ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
               : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
-            <Link to="/daily" className="board-btn"><NotebookPen size={15} /> Daily report</Link>
+            <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
             {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
           </div>
