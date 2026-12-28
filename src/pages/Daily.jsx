@@ -176,7 +176,7 @@ function MyDay({ date, setDate }) {
         </section>
 
         <section className="anim-item panel p-5">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-200">My last two weeks</h2>
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">My last two weeks</h2>
           <div className="flex gap-1">
             {week.map((d) => {
               const r = dailyReports.find((x) => x.memberId === me && x.date === d), p = reportScore(r).pct
@@ -287,7 +287,7 @@ function TeamView({ date, setDate }) {
       </div>
 
       <section className="anim-item panel overflow-x-auto">
-        <div className="flex items-center justify-between p-5 pb-3"><h2 className="text-sm font-semibold text-zinc-200">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the to-dos and leave a note</p></div>
+        <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the to-dos and leave a note</p></div>
         {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="No trainers yet. Tick 'Also takes training sessions?' on people under Team." /></div> : (
           <table className="w-full min-w-[760px] text-left">
             <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Done</th><th className="px-2 pb-2 font-medium">Completion</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium" /></tr></thead>
@@ -298,7 +298,7 @@ function TeamView({ date, setDate }) {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="anim-item panel p-5 lg:col-span-3">
-          <h2 className="text-sm font-semibold text-zinc-200">Productivity, last 2 weeks</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Productivity, last 2 weeks</h2>
           <p className="mb-4 text-xs text-zinc-500">Share of planned to-dos each person finished, per working day</p>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-1">
@@ -321,7 +321,7 @@ function TeamView({ date, setDate }) {
         </section>
 
         <section className="anim-item panel p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold text-zinc-200">Team completion by day</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Team completion by day</h2>
           <p className="mb-4 text-xs text-zinc-500">All planned to-dos, % done</p>
           <div className="flex h-40 items-end gap-1.5">
             {trend.map((t) => (

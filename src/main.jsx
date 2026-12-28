@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/funnel-display'
+import '@fontsource-variable/funnel-sans'
+import { MotionConfig } from 'motion/react'
 import { Theme } from '@astryxdesign/core/theme'
-import { coralTheme } from './theme/coralTheme'
+import { circuitTheme } from './theme/circuitTheme'
 import App from './App.jsx'
 import { initTheme, useThemeChoice } from './data/theme'
 import { StoreProvider } from './data/store.jsx'
@@ -17,7 +20,7 @@ initTheme()
 
 function Root({ children }) {
   const mode = useThemeChoice()
-  return <Theme theme={coralTheme} mode={mode}>{children}</Theme>
+  return <Theme theme={circuitTheme} mode={mode}><MotionConfig reducedMotion="user">{children}</MotionConfig></Theme>
 }
 
 createRoot(document.getElementById('root')).render(

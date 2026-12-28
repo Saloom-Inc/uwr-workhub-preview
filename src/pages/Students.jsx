@@ -108,7 +108,7 @@ export default function Students() {
                     {progress.map(({ e, done, planned, pct }) => (
                       <div key={e.id} className="mb-1 last:mb-0">
                         <div className="flex justify-between gap-3 text-xs"><span className="text-zinc-300">{courses.find((c) => c.id === e.courseId)?.name}</span><span className="tabular-nums text-zinc-500">{done}/{planned}</span></div>
-                        <div className="mt-1 h-1.5 w-56 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
+                        <div className="mt-1 h-1.5 w-56 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>
                       </div>
                     ))}
                     {!progress.length && <span className="text-xs text-zinc-500">Not enrolled</span>}

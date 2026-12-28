@@ -57,7 +57,7 @@ function Overview() {
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="anim-item panel p-5">
-          <h2 className="text-sm font-semibold text-zinc-200">Which channel brings students?</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Which channel brings students?</h2>
           <p className="mb-4 text-xs text-zinc-500">This month: enquiries by source (bar) and how many became paid students</p>
           {bySource.length === 0 ? <p className="text-sm text-zinc-500">No enquiries this month yet.</p> : (
             <div className="space-y-2.5">{bySource.map((x) => (
@@ -70,7 +70,7 @@ function Overview() {
           )}
         </section>
         <section className="anim-item panel p-5">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-200">Focus programs: enquiries vs target</h2>
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs: enquiries vs target</h2>
           {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs this month. Sales sets them under Targets.</p> : focus.map((r) => (
             <div key={r.program.id} className="mb-3">
               <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enquiries}/{r.enquiryTarget || '?'}{r.enquiryGap ? <span className="ml-1 text-amber-400">({r.enquiryGap} short)</span> : null}</span></div>
@@ -79,7 +79,7 @@ function Overview() {
           ))}
         </section>
         <section className="anim-item panel p-5">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-200">Campaigns: cost per result</h2>
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Campaigns: cost per result</h2>
           {campaigns.length === 0 ? <p className="text-sm text-zinc-500">No campaigns yet.</p> : (
             <table className="w-full text-sm"><thead><tr className="text-xs text-zinc-500"><th className="pb-2 text-left font-medium">Campaign</th><th className="pb-2 text-right font-medium">Enquiries</th><th className="pb-2 text-right font-medium">Paid</th><th className="pb-2 text-right font-medium">Per enquiry</th><th className="pb-2 text-right font-medium">Per enrolment</th></tr></thead>
               <tbody>{campaigns.map((c) => { const k = campaignStats(c, leads); return (
@@ -87,7 +87,7 @@ function Overview() {
           )}
         </section>
         <section className="anim-item panel p-5">
-          <h2 className="mb-1 text-sm font-semibold text-zinc-200">Coming up: before, during, after</h2>
+          <h2 className="mb-1 font-display text-base font-bold tracking-tight text-zinc-100">Coming up: before, during, after</h2>
           <p className="mb-3 text-xs text-zinc-500">Campaigns start 4 weeks before; results go out within 48 hours.</p>
           {upcoming.length === 0 ? <p className="text-sm text-zinc-500">Nothing in the next 6 weeks.</p> : (
             <ul className="space-y-2.5">{upcoming.map((a) => (
@@ -234,7 +234,7 @@ function Website() {
           ]} />
       </div>
       <section className="anim-item panel h-fit p-5">
-        <h2 className="text-sm font-semibold text-zinc-200">Monthly health check</h2>
+        <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Monthly health check</h2>
         <p className="mb-3 text-xs text-zinc-500">Run on the 1st, then log it. Every Thursday: remove past items and send a test enquiry.</p>
         <ul className="space-y-2">{HEALTH_CHECK.map((h) => (
           <li key={h}><label className="flex cursor-pointer items-start gap-2 text-sm text-zinc-300"><input type="checkbox" checked={!!checks[h]} onChange={() => setChecks({ ...checks, [h]: !checks[h] })} className="mt-0.5 accent-brand-500" />{h}</label></li>

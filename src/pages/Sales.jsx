@@ -95,7 +95,7 @@ function Today({ openLead }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="anim-item panel p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold text-zinc-200">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
           <p className="text-xs text-zinc-500">New enquiries first, then everyone whose follow-up is due. Call first; WhatsApp if no answer.</p>
           {calls.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">Nobody to call today.</p> : (
             <ul className="divide-y divide-zinc-800">{calls.map((l) => <LeadRow key={l.id} l={l} programName={pName(l.programId)} onOpen={() => openLead(l)} />)}</ul>
@@ -103,7 +103,7 @@ function Today({ openLead }) {
         </section>
         <div className="space-y-6">
           <section className="anim-item panel p-5">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-200">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
+            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
             {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2 or 3 under Targets.</p> : focus.map((r) => (
               <div key={r.program.id} className="mb-3">
                 <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enrolled}/{r.target || '?'}</span></div>
@@ -112,7 +112,7 @@ function Today({ openLead }) {
             ))}
           </section>
           <section className="anim-item panel p-5">
-            <h2 className="mb-1 text-sm font-semibold text-zinc-200">Unpaid fees</h2>
+            <h2 className="mb-1 font-display text-base font-bold tracking-tight text-zinc-100">Unpaid fees</h2>
             <p className="mb-3 text-xs text-zinc-500">Reminder day 1, call after 7 days, escalate to Mukhtar after 14.</p>
             {owed.length === 0 ? <p className="text-sm text-zinc-500">All fees paid.</p> : (
               <ul className="space-y-2">{owed.map((l) => { const d = unpaidDays(l); return (

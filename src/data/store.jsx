@@ -124,9 +124,10 @@ export function StoreProvider({ children }) {
       }
       return next
     })
-    if (!live) return
+    if (!live) return true
     const { error: e } = await supabase.from(TABLES[collection].table).delete().eq('id', id)
-    if (e) { setError(e.message); fetchCollection(collection) }
+    if (e) { setError(e.message); fetchCollection(collection); if (collection === 'enrolments') fetchCollection('sessions') }
+    return !e
   }, [fetchCollection])
 
   // Remove some rows and add others in one go (used for a trainer's week of availability).

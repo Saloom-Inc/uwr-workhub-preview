@@ -1,7 +1,8 @@
 // Printable student report, generated from session feedback. Print → Save as PDF to send it.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Printer, ArrowLeft, Bot, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
+import { Printer, ArrowLeft, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
+import Robot from '../components/Robot'
 import { Modal } from '../components/ui'
 import { supabase } from '../data/supabase'
 import { useStore } from '../data/store'
@@ -118,7 +119,7 @@ export function ReportView({ student, r }) {
             <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? `, Trainer ${r.trainers.join(', ')}` : ''}</p>
           </div>
           <div className="text-right">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-500 text-on-brand"><Bot size={15} /></span>Unique World Robotics</span>
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-8 w-8 items-center justify-center rounded-md bg-board"><Robot size={24} /></span>Unique World Robotics</span>
             <p className="mt-1 text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''}, issued {fmtDate(today())}</p>
           </div>
         </div>

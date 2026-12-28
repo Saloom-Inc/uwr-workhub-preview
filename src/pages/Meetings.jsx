@@ -130,7 +130,7 @@ export default function Meetings() {
 
       <section className="anim-item panel mb-6">
         <div className="px-5 pb-1 pt-4">
-          <h2 className="text-sm font-semibold text-zinc-200">Your actions this week</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your actions this week</h2>
           <p className="text-xs text-zinc-500">From meeting minutes. They also show on Home and in your daily report.</p>
         </div>
         {mine.length ? (
@@ -150,7 +150,7 @@ export default function Meetings() {
       </section>
 
       <section className="anim-item panel">
-        <h2 className="px-5 pb-1 pt-4 text-sm font-semibold text-zinc-200">All meetings</h2>
+        <h2 className="px-5 pb-1 pt-4 font-display text-base font-bold tracking-tight text-zinc-100">All meetings</h2>
         {rows.length ? (
           <ul className="divide-y divide-zinc-700/70">
             {rows.map((m) => {
@@ -258,7 +258,7 @@ export function MeetingDetail() {
         <div className="space-y-5 xl:col-span-3">
           <section className="anim-item panel">
             <div className="px-5 pb-1 pt-4">
-              <h2 className="text-sm font-semibold text-zinc-200">1. Last week's actions</h2>
+              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">1. Last week's actions</h2>
               <p className="text-xs text-zinc-500">Go through these first. Mark each one done or missed, or carry it over to this week.</p>
             </div>
             {earlier.length
@@ -267,7 +267,7 @@ export function MeetingDetail() {
           </section>
 
           <section className="anim-item panel p-5">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-200">2. Minutes</h2>
+            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">2. Minutes</h2>
             <label className="label" htmlFor="mt-agenda">Agenda</label>
             <textarea id="mt-agenda" rows={5} className="input mb-4" value={value('agenda')} onChange={(e) => setText((p) => ({ ...p, agenda: e.target.value }))} onBlur={() => saveText('agenda')} />
             <label className="label" htmlFor="mt-notes">Notes</label>
@@ -281,7 +281,7 @@ export function MeetingDetail() {
         <section className="anim-item panel self-start xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-2 px-5 pb-1 pt-4">
             <div>
-              <h2 className="text-sm font-semibold text-zinc-200">3. Actions for this week</h2>
+              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">3. Actions for this week</h2>
               <p className="text-xs text-zinc-500">Each one lands on its owner's Home and daily report.</p>
             </div>
             <button className="btn-ghost h-8 px-2 text-xs" onClick={findActions}><Sparkles size={14} aria-hidden="true" /> Find actions in notes</button>

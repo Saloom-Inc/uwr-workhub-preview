@@ -96,7 +96,7 @@ function WhoSeesWhat() {
   return (
     <section className="anim-item panel mt-2">
       <div className="px-5 pb-2 pt-4">
-        <h2 className="text-sm font-semibold text-zinc-200">Who sees what</h2>
+        <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Who sees what</h2>
         <p className="text-xs text-zinc-500">Set by two choices when you add someone: their access level and their team. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
       </div>
       <div className="overflow-x-auto">

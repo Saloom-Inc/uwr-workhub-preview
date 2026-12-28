@@ -69,7 +69,7 @@ export default function StudentDetail() {
                       </div>
                     </div>
                     <div className="mt-3 flex items-center gap-3">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${p.pct}%` }} /></div>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-brand-500" style={{ width: `${p.pct}%` }} /></div>
                       <span className="text-sm tabular-nums text-zinc-300">{p.done}/{p.planned} sessions</span>
                     </div>
                     <p className="mt-1 text-xs text-zinc-500">{p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}</p>

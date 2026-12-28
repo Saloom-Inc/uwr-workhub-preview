@@ -63,7 +63,7 @@ export function CrudTable({ collection, rows, columns, fields, title, hint, addL
   return (
     <section className="anim-item panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
-        <div><h2 className="text-sm font-semibold text-zinc-200">{title}</h2>{hint && <p className="text-xs text-zinc-500">{hint}</p>}</div>
+        <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>{hint && <p className="text-xs text-zinc-500">{hint}</p>}</div>
         <div className="flex items-center gap-2">{extra}<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button></div>
       </div>
       {rows.length === 0 ? <div className="p-5 pt-0"><EmptyState text={empty} /></div> : (
@@ -112,7 +112,7 @@ export function TargetsTable({ mode, month, setMonth }) {
     <section className="anim-item panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-200">Monthly targets</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Monthly targets</h2>
           <p className="text-xs text-zinc-500">{mode === 'sales' ? 'Agree 2 or 3 focus programs and a target for each with Mukhtar on the 1st. Numbers count from the lead log.' : 'Enquiry target = enrolment target ÷ conversion rate. Start at 30% until you have real numbers.'}</p>
         </div>
         <MonthNav month={month} setMonth={setMonth} />
@@ -214,7 +214,7 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="anim-item panel p-5 lg:col-span-2">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-sm font-semibold text-zinc-200">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
+          <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
           <div className="flex items-center gap-1">
             <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium text-zinc-200">Week of {fmtDate(week)}</span>
@@ -245,7 +245,7 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
         </div>
       </section>
       <section className="anim-item panel p-5">
-        <h2 className="mb-3 text-sm font-semibold text-zinc-200">Past reports</h2>
+        <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Past reports</h2>
         {history.length === 0 ? <p className="text-sm text-zinc-500">None yet.</p> : (
           <ul className="space-y-2">
             {history.slice(0, 12).map((r) => (

@@ -7,7 +7,7 @@ import { useOpenIssue } from '../components/issues'
 import { issueTimelineGroups } from './ProjectDetail'
 import { TEAMS } from '../data/constants'
 
-const TEAM_COLOR = { Operations: '#f59e0b', Technical: '#2f8cff' }
+const TEAM_COLOR = { Operations: '#f59e0b', Technical: '#2f8cff', Sales: '#0a7a4c', Marketing: '#ea5338' }
 
 export default function PortfolioTimeline() {
   const { projects, tasks, update, memberName, issueKey, canAddIssue } = useStore()

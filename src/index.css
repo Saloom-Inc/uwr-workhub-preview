@@ -1,16 +1,18 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Coral (deal 1/3, seed work-training-operations-platform-d508·2b74cdcf·2026-12-14·r0) · redesign: full
- * nav: kept (ink sidebar, sections, collapse, counts) · signature: Home "Today" board, the ink sheet with your day, figures and actions · states: loading, empty, error, full
- * waive: 19 (en dash only in time and number ranges and empty table cells, which are data, not copy) · 74 (the zinc/brand names are remapped to Astryx theme tokens in @theme) · 48 (reactbits masks use #000 as a mask, not a colour)
- * critique: warm paper and ink replace the purple glow; coral is spent only on the primary action, the current place and settled state. Astryx owns the tokens; Tailwind reads them.
- */
+/* WorkHub "Circuit" look: solder-mask green boards, silkscreen white sheets, one sun-yellow signal for "you are here".
+ * Astryx owns the colour tokens (src/theme/circuitTheme.js); Tailwind reads them below. */
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
 @import "tailwindcss";
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
 
-/* App tokens. Every colour reads an Astryx theme token (src/theme/coralTheme.js) (its light and dark pair),
+/* App tokens. Every colour reads an Astryx theme token (src/theme/circuitTheme.js), its light and dark pair,
    so the same class names follow light, dark and the always-dark scopes (.theme-dark). */
+/* Avatar tints: picked by number in Avatar, so they are always emitted. */
+@theme static {
+  --color-tint-1: #ffd98a; --color-tint-2: #a9e4c4; --color-tint-3: #b4d6fb; --color-tint-4: #ffc2b0;
+  --color-tint-5: #d7cbfa; --color-tint-6: #c9e59b; --color-tint-7: #a6e0e2; --color-tint-8: #f8c6dc;
+}
 @theme {
   /* Neutrals run from page (950) to ink (100). */
   --color-zinc-100: var(--color-text-primary);
@@ -37,30 +39,50 @@
   --color-rose-300: var(--color-text-red);      --color-rose-400: var(--color-icon-red);
   --color-violet-300: var(--color-text-purple); --color-violet-400: var(--color-icon-purple);
   --color-orange-400: var(--color-icon-orange);
-  /* Coral material */
-  --color-board: #1c1614;           /* the one ink band: sidebar, Today board, login */
-  --color-board-2: #2a2220;
-  --color-board-type: #f6f1ec;
-  --color-board-muted: #a89e98;
-  --color-board-tint: oklch(100% 0 0 / 0.07);
-  --color-board-tint-2: oklch(100% 0 0 / 0.13);
-  --color-board-line: oklch(100% 0 0 / 0.1);
+  /* Circuit material */
+  --color-board: #0b3a2a;           /* solder mask: sidebar, Today board, login */
+  --color-board-2: #0f4a36;
+  --color-board-type: #f0faf3;
+  --color-board-muted: #a3c7b5;
+  --color-board-tint: oklch(100% 0 0 / 0.08);
+  --color-board-tint-2: oklch(100% 0 0 / 0.15);
+  --color-board-line: oklch(100% 0 0 / 0.12);
+  --color-sun: #ffcf45;             /* the signal: current page, highlights on a board */
+  --color-sun-strong: #ffdd7a;
+  --color-on-sun: #14281d;
+  --color-copper: #e0ac4a;          /* traces and pads */
+  /* Avatars: one calm colour per person, always with dark ink. */
+  --color-danger: #c8321d; --color-danger-strong: #a72614;
   --color-print-white: #ffffff;
   --font-sans: var(--font-family-body);
   --font-mono: var(--font-family-code);
-  --shadow-stock: inset 0 1px 0 var(--wh-lit), 0 0 0 0.5px var(--wh-edge), 6px 5px 12px -8px var(--wh-cast);
-  --shadow-stock-lift: inset 0 1px 0 var(--wh-lit), 0 0 0 0.5px var(--wh-edge), 12px 10px 20px -10px var(--wh-cast-lift);
-  --shadow-press: inset 0 1px 0 oklch(100% 0 0 / 0.18), 0 1px 0 oklch(20% 0.05 30 / 0.25), 4px 4px 10px -6px oklch(40% 0.12 30 / 0.55);
-  --shadow-pressed: inset 0 1px 2px oklch(20% 0.05 30 / 0.35);
-  --shadow-board: 8px 10px 28px -16px oklch(20% 0.03 40 / 0.6);
+  --font-display: var(--font-family-heading);
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-stock: 0 0 0 1px var(--wh-edge), 0 1px 2px var(--wh-cast);
+  --shadow-stock-lift: 0 0 0 1px var(--wh-edge), 0 14px 28px -12px var(--wh-cast-lift);
+  --shadow-press: 0 1px 2px var(--wh-cast);
+  --shadow-pressed: inset 0 1px 2px oklch(20% 0.05 160 / 0.35);
+  --shadow-board: 0 18px 36px -22px oklch(28% 0.07 160 / 0.7);
   --shadow-drawer: -24px 0 48px -16px var(--wh-cast-lift);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Always-dark scopes: the sidebar, the Today board, the login art and Mission Control. */
-.theme-dark { color-scheme: dark; }
+.theme-dark {
+  color-scheme: dark;
+  /* Status inks for dark surfaces, set here so an always-dark board keeps them while the app is in light mode. */
+  --color-sky-300: #afd7ff; --color-emerald-300: #8fe0b8; --color-amber-300: #ffcf7a; --color-rose-300: #ffb2b8; --color-violet-300: #cbbdf8;
+  --color-rose-400: #ff7d86;
+}
 html { color-scheme: light; }
-html.theme-dark { color-scheme: dark; }
+html.theme-dark {
+  color-scheme: dark;
+  /* Status inks for dark surfaces, set here so an always-dark board keeps them while the app is in light mode. */
+  --color-sky-300: #afd7ff; --color-emerald-300: #8fe0b8; --color-amber-300: #ffcf7a; --color-rose-300: #ffb2b8; --color-violet-300: #cbbdf8;
+  --color-rose-400: #ff7d86;
+}
 
 html, body { overflow-x: clip; }
 html, body, #root { height: 100%; }
@@ -77,14 +99,14 @@ body {
 /* Grid and flex children may shrink below their content, so wide tables scroll inside their panel instead of pushing the page sideways. */
 .grid > *, main .flex > .panel { min-width: 0; }
 
-.page-title { font-family: var(--font-family-heading); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; color: var(--color-text-primary); }
+.page-title { font-family: var(--font-family-heading); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; color: var(--color-text-primary); }
 
 @utility input { @apply w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-600 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
 /* Native selects get the same chevron in light and dark. */
 select.input, select.select {
   appearance: none;
   padding-right: 2rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23867e7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f8078' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.6rem center;
   background-size: 14px;
@@ -92,49 +114,73 @@ select.input, select.select {
 }
 
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-500; }
-@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
-/* Primary: the coral signal, pressed into the sheet. */
+@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
+/* Primary action. */
 @utility btn-primary {
-  @apply inline-flex h-9 items-center gap-2 rounded-md bg-brand-500 px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
+  @apply inline-flex h-9 items-center gap-2 rounded-full bg-brand-500 px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
   box-shadow: var(--shadow-press);
   transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
   &:hover { background-color: var(--color-brand-600); transform: translateY(-1px); }
   &:active { transform: translateY(1px); box-shadow: var(--shadow-pressed); }
 }
-@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
-/* A panel is a cotton sheet: lit edge on top, shade falling right. */
+@utility btn-danger { @apply inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium disabled:opacity-45; background: var(--color-danger); color: var(--color-snow); transition: background-color 120ms ease-out; &:hover:not(:disabled) { background: var(--color-danger-strong); } }
+@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
+/* A panel is a white sheet on the bench. */
 @utility panel { @apply rounded-lg bg-zinc-900; box-shadow: var(--shadow-stock); }
-@utility lift { transition: transform 200ms var(--ease-out-soft), box-shadow 200ms var(--ease-out-soft); &:hover { transform: translateY(-1px); box-shadow: var(--shadow-stock-lift); } }
+@utility lift { transition: transform 200ms var(--ease-out-soft), box-shadow 200ms var(--ease-out-soft); &:hover { transform: translateY(-3px); box-shadow: var(--shadow-stock-lift); } }
 
-/* The ink sidebar. */
+/* The floating green sidebar. The yellow pill behind the current page slides between items (App.jsx). */
 .sidebar { background-color: var(--color-board); color: var(--color-board-type); }
-.nav-item { color: var(--color-board-muted); transition: background-color 120ms ease-out, color 120ms ease-out; }
-.nav-item:hover { background-color: var(--color-board-tint); color: var(--color-board-type); }
-.nav-item[aria-current="page"] { background-color: var(--color-board-tint); color: var(--color-board-type); font-weight: 500; }
-.nav-item[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-accent); }
-.nav-mini .nav-item[aria-current="page"]::before { left: -8px; }
-.nav-item[aria-current="page"] svg { color: var(--color-accent); }
+.nav-item { color: var(--color-board-muted); transition: color 140ms ease-out; }
+.nav-item svg { transition: transform 240ms var(--ease-out-soft); }
+.nav-item:hover { color: var(--color-board-type); }
+.nav-item:hover svg { transform: translateX(2px) scale(1.06); }
+.nav-item[aria-current="page"] { color: var(--color-on-sun); font-weight: 600; }
 
-/* The Today board on Home, and the login art: ink sheets. */
+/* The Today board on Home, and the login art: green boards. */
 .board { background-color: var(--color-board); color: var(--color-board-type); box-shadow: var(--shadow-board); }
 html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
-.board-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; border-radius: 6px; padding: 0 .85rem; font-size: .8125rem; font-weight: 500; color: var(--color-board-type); background: var(--color-board-tint); box-shadow: inset 0 0 0 1px var(--color-board-line); transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.board-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; border-radius: 10px; padding: 0 .9rem; font-size: .8125rem; font-weight: 500; color: var(--color-board-type); background: var(--color-board-tint); box-shadow: inset 0 0 0 1px var(--color-board-line); transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .board-btn:hover { background: var(--color-board-tint-2); transform: translateY(-1px); }
 .board-btn:active { transform: translateY(1px); }
-.board-btn-primary { background: var(--color-accent); color: var(--color-on-accent); box-shadow: none; }
-.board-btn-primary:hover { background: var(--color-brand-600); }
-.board-figure { font-family: var(--font-family-code); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.board-btn-primary { background: var(--color-sun); color: var(--color-on-sun); box-shadow: none; font-weight: 600; }
+.board-btn-primary:hover { background: var(--color-sun-strong); }
+.board-figure, .figure { font-family: var(--font-family-heading); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
 
-/* Settled state, pressed into the stock. */
-.pressed { color: var(--color-text-accent); font-weight: 600; text-shadow: 0.5px 0.75px 0 var(--wh-lit); }
+/* Settled state. */
+.pressed { color: var(--color-text-accent); font-weight: 600; }
+
+/* Circuit traces: a dim layer, a lit layer revealed around the pointer, and pulses that travel along a few traces. */
+.circuit-lit { opacity: 0; transition: opacity 300ms ease-out; -webkit-mask-image: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #000, transparent); mask-image: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #000, transparent); }
+.circuit-host:hover .circuit-lit { opacity: 1; }
+@keyframes wh-pulse { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -100; } }
+.circuit-pulse { stroke-dasharray: 5 101; animation: wh-pulse 5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .circuit-pulse { display: none; } }
+
+/* Robot mark: eyes track the pointer (Robot.jsx), and it blinks now and then. */
+@keyframes wh-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.robot-eye { transform-box: fill-box; transform-origin: center; animation: wh-blink 5.2s ease-in-out infinite; }
+
+/* Course covers: each part moves a little when its card is hovered or focused. */
+.cover-part { transform-box: fill-box; transform-origin: center; transition: transform 520ms var(--ease-out-soft), opacity 300ms ease-out; }
+.cover-host:is(:hover, :focus-within) .cover-part { transform: var(--to, none); }
+@keyframes wh-spin { to { transform: rotate(360deg); } }
+.cover-spin { transform-box: fill-box; transform-origin: center; animation: wh-spin 9s linear infinite; animation-play-state: paused; }
+.cover-host:is(:hover, :focus-within) .cover-spin { animation-play-state: running; }
+.cover-host .circuit-pulse { animation-play-state: paused; opacity: 0; }
+.cover-host:is(:hover, :focus-within) .circuit-pulse { animation-play-state: running; opacity: 1; animation-duration: 2.2s; }
+
+/* Bars that grow in when they appear. */
+@keyframes wh-grow { from { transform: scaleY(0); } }
+.bar-grow { transform-origin: bottom; animation: wh-grow .6s var(--ease-out-soft) both; }
 
 /* Subtle motion: short, state only, and off for people who prefer less motion. */
-@keyframes wh-fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes wh-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes wh-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes wh-slide-in { from { opacity: .6; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes wh-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
 .anim-page { animation: wh-fade-up .24s var(--ease-out-soft) both; }
-.anim-item { animation: wh-fade-up .28s var(--ease-out-soft) both; }
+.anim-item { animation: wh-fade-up .42s var(--ease-out-soft) both; }
 .anim-fade { animation: wh-fade .18s ease-out both; }
 .anim-drawer { animation: wh-slide-in .26s var(--ease-out-soft) both; }
 .anim-pop { animation: wh-pop .18s var(--ease-out-soft) both; }

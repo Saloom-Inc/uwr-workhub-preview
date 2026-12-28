@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { captureGoogleToken } from '../data/google'
-import { Bot, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { supabase } from '../data/supabase'
 import { TEAMS } from '../data/constants'
-import Aurora from './reactbits/Aurora'
+import Circuit, { circuitHost } from './Circuit'
+import Robot from './Robot'
 import BlurText from './reactbits/BlurText'
 
 const friendly = (m) =>
@@ -14,17 +15,16 @@ const friendly = (m) =>
 function Shell({ children }) {
   return (
     <div className="flex min-h-full bg-zinc-950">
-      <div className="board theme-dark relative hidden flex-1 overflow-hidden lg:block">
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 opacity-60">
-          <Aurora colorStops={['#5a1f17', '#d9563f', '#e9a15b']} amplitude={0.9} blend={0.7} speed={0.4} />
-        </div>
+      <div {...circuitHost} className="board circuit-host theme-dark relative m-3 mr-0 hidden flex-1 overflow-hidden rounded-xl lg:block">
+        <Circuit className="[mask-image:linear-gradient(black_26%,transparent_35%,transparent_69%,black_78%)]" />
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={22} /></span>
-            <span className="font-semibold">UWR WorkHub</span>
+            <Robot size={48} />
+            <span className="font-display text-lg font-bold">UWR WorkHub</span>
           </div>
           <div>
-            <BlurText text="Plan it. Teach it. Ship it." delay={120} animateBy="words" direction="top" className="text-5xl font-semibold leading-[1.05] tracking-tight" />
+            <Robot size={132} className="-ml-2 mb-6" />
+            <BlurText text="Plan it. Teach it. Ship it." delay={120} animateBy="words" direction="top" className="font-display text-6xl font-bold leading-[1.02] tracking-tight" />
             <p className="mt-4 max-w-md text-board-muted">Projects, training sessions, students and content for the Unique World Robotics team, in one place.</p>
           </div>
           <p className="text-xs text-board-muted">Unique World Robotics</p>
@@ -33,7 +33,7 @@ function Shell({ children }) {
       <div className="flex w-full items-center justify-center p-6 lg:w-[480px] lg:shrink-0">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={22} /></span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-board"><Robot size={36} /></span>
             <div><p className="font-semibold">UWR WorkHub</p><p className="text-xs text-zinc-500">Unique World Robotics</p></div>
           </div>
           {children}

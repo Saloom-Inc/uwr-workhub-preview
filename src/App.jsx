@@ -1,8 +1,10 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, Plus, Search, LogOut, X, Loader2, Bot, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, MoreHorizontal, ChevronDown } from 'lucide-react'
+import { ChevronRight, Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, MoreHorizontal, ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { motion } from 'motion/react'
+import Robot from './components/Robot'
 import ClickSpark from './components/reactbits/ClickSpark'
 import { Avatar, EmptyState } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -99,13 +101,14 @@ function UserMenu({ compact = false, up = false }) {
 function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
   return (
     <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined}
-      className={`nav-item group relative flex h-9 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'}`}>
+      className={`nav-item group relative flex h-10 items-center gap-3 rounded-md text-sm ${collapsed ? 'justify-center' : 'px-2.5'}`}>
       {({ isActive }) => (<>
-        <Icon size={17} />
-        {!collapsed && <span className="flex-1 truncate">{label}</span>}
+        {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-md bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 38 }} aria-hidden="true" />}
+        <Icon size={18} className="relative" />
+        {!collapsed && <span className="relative flex-1 truncate">{label}</span>}
         {count > 0 && (collapsed
-          ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-brand-500 px-1 text-[10px] font-medium tabular-nums text-on-brand">{count}</span>
-          : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.08] text-zinc-300'}`}>{count}</span>)}
+          ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-sun px-1 text-[10px] font-semibold tabular-nums text-on-sun">{count}</span>
+          : <span className={`relative rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${isActive ? 'bg-board text-board-type' : 'bg-board-tint-2 text-board-type'}`}>{count}</span>)}
       </>)}
     </NavLink>
   )
@@ -135,14 +138,14 @@ export default function App() {
   const toggleMore = () => { const next = !moreOpen; localStorage.setItem('wh-more', next ? 'open' : 'closed'); setMoreWanted(next) }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
-    <ClickSpark sparkColor={['#d9563f', '#ef8b7b']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
+    <ClickSpark sparkColor={['#ffcf45', '#0a7a4c']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
     <div className="flex h-full">
-      <aside className={`sidebar theme-dark relative hidden shrink-0 print:!hidden flex-col md:flex ${collapsed ? 'nav-mini w-[68px]' : 'w-[248px]'}`}>
-                <div className={`relative flex h-16 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={18} /></span>
+      <aside className={`sidebar theme-dark relative my-3 ml-3 hidden shrink-0 print:!hidden flex-col rounded-xl md:flex ${collapsed ? 'nav-mini w-[72px]' : 'w-[244px]'}`}>
+        <div className={`relative flex h-[72px] items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+          <Robot size={38} />
           {!collapsed && <div className="min-w-0 flex-1 leading-tight">
-            <p className="text-sm font-semibold tracking-tight text-zinc-100">WorkHub</p>
-            <p className="truncate text-[11px] text-zinc-500">Unique World Robotics</p>
+            <p className="font-display text-lg font-bold leading-tight tracking-tight text-board-type">WorkHub</p>
+            <p className="truncate text-[11px] text-board-muted">Unique World Robotics</p>
           </div>}
           {!collapsed && <button onClick={toggleNav} title="Collapse sidebar" className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftClose size={16} /></button>}
         </div>
@@ -151,7 +154,7 @@ export default function App() {
           {pinned.map((n) => <NavItem key={n.to} n={n} collapsed={collapsed} count={counts[n.to]} />)}
           {more.length > 0 && (<>
             <button onClick={toggleMore} aria-expanded={moreOpen} title={collapsed ? 'More pages' : undefined}
-              className={`nav-item mt-3 flex h-9 w-full items-center gap-2.5 rounded-md text-[13px] text-zinc-500 ${collapsed ? 'justify-center' : 'px-2.5'}`}>
+              className={`nav-item mt-3 flex h-10 w-full items-center gap-3 rounded-md text-sm ${collapsed ? 'justify-center' : 'px-2.5'}`}>
               <MoreHorizontal size={17} />
               {!collapsed && <span className="flex-1 text-left">More</span>}
               {!collapsed && <ChevronDown size={14} className={moreOpen ? 'rotate-180' : ''} />}
@@ -162,14 +165,14 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v2.4.3</span>
+            <span>v3.0</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex h-16 print:hidden shrink-0 items-center gap-3 border-b border-zinc-700 bg-zinc-950 px-4 lg:px-7">
+        <header className="relative z-30 flex h-16 print:hidden shrink-0 items-center gap-3 bg-zinc-950 px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
@@ -185,13 +188,13 @@ export default function App() {
             <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden print:hidden">
+        <nav className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pb-3 md:hidden print:hidden">
           {[...pinned, ...more].map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ${isActive ? 'bg-board font-medium text-sun' : 'bg-zinc-900 text-zinc-400'}`}>{label}</NavLink>
           ))}
         </nav>
         <main className="flex-1 overflow-y-auto">
-          <div key={pathname} className="anim-page mx-auto w-full max-w-[1600px] p-5 lg:p-8">
+          <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-16 pt-3 sm:px-6 lg:px-8">
           {error && (
             <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
               <span>{error}</span>

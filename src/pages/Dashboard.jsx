@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
 import BlurText from '../components/reactbits/BlurText'
 import { openCreate } from '../components/CreateIssue'
-import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen } from 'lucide-react'
+import { CheckCircle2, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen } from 'lucide-react'
+import Circuit, { circuitHost } from '../components/Circuit'
+import Robot from '../components/Robot'
+import HomeTiles from '../components/HomeTiles'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
 import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates'
@@ -12,19 +15,6 @@ import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
 
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
-
-function Stat({ label, value, caption, i = 0 }) {
-  return (
-    <div className="anim-item" style={{ animationDelay: `${i * 40}ms` }}>
-      <div className="panel lift h-full p-5">
-        <p className="text-[13px] text-zinc-500">{label}</p>
-        <CountUp to={value} duration={0.9} className="num mt-2 block text-[28px] font-medium text-zinc-100" />
-        {caption && <p className="mt-1 text-xs text-zinc-500">{caption}</p>}
-      </div>
-    </div>
-  )
-}
-
 
 function Ring({ done, total }) {
   const pct = total ? done / total : 0
@@ -64,7 +54,7 @@ function YourDay() {
       <div className="mb-4 flex items-center gap-4">
         <Ring done={weekDone} total={week.length} />
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-200">Your day</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your day</h2>
           <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
         </div>
       </div>
@@ -92,47 +82,51 @@ function YourDay() {
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
-function Hero({ firstName, stats }) {
+function Hero({ firstName, stats, calm }) {
   const view = useStore()
   const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view)
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <section className="board theme-dark anim-item mb-6 rounded-lg">
-      <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+    <section {...circuitHost} className="board circuit-host theme-dark anim-item relative mb-5 overflow-hidden rounded-xl">
+      <Circuit className="opacity-90" />
+      <div className="relative flex items-center justify-between gap-8 px-6 pb-7 pt-7 sm:px-9 sm:pt-9">
         <div className="min-w-0">
           <p className="mb-2 text-sm text-board-muted">{date}</p>
-          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="text-3xl font-semibold tracking-tight sm:text-4xl" />
-          <p className="mt-2 max-w-xl text-sm text-board-muted">What needs you today across Operations, Technical and Growth.</p>
+          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" />
           <div className="mt-6 flex flex-wrap gap-2">
-            <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>
+            {view.isOps && open('/sessions')
+              ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
+              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
             <Link to="/daily" className="board-btn"><NotebookPen size={15} /> Daily report</Link>
-            {open('/sessions') && <Link to="/sessions" className="board-btn"><CalendarCheck size={15} /> Sessions</Link>}
-            {open('/students') && <Link to="/students" className="board-btn"><Users size={15} /> Students</Link>}
-            {!open('/students') && <Link to="/courses" className="board-btn"><FileText size={15} /> Course library</Link>}
+            {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
           </div>
         </div>
-        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md bg-white/10">
-          {stats.map((s) => (
-            <div key={s.l} className="min-w-28 bg-board px-5 py-4">
-              <dd className={`board-figure text-3xl font-medium ${s.warn ? 'text-brand-500' : ''}`}><CountUp to={s.n} duration={1} /></dd>
-              <dt className="mt-1 text-xs text-board-muted">{s.l}</dt>
-            </div>
-          ))}
-        </dl>
+        <Robot size={168} happy={calm} className="hidden md:block" />
       </div>
+      <nav aria-label="Today in numbers" className="relative grid grid-cols-2 border-t border-board-line bg-board-2/85 sm:grid-cols-4">
+        {stats.map((s) => (
+          <Link key={s.l} to={s.to} className="group flex items-baseline gap-3 px-6 py-4 transition-colors hover:bg-board-tint sm:px-9">
+            <span className={`board-figure text-3xl ${s.warn ? 'text-sun' : ''}`}><CountUp to={s.n} duration={0.8} /></span>
+            <span className="text-sm text-board-muted group-hover:text-board-type">{s.l}</span>
+          </Link>
+        ))}
+      </nav>
     </section>
   )
 }
 
 export default function Dashboard() {
   const view = useStore()
-  const { projects, tasks, trainings, content, members, memberName, me, isOps } = view
+  const { projects, tasks, trainings, content, sessions, members, memberName, me, isOps } = view
   // Sales and Marketing people see their own work, not the training pipeline (Mukhtar, Dec 15).
   const delivery = canSee({ delivery: true }, view)
   const openIssue = useOpenIssue()
   const firstName = me ? memberName(me).split(' ')[0] : 'team'
   const dueToday = openTasks0(tasks).filter((t) => daysFromToday(t.due) === 0).length
+
+  const sessionsToday = sessions.filter((x) => x.date === today() && x.status !== 'Cancelled').length
+  const actionsLeft = useMyMeetingActions().length
 
   const openTasks = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
   const overdue = openTasks.filter((t) => daysFromToday(t.due) < 0)
@@ -142,7 +136,6 @@ export default function Dashboard() {
   const upcomingTraining = trainings
     .filter((t) => daysFromToday(t.date) >= 0 && t.status !== 'Cancelled')
     .sort((a, b) => a.date.localeCompare(b.date))
-  const inReview = content.filter((c) => c.stage === 'Review')
   const projectName = (id) => projects.find((p) => p.id === id)?.name ?? ''
 
   const load = members.map((m) => ({
@@ -155,24 +148,19 @@ export default function Dashboard() {
 
   return (
     <>
-      <Hero firstName={firstName} stats={[
-        { n: dueToday, l: 'Due today' },
-        { n: overdue.length, l: 'Overdue', warn: overdue.length > 0 },
-        { n: inReview.length, l: 'In review' },
+      <Hero firstName={firstName} calm={overdue.length === 0} stats={[
+        { n: sessionsToday, l: sessionsToday === 1 ? 'session today' : 'sessions today', to: canSee(NAV_ITEMS.find((n) => n.to === '/sessions'), view) ? '/sessions' : '/calendar' },
+        { n: dueToday, l: 'due today', to: '/issues' },
+        { n: overdue.length, l: 'overdue', warn: overdue.length > 0, to: '/issues' },
+        { n: actionsLeft, l: actionsLeft === 1 ? 'meeting to-do' : 'meeting to-dos', to: '/meetings' },
       ]} />
 
-      <div className={`grid grid-cols-2 gap-4 ${delivery ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}>
-        <Stat i={0} label="Active projects" value={projects.filter((p) => p.status === 'Active').length} icon={FolderKanban} tone="text-brand-400" caption={`${projects.length} in total`} />
-        <Stat i={1} label="Open issues" value={openTasks.length} icon={CheckCircle2} tone="text-emerald-400" caption={dueToday ? `${dueToday} due today` : 'Nothing due today'} />
-        <Stat i={2} label="Overdue" value={overdue.length} icon={AlertTriangle} tone="text-rose-400" caption={overdue.length ? 'Needs attention' : 'All on track'} />
-        {delivery && <Stat i={3} label="Upcoming sessions" value={upcomingTraining.length} icon={GraduationCap} tone="text-violet-400" caption={upcomingTraining[0] ? `Next ${fmtDate(upcomingTraining[0].date)}` : 'None scheduled'} />}
-        {delivery && <Stat i={4} label="Content in review" value={inReview.length} icon={FileText} tone="text-amber-400" caption={`${content.length} items in pipeline`} />}
-      </div>
+      <HomeTiles />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
         <section className="anim-item panel p-5">
-          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Due in the next 7 days</h2>
+          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Due in the next 7 days</h2>
           {dueSoon.length === 0 ? <EmptyState text="Nothing due this week." /> : (
             <ul>
               {dueSoon.map((t) => {
@@ -194,7 +182,7 @@ export default function Dashboard() {
         </section>
 
         {isOps && <section className="anim-item panel p-5">
-          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Team workload</h2>
+          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Team workload</h2>
           <div className="space-y-3">
             {load.map((m) => {
               const total = m.tasks + m.sessions + m.content
@@ -225,9 +213,9 @@ export default function Dashboard() {
         </div>
         <div className="space-y-6">
           <YourDay />
-        {delivery && <section className="anim-item panel p-5">
-          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Upcoming training</h2>
-          {upcomingTraining.length === 0 ? <EmptyState text="No sessions scheduled." /> : (
+        {delivery && upcomingTraining.length > 0 && <section className="anim-item panel p-5">
+          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming training</h2>
+          {(
             <ul className="space-y-3">
               {upcomingTraining.slice(0, 5).map((s) => (
                 <li key={s.id} className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/10">
@@ -242,8 +230,8 @@ export default function Dashboard() {
           )}
         </section>}
 
-        {delivery && <section className="anim-item panel p-5">
-          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Content pipeline</h2>
+        {delivery && content.length > 0 && <section className="anim-item panel p-5">
+          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Content pipeline</h2>
           <div className="space-y-2">
             {CONTENT_STAGES.map((stage) => {
               const n = content.filter((c) => c.stage === stage).length

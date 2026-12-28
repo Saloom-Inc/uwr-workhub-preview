@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Maximize2, Minimize2, X, Flame, Trophy, Radio } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import Aurora from '../components/reactbits/Aurora'
-import GradientText from '../components/reactbits/GradientText'
 import DecryptedText from '../components/reactbits/DecryptedText'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
@@ -75,9 +74,8 @@ function Ring({ pct, label, sub }) {
       <div className="relative shrink-0">
       <svg aria-hidden="true" width="92" height="92" viewBox="0 0 92 92" className="-rotate-90">
         <circle cx="46" cy="46" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
-        <circle cx="46" cy="46" r={r} fill="none" stroke="url(#ringGrad)" strokeWidth="8" strokeLinecap="round"
+        <circle cx="46" cy="46" r={r} fill="none" stroke="var(--color-sun)" strokeWidth="8" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)' }} />
-        <defs><linearGradient id="ringGrad"><stop offset="0" stopColor="#2f8cff" /><stop offset="1" stopColor="#a855f7" /></linearGradient></defs>
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-lg font-bold">{pct}%</span>
       </div>
@@ -93,13 +91,13 @@ let winTimer
 let setWinGlobal = () => {}
 function celebrate(w) {
   setWinGlobal(w)
-  const burst = (x) => confetti({ particleCount: 140, spread: 80, startVelocity: 55, origin: { x, y: 0.7 }, colors: ['#2f8cff', '#a855f7', '#10b981', '#f59e0b', '#ffffff'] })
+  const burst = (x) => confetti({ particleCount: 140, spread: 80, startVelocity: 55, origin: { x, y: 0.7 }, colors: ['#ffcf45', '#4fd092', '#ea5338', '#8ccbf5', '#ffffff'] })
   burst(0.2); setTimeout(() => burst(0.8), 250); setTimeout(() => burst(0.5), 500)
   clearTimeout(winTimer)
   winTimer = setTimeout(() => setWinGlobal(null), 7000)
 }
 
-const STAGE_COLOR = { Idea: '#71717a', Draft: '#8b5cf6', Review: '#f59e0b', Approved: '#10b981', Published: '#2f8cff' }
+const STAGE_COLOR = { Idea: '#7f9a8c', Draft: '#8ccbf5', Review: '#ffcf45', Approved: '#4fd092', Published: '#0a7a4c' }
 const HEAT_DAYS = 14
 
 export default function Mission() {
@@ -144,7 +142,7 @@ export default function Mission() {
     })
     return { m, late, cells }
   })
-  const heatColor = (v) => v === 0 ? 'rgba(255,255,255,0.04)' : v === 1 ? 'rgba(47,140,255,0.35)' : v === 2 ? 'rgba(47,140,255,0.6)' : v === 3 ? 'rgba(168,85,247,0.75)' : 'rgba(244,63,94,0.85)'
+  const heatColor = (v) => v === 0 ? 'rgba(255,255,255,0.04)' : v === 1 ? 'rgba(79,208,146,0.35)' : v === 2 ? 'rgba(79,208,146,0.7)' : v === 3 ? 'rgba(255,207,69,0.85)' : 'rgba(234,83,56,0.95)'
 
   // ----- celebrations: fire when something is finished while the screen is open -----
   const seen = useRef(null)
@@ -181,7 +179,7 @@ export default function Mission() {
   return (
     <div className="theme-dark relative h-full overflow-hidden bg-black text-zinc-100">
       <div className="pointer-events-none absolute inset-0 opacity-70">
-        <Aurora colorStops={['#1a6fe0', '#7c3aed', '#0ea5e9']} amplitude={1.1} blend={0.6} speed={0.6} />
+        <Aurora colorStops={['#0a7a4c', '#ffcf45', '#2f8f6b']} amplitude={1.1} blend={0.6} speed={0.6} />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,transparent_0%,var(--color-board)_75%)]" />
 
@@ -190,12 +188,12 @@ export default function Mission() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <GradientText colors={['#5aa9ff', '#a855f7', '#22d3ee', '#5aa9ff']} animationSpeed={6} className="!mx-0 text-4xl font-black tracking-tight xl:text-5xl">Mission Control</GradientText>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-snow xl:text-5xl">Mission Control</h1>
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                 <Radio size={12} className="animate-pulse" /> LIVE
               </span>
             </div>
-            <DecryptedText text="Unique World Robotics, Operations + Technical" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
+            <DecryptedText text="Unique World Robotics, live from WorkHub" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
           </div>
           <div className="flex items-center gap-5">
             <Clock />
@@ -209,9 +207,9 @@ export default function Mission() {
         {/* KPIs */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Kpi label="Active projects" value={active.length} tone="text-snow" />
-          <Kpi label="Open tasks" value={open.length} tone="text-sky-300" />
+          <Kpi label="Open tasks" value={open.length} tone="text-emerald-300" />
           <Kpi label="Overdue" value={overdue.length} tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
-          <Kpi label="Sessions ahead" value={upcoming.length} tone="text-violet-300" />
+          <Kpi label="Sessions ahead" value={upcoming.length} tone="text-sun" />
           <Kpi label="Learners reached" value={learners} tone="text-amber-300" />
         </div>
 
@@ -255,7 +253,7 @@ export default function Mission() {
           <Glass className="flex flex-col">
             <Title>Next session</Title>
             {next ? (
-              <div className="rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
+              <div className="rounded-2xl border border-board-line bg-board-tint p-4">
                 <p className="text-lg font-semibold">{next.title}</p>
                 <p className="mb-3 text-sm text-zinc-400">{next.location}, {memberName(next.trainerId)}, {next.participants} learners</p>
                 <Countdown to={next.at} />

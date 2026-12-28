@@ -181,7 +181,7 @@ export default function Automations() {
 
       <section className="anim-item panel mb-6">
         <div className="px-5 pb-1 pt-5">
-          <h2 className="text-sm font-semibold text-zinc-200">Ready-made</h2>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Ready-made</h2>
           <p className="text-xs text-zinc-500">Switch on the ones you want. You can change who they tell.</p>
         </div>
         {ready.length ? <ul className="divide-y divide-zinc-700/70">{ready.map((r) => <RuleRow key={r.id} rule={r} onEdit={setEditing} />)}</ul>
@@ -191,7 +191,7 @@ export default function Automations() {
       <section className="anim-item panel">
         <div className="flex items-end justify-between gap-3 px-5 pb-1 pt-5">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-200">Your own</h2>
+            <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your own</h2>
             <p className="text-xs text-zinc-500">One trigger, one action. Changes made by a rule do not start other rules.</p>
           </div>
         </div>

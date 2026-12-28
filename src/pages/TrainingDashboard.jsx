@@ -134,7 +134,7 @@ export default function TrainingDashboard() {
           {courseRows.map(({ c, n, pct }) => (
             <div key={c.id} className="grid grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
               <span className="truncate">{c.name}{c.level && <span className="ml-1.5 text-xs text-zinc-500">{c.level}</span>}</span>
-              <Bar pct={pct} tone="bg-emerald-500" />
+              <Bar pct={pct} tone="bg-brand-500" />
               <span className="text-right text-xs tabular-nums text-zinc-400">{pct}%, {n} student{n === 1 ? '' : 's'}</span>
             </div>
           ))}
