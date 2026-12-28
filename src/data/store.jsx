@@ -175,6 +175,8 @@ export function StoreProvider({ children }) {
   // Until an owner is recorded (older database), any admin counts as owner.
   const amOwner = db.members.some((m) => m.isOwner) ? !!meRow?.isOwner : myAccess === 'admin'
   const myTeam = meRow?.team || ''
+  // Mirrors wh_is_content: who runs the content library and pipeline.
+  const isContent = isOps || !!meRow?.contentLead
   // Mirrors wh_in_growth: Sales & Marketing pages are for those teams plus admins and ops admins.
   // Shown once the Sales & Marketing tables exist (programs are seeded by the migration).
   const inGrowth = (myAccess === 'admin' || myTeam === 'Sales' || myTeam === 'Marketing') && (!live || db.programs.length > 0)
@@ -225,11 +227,11 @@ export function StoreProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      ...shown, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError(''),
+      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError(''),
       add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

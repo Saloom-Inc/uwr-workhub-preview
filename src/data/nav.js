@@ -58,8 +58,10 @@ export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam }) => {
  * The few pages each person keeps up front in the sidebar, in order. Everything else they can open
  * sits under a closed "More" section (Mukhtar, Dec 27: "too much, need to simplify").
  */
-export const pinnedFor = ({ myAccess, amTrainer, myTeam }) => {
-  if (myAccess === 'ops' || myAccess === 'admin') return ['/', '/issues', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+export const pinnedFor = ({ myAccess, amTrainer, myTeam, isContent }) => {
+  if (myAccess === 'ops') return ['/', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/content', '/team']
+  if (myAccess === 'admin') return ['/', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+  if (isContent) return ['/', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability', '/daily'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
     return ['/', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]

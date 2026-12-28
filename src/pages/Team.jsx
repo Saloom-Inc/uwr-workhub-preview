@@ -21,11 +21,12 @@ const baseFields = [
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
   { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
   { name: 'isTrainer', label: 'Also takes training sessions?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: also a trainer (availability, sessions, feedback)' }] },
+  { name: 'contentLead', label: 'Manages content?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: runs the content library and pipeline' }] },
   { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
   { name: 'notifyWhatsapp', label: 'WhatsApp session alerts', type: 'select', options: [{ value: 'true', label: 'On: new session + 15-minute reminder' }, { value: 'false', label: 'Off' }] },
 ]
-const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
-const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
+const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), contentLead: String(!!m.contentLead), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
+const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', contentLead: d.contentLead === 'true', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-200">{children}</span>
 
@@ -79,6 +80,7 @@ export default function Team() {
                         {m.isOwner && <Chip><Crown size={12} aria-hidden="true" /> Owner</Chip>}
                         {m.access && m.access !== 'member' && <Chip>{ACCESS_LABEL[m.access]}</Chip>}
                         {m.isTrainer && m.access !== 'trainer' && <Chip>Trainer</Chip>}
+                        {m.contentLead && <Chip>Content</Chip>}
                       </span>
                       <span className="mt-4 grid w-full grid-cols-3 gap-2 border-t border-zinc-700/70 pt-3 text-xs text-zinc-500">
                         {[[open.length, open.length === 1 ? 'task' : 'tasks'], [sessions, 'sessions'], [items, 'content']].map(([n, l]) => <span key={l}><span className="figure block text-xl text-zinc-100">{n}</span>{l}</span>)}
@@ -101,7 +103,7 @@ export default function Team() {
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
-          initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false', notifyWhatsapp: 'true' } : editing && toForm(editing)}
+          initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false', contentLead: 'false', notifyWhatsapp: 'true' } : editing && toForm(editing)}
           onSubmit={(raw) => { const data = fromForm(raw); if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
           onDelete={editing && editing !== 'new' && !editing.isOwner && (amOwner || editing.access !== 'admin') ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />

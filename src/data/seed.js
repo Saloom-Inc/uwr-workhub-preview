@@ -12,7 +12,7 @@ export function seedData() {
     { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '', access: 'ops' },
     { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer' },
     { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer' },
-    { id: 'm4', name: 'Fatima Z.', role: 'Curriculum Developer', team: 'Technical', email: '' },
+    { id: 'm4', name: 'Fatima Z.', role: 'Head of Content', team: 'Technical', email: '', contentLead: true },
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
     { id: 'm7', name: 'Noor A.', role: 'Sales Executive', team: 'Sales', email: '' },
     { id: 'm8', name: 'Hana B.', role: 'Marketing Executive', team: 'Marketing', email: '' },

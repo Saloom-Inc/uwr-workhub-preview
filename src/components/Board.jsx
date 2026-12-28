@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Simple drag-and-drop board. columns: string[]; items need .id and the field named by `groupBy`. */
-export default function Board({ columns, items, groupBy, onMove, renderCard, onAdd }) {
+export default function Board({ columns, items, groupBy, onMove, renderCard, onAdd, canMove = () => true }) {
   const [over, setOver] = useState(null)
   return (
     <div className="grid auto-cols-[minmax(200px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
@@ -28,9 +28,9 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
               {colItems.map((item) => (
                 <div
                   key={item.id}
-                  draggable
+                  draggable={canMove(item)}
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
-                  className="anim-item lift cursor-grab rounded-md bg-zinc-900 p-3.5 shadow-[var(--shadow-stock)] active:cursor-grabbing active:rotate-[0.5deg]"
+                  className={`anim-item lift ${canMove(item) ? 'cursor-grab active:cursor-grabbing' : ''} rounded-md bg-zinc-900 p-3.5 shadow-[var(--shadow-stock)] active:rotate-[0.5deg]`}
                 >
                   {renderCard(item)}
                 </div>

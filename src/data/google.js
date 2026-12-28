@@ -7,14 +7,20 @@ const FLAG = 'wh-google-connect'
 const RESULT = 'wh-google-result'
 export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.file'
 
-export async function connectGoogle() {
+// Seeing the names of files in the shared content folder; only the Content page asks for it.
+const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.metadata.readonly'
+const BACK = 'wh-google-back'
+
+export async function connectGoogle({ content = false, email = '' } = {}) {
   localStorage.setItem(FLAG, String(Date.now()))
+  localStorage.setItem(BACK, content ? '/content' : '/integrations')
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: window.location.origin, // same return address as normal Google login (already allowed in Supabase)
-      scopes: GOOGLE_SCOPES,
-      queryParams: { access_type: 'offline', prompt: 'consent' },
+      scopes: content ? `${GOOGLE_SCOPES} ${CONTENT_SCOPE}` : GOOGLE_SCOPES,
+      // Keep what was allowed before, and suggest the account they are signed in with.
+      queryParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', ...(email && { login_hint: email }) },
     },
   })
   if (error) { localStorage.removeItem(FLAG); throw error }
@@ -31,7 +37,9 @@ export async function captureGoogleToken(session) {
   const { data, error } = await supabase.functions.invoke('wh-google', { body: { job: 'store', refresh_token: token } })
   const result = error ? { error: (await error.context?.json?.().catch(() => null))?.error || error.message } : data
   localStorage.setItem(RESULT, JSON.stringify(result))
-  if (window.location.pathname !== '/integrations') window.location.assign('/integrations')
+  const back = localStorage.getItem(BACK) || '/integrations'
+  localStorage.removeItem(BACK)
+  if (window.location.pathname !== back) window.location.assign(back)
   else window.dispatchEvent(new Event('wh-google'))
 }
 
@@ -42,8 +50,11 @@ export function takeGoogleResult() {
   try { return JSON.parse(raw) } catch { return null }
 }
 
-export async function googleCall(job) {
-  const { data, error } = await supabase.functions.invoke('wh-google', { body: { job } })
+const call = (fn) => async (job, more = {}) => {
+  const { data, error } = await supabase.functions.invoke(fn, { body: { job, ...more } })
   if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || error.message)
   return data
 }
+
+export const googleCall = call('wh-google')
+export const contentCall = call('wh-content')

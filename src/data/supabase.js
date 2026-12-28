@@ -11,7 +11,7 @@ export const supabase = url && key
 
 // App collection name -> table and the columns we send (app field -> db column).
 export const TABLES = {
-  members: { table: 'wh_members', fields: { name: 'name', email: 'email', role: 'role', team: 'team', access: 'access', userId: 'user_id', phone: 'phone', notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', isTrainer: 'is_trainer', isOwner: 'is_owner' } },
+  members: { table: 'wh_members', fields: { name: 'name', email: 'email', role: 'role', team: 'team', access: 'access', userId: 'user_id', phone: 'phone', notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', isTrainer: 'is_trainer', contentLead: 'content_lead', isOwner: 'is_owner' } },
   projects: { table: 'wh_projects', fields: { key: 'key', name: 'name', client: 'client', team: 'team', status: 'status', ownerId: 'owner_id', start: 'start', due: 'due', description: 'description' } },
   tasks: { table: 'wh_tasks', fields: { title: 'title', projectId: 'project_id', assigneeId: 'assignee_id', status: 'status', priority: 'priority', due: 'due', type: 'type', description: 'description', start: 'start', estimate: 'estimate', labels: 'labels', parentId: 'parent_id', reporterId: 'reporter_id', number: 'number', updatedAt: 'updated_at', createdAt: 'created_at' } },
   comments: { table: 'wh_comments', fields: { taskId: 'task_id', body: 'body', authorId: 'author_id', createdAt: 'created_at' } },
@@ -66,6 +66,7 @@ export const fromRow = (collection, row) => {
     item.notifyEmail = row.notify_email ?? true
     item.notifyWhatsapp = row.notify_whatsapp ?? false
     item.isTrainer = !!row.is_trainer
+    item.contentLead = !!row.content_lead
     item.isOwner = !!row.is_owner
   }
   if (collection === 'availability') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.day = Number(row.day) }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ClipboardCheck, Clapperboard, ExternalLink, FileText, Library, NotebookText, Plus, Wrench } from 'lucide-react'
 import { useStore } from '../data/store'
+import ContentLibrary from '../components/ContentLibrary'
 import Board from '../components/Board'
 import { Avatar, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { CONTENT_STAGES, CONTENT_TYPES } from '../data/constants'
@@ -23,7 +25,11 @@ const TYPE = { Curriculum: [Library, '#8fe0b8'], 'Lesson plan': [NotebookText, '
 const icon = (type) => { const I = (TYPE[type] || TYPE.Curriculum)[0]; return <I size={12} aria-hidden="true" /> }
 
 export default function Content() {
-  const { content, members, add, update, remove, memberName } = useStore()
+  const { content, members, add, update, remove, memberName, isContent, me } = useStore()
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'pipeline' ? 'pipeline' : 'files'
+  const setView = (v) => setParams(v === 'pipeline' ? { view: v } : {})
+  const canEdit = (c) => isContent || c.ownerId === me || c.reviewerId === me
   const [editing, setEditing] = useState(null)
   const [type, setType] = useState('All')
   const items = content.filter((c) => type === 'All' || c.type === type)
@@ -31,20 +37,24 @@ export default function Content() {
   return (
     <>
       <PageHeader
-        title="Content development"
-        subtitle="Drag items through the pipeline as they move from idea to published."
-        action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> New item</button>}
+        title="Content"
+        subtitle="Every teaching file in one place, and the new material being made."
+        action={isContent && <button className="btn-primary" onClick={() => { setView('pipeline'); setEditing('new') }}><Plus size={16} /> New item</button>}
       />
+      <div className="mb-5"><Pills label="Show" value={view} onChange={setView} options={[['files', 'Library'], ['pipeline', 'In the making']]} /></div>
+      {view === 'files' ? <ContentLibrary /> : (<>
       <div className="mb-5"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /></div>
       <Board
         columns={CONTENT_STAGES}
         items={items}
         groupBy="stage"
-        onMove={(id, stage) => update('content', id, { stage })}
+        canMove={canEdit}
+        onMove={(id, stage) => { const c = content.find((x) => x.id === id); if (c && canEdit(c)) update('content', id, { stage }) }}
         renderCard={(c) => {
           const due = dueLabel(c.due, c.stage === 'Published')
+          const Card = canEdit(c) ? 'button' : 'div'
           return (
-            <button className="w-full text-left" onClick={() => setEditing(c)}>
+            <Card className="w-full text-left" onClick={canEdit(c) ? () => setEditing(c) : undefined}>
               <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
               <p className="mt-2 font-medium leading-snug">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
@@ -57,16 +67,17 @@ export default function Content() {
                   <span className={`text-[11px] ${due.tone}`}>{due.text}</span>
                 </span>
               </div>
-            </button>
+            </Card>
           )
         }}
       />
+      </>)}
       <Modal open={!!editing} title={editing === 'new' ? 'New content item' : 'Edit content item'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields(members)}
           initial={editing === 'new' ? { stage: 'Idea', type: 'Lesson plan' } : editing}
           onSubmit={(data) => { if (editing === 'new') add('content', data); else update('content', editing.id, data); setEditing(null) }}
-          onDelete={editing && editing !== 'new' ? () => { remove('content', editing.id); setEditing(null) } : undefined}
+          onDelete={isContent && editing && editing !== 'new' ? () => { remove('content', editing.id); setEditing(null) } : undefined}
         />
       </Modal>
     </>
