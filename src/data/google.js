@@ -7,8 +7,8 @@ const FLAG = 'wh-google-connect'
 const RESULT = 'wh-google-result'
 export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.file'
 
-// Seeing the names of files in the shared content folder; only the Content page asks for it.
-const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.metadata.readonly'
+// Listing the shared content folder and reading the course overviews; only the Content page asks for it.
+const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
 const BACK = 'wh-google-back'
 
 export async function connectGoogle({ content = false, email = '' } = {}) {

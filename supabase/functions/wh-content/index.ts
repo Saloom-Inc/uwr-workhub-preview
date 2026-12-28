@@ -1,9 +1,12 @@
 // WorkHub content library: lists the names and links of the files in one Google Drive folder for the Content page.
-// It uses the Google connection stored by wh-google (wh_google_tokens) and needs drive.metadata.readonly,
+// It also reads each course's overview file and fills the empty boxes of the course sheet from it (see overview.ts).
+// It uses the Google connection stored by wh-google (wh_google_tokens) and needs drive.readonly,
 // which only the Content page asks for. It never changes anything in Drive.
-//   Logged-in member: status. Content managers: connect {url}, refresh {source_id}, remove {source_id}.
-//   Cron (x-wh-cron secret): refresh.
+//   Logged-in member: status. Content managers: connect {url}, refresh {source_id}, remove {source_id}, courses {course_id}.
+//   Cron (x-wh-cron secret): refresh, then courses.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { unzipSync, strFromU8 } from 'npm:fflate@0.8.2'
+import { officeText, readOverview } from './overview.ts'
 
 const env = (k: string) => Deno.env.get(k) ?? ''
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
@@ -23,7 +26,7 @@ async function google(memberId: string | null | undefined) {
   })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.access_token) { console.error('token refresh failed', memberId, r.status, j.error); return none }
-  return { token: j.access_token as string, email: row.google_email as string, content: String(j.scope ?? '').includes('drive.metadata.readonly') }
+  return { token: j.access_token as string, email: row.google_email as string, content: String(j.scope ?? '').includes('drive.readonly') }
 }
 
 async function get(token: string, url: string) {
@@ -121,6 +124,97 @@ async function contentRefresh(sourceId?: string, me?: { id: string }) {
   return { files }
 }
 
+type Course = Record<string, string | number | boolean | null> & { id: string; name: string; brochure_url: string }
+const BOXES: [string, string][] = [['audience', 'who it is for'], ['duration', 'length'], ['outcomes', 'what students learn'], ['builds', 'what they build']]
+const fileIdOf = (v: string) => v.match(/\/(?:d|folders)\/([\w-]{10,})/)?.[1] ?? v.match(/[?&]id=([\w-]{10,})/)?.[1] ?? ''
+const plain = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const inLibrary = async (id: string) => !!(await db.from('wh_content_files').select('id').eq('id', id).limit(1).maybeSingle()).data
+
+/** The words in one Drive file. Slides, Docs, PowerPoint and Word only. */
+async function fileText(token: string, f: DriveFile) {
+  if (/google-apps\.(presentation|document)$/.test(f.mimeType)) {
+    const r = await fetch(`${DRIVE}/${f.id}/export?mimeType=text%2Fplain`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!r.ok) throw Object.assign(new Error(`Google export ${r.status} ${(await r.text()).slice(0, 200)}`), { status: r.status })
+    return r.text()
+  }
+  if (!/presentationml|wordprocessingml/.test(f.mimeType)) throw new Say('The overview is not slides or a document, so WorkHub can’t read it. Save it as Google Slides, or type the details in.')
+  if (Number(f.size ?? 0) > 60_000_000) throw new Say('The overview file is too large to read. Open it in Google Slides and save it there, or type the details in.')
+  const r = await fetch(`${DRIVE}/${f.id}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!r.ok) throw Object.assign(new Error(`Google file ${r.status}`), { status: r.status })
+  const parts = unzipSync(new Uint8Array(await r.arrayBuffer()), { filter: (x) => /^ppt\/slides\/slide\d+\.xml$|^word\/document\.xml$/.test(x.name) && x.originalSize < 20_000_000 })
+  const order = (n: string) => Number(n.match(/(\d+)\.xml$/)?.[1] ?? 0)
+  return Object.keys(parts).sort((a, b) => order(a) - order(b)).map((k) => officeText(strFromU8(parts[k]))).join('\n')
+}
+
+/** Read the overviews of courses that still have empty boxes, and fill only the empty ones. No AI, only the words under clear headings. */
+async function readCourses(courseId?: string, me?: { id: string }) {
+  let q = db.from('wh_courses').select('*')
+  if (courseId) q = q.eq('id', courseId)
+  const courses = ((await q).data ?? []) as Course[]
+  const need = courses.filter((c) => BOXES.some(([k]) => !c[k]))
+  const mine = me ? await google(me.id) : null
+  let g = mine
+  if (!g?.content) {
+    const { data: sources } = await db.from('wh_content_sources').select('member_id')
+    for (const id of new Set((sources ?? []).map((s) => s.member_id))) { g = await google(id as string); if (g.content) break }
+  }
+  if (!g?.content) throw new Say('WorkHub can’t read Drive files yet. The head of content connects Google on the Content page first.')
+  // On someone else's connection, open only what is in the shared library.
+  const own = g === mine, deadline = Date.now() + 110_000
+  let filled = 0
+  const checked: string[] = []
+  for (const c of need) {
+    if (Date.now() > deadline) break
+    const save = (more: Record<string, unknown>) => db.from('wh_courses').update({ ...more, overview_read_at: new Date().toISOString() }).eq('id', c.id)
+    try {
+      let id = fileIdOf(c.brochure_url), link = ''
+      if (!c.brochure_url) {
+        // A new overview in the library, named after the course.
+        const { data } = await db.from('wh_content_files').select('id,name,url').eq('is_folder', false).ilike('name', '%overview%').limit(1000)
+        const hits = (data ?? []).filter((f) => ` ${plain(f.name)} `.includes(` ${plain(c.name)} `))
+        if (hits.length !== 1) continue
+        id = hits[0].id; link = hits[0].url
+      }
+      if (!id) continue
+      if (!own && !await inLibrary(id)) {
+        if (courseId) throw new Say('The overview file is not in the content library. Move it into the shared Drive folder, or type the details in.')
+        continue
+      }
+      const fields = 'id,name,mimeType,size,modifiedTime,shortcutDetails'
+      const open = (x: string) => get(g!.token, `${DRIVE}/${x}?supportsAllDrives=true&fields=${fields}`) as Promise<DriveFile>
+      let f = await open(id)
+      if (f.mimeType === FOLDER) {
+        const { files } = await get(g.token, `${DRIVE}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&pageSize=200&${ALL_DRIVES}&fields=files(${fields})`) as { files: DriveFile[] }
+        const docs = files.filter((x) => /presentation|document/.test(x.mimeType)), named = docs.filter((x) => /overview/i.test(x.name))
+        const pick = named.length === 1 ? named[0] : docs.length === 1 ? docs[0] : null
+        if (!pick) throw new Say('The overview link opens a folder. Put the link of the overview file itself in the course sheet.')
+        f = pick
+      }
+      if (f.mimeType === SHORTCUT && f.shortcutDetails) f = await open(f.shortcutDetails.targetId)
+      // Nothing new since the last look.
+      if (!courseId && c.overview_read_at && f.modifiedTime && Date.parse(f.modifiedTime) < Date.parse(String(c.overview_read_at))) continue
+      const got = readOverview(await fileText(g.token, f)) as Record<string, string | number>
+      const more: Record<string, unknown> = link ? { brochure_url: link } : {}
+      const took: string[] = []
+      for (const [k, label] of BOXES) if (!c[k] && got[k]) { more[k] = got[k]; took.push(label) }
+      // 12 is what a new course starts with, so on a draft it means nobody has set it.
+      if (got.sessions && c.published === false && c.sessions_planned === 12 && got.sessions !== 12) { more.sessions_planned = got.sessions; took.push('number of sessions') }
+      const left = BOXES.filter(([k]) => !c[k] && !got[k]).map(([, l]) => l)
+      if (took.length) filled++
+      checked.push(c.name)
+      await save({ ...more, overview_note: [took.length && `Filled from the overview file: ${took.join(', ')}. Please check.`, left.length && `Not found in the overview file: ${left.join(', ')}.`].filter(Boolean).join(' ') })
+    } catch (e) {
+      console.error(c.id, e)
+      const status = (e as { status?: number }).status
+      const why = e instanceof Say ? e.message : status === 404 || status === 403 ? `${g.email} can’t open the overview file. Share it with that address in Google Drive.` : 'The overview file could not be read.'
+      // No read time, so the next check tries again.
+      await db.from('wh_courses').update({ overview_note: why }).eq('id', c.id)
+      if (courseId) throw new Say(why)
+    }
+  }
+  return { filled, checked: checked.length }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return reply(405, { error: 'POST only' })
@@ -133,7 +227,7 @@ Deno.serve(async (req) => {
     if (!data || data.value !== secret) return reply(401, { error: 'bad secret' })
     // The database does not wait: answer now, finish in the background.
     // deno-lint-ignore no-explicit-any
-    (globalThis as any).EdgeRuntime.waitUntil(contentRefresh().catch((e) => console.error(e)))
+    (globalThis as any).EdgeRuntime.waitUntil(contentRefresh().then(() => readCourses()).catch((e) => console.error(e)))
     return reply(202, { started: true })
   }
 
@@ -150,6 +244,7 @@ Deno.serve(async (req) => {
     if (!me.content_lead && !['admin', 'ops'].includes(me.access)) return reply(403, { error: 'Only content managers can change the library.' })
     if (body.job === 'connect') return reply(200, await contentConnect(me, String(body.url ?? '')))
     if (body.job === 'refresh') return reply(200, await contentRefresh(body.source_id, me))
+    if (body.job === 'courses') return reply(200, await readCourses(body.course_id, me))
     if (body.job === 'remove') {
       const { error } = await db.from('wh_content_sources').delete().eq('id', body.source_id)
       if (error) throw new Error(error.message)

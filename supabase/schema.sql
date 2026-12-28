@@ -1796,3 +1796,7 @@ revoke execute on function public.wh_content_refresh() from public, anon, authen
 select cron.unschedule(jobid) from cron.job where jobname = 'wh-content-library';
 select cron.schedule('wh-content-library', '20 */6 * * *', $$select public.wh_content_refresh()$$);
 
+
+-- v3.4: WorkHub fills empty course boxes from the overview file (wh-content function, job courses).
+alter table public.wh_courses add column if not exists overview_note text not null default '';
+alter table public.wh_courses add column if not exists overview_read_at timestamptz;

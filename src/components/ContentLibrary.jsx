@@ -86,6 +86,15 @@ export default function ContentLibrary() {
     return () => { current = false; clearTimeout(t) }
   }, [key, live, sourceId, parentId, find, turn])
 
+  // The course sheets fill themselves from the overview files in the library.
+  const fillCourses = async (first) => {
+    if (!live) return
+    setNote(`${first} Reading the course overviews.`)
+    try {
+      const { filled } = await contentCall('courses')
+      setNote(`${first} ${filled ? `${filled} course ${filled === 1 ? 'sheet' : 'sheets'} filled in from the overview files. Check them on the Courses page.` : 'No new course details found in the overview files.'}`)
+    } catch (e) { setNote(`${first} ${e.message}`) }
+  }
   const run = async (job, s) => {
     setBusy(job + s.id); setNote('')
     try {
@@ -93,6 +102,7 @@ export default function ContentLibrary() {
       setNote(job === 'remove' ? `${s.name} is no longer listed here. The files are still in Google Drive.` : `Up to date: ${r.files} files.`)
       if (job === 'remove') setPath([])
       setTurn((n) => n + 1)
+      if (job === 'refresh') await fillCourses(`Up to date: ${r.files} files.`)
     } catch (e) { setNote(e.message) }
     await loadSources(); setBusy('')
   }
@@ -184,7 +194,7 @@ export default function ContentLibrary() {
           </div>
         </>}
       </Modal>
-      {adding && <AddFolder email={members.find((m) => m.id === me)?.email} live={live} onClose={() => setAdding(false)} onDone={(r) => { setAdding(false); setNote(`${r.name} is in the library: ${r.files} files.`); setPath([]); setTurn((n) => n + 1); loadSources() }} />}
+      {adding && <AddFolder email={members.find((m) => m.id === me)?.email} live={live} onClose={() => setAdding(false)} onDone={(r) => { setAdding(false); const said = `${r.name} is in the library: ${r.files} files.`; setNote(said); setPath([]); setTurn((n) => n + 1); loadSources(); fillCourses(said) }} />}
     </>
   )
 }
@@ -230,8 +240,8 @@ function AddFolder({ email, live, onClose, onDone }) {
     <Modal open title="Add Drive folder" onClose={busy ? () => {} : onClose}>
       {!st ? <p role="status" className="flex items-center gap-2 py-4 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Checking your Google account</p> : !st.content ? (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">First, let WorkHub see your list of Drive files. Choose <b>{email || 'your work account'}</b> on the Google page and tick every box.</p>
-          <p className="text-sm text-zinc-500">WorkHub only lists the folder you add next. It reads file names and links, and cannot change or delete anything in it.</p>
+          <p className="text-sm text-zinc-300">First, let WorkHub read your Drive files. Choose <b>{email || 'your work account'}</b> on the Google page and tick every box.</p>
+          <p className="text-sm text-zinc-500">WorkHub lists the folder you add next and opens the course overview files to fill in the course sheets. It cannot change or delete anything in Drive.</p>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
           <div className="flex justify-end"><button className="btn-primary" disabled={busy} onClick={connect}>{busy && <Loader2 size={15} className="animate-spin" />} Connect Google</button></div>
         </div>

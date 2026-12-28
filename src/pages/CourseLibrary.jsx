@@ -9,6 +9,7 @@ import { Avatar, PageHeader, Modal, Pills, RecordForm, EmptyState } from '../com
 import CourseCover, { coverGround, coverInk } from '../components/CourseCover'
 import { LEVELS, courseKind } from '../data/courseArt'
 import { enrolmentProgress } from '../data/training'
+import { contentCall } from '../data/google'
 
 const courseFields = (programs) => [
   { name: 'name', label: 'Course name', required: true },
@@ -83,7 +84,7 @@ function useCourseEditor() {
 }
 
 /** What sales still needs before this course can be shared. */
-const missing = (c) => [!c.audience && 'ages', !c.price && 'price', !c.outcomes && 'what they learn'].filter(Boolean)
+const missing = (c) => [!c.audience && 'ages', !c.price && 'price', !c.outcomes && 'what they learn', !c.builds && 'what they build'].filter(Boolean)
 
 /**
  * Delete a course. A course nobody is enrolled in goes after one confirmation. One with students also holds their
@@ -259,6 +260,26 @@ const List = ({ text }) => (
   </ul>
 )
 
+/** What WorkHub took from the overview file, and a way to read it again after the file changes. */
+function OverviewCheck({ course: c }) {
+  const { live, previewing } = useStore()
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState('')
+  const canRead = live && !previewing && c.brochureUrl && !(c.audience && c.duration && c.outcomes && c.builds)
+  if (!c.overviewNote && !canRead) return null
+  const read = async () => {
+    setBusy(true); setSaid('')
+    try { await contentCall('courses', { course_id: c.id }) } catch (e) { setSaid(e.message) }
+    setBusy(false)
+  }
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300 print:hidden">
+      <p role="status" className="min-w-0 flex-1 basis-72">{busy ? 'Reading the overview file' : said || c.overviewNote || 'WorkHub can fill the empty boxes from the overview file.'}</p>
+      {canRead && <button className="btn-ghost" disabled={busy} onClick={read}><FileText size={15} aria-hidden="true" /> Read the overview file</button>}
+    </div>
+  )
+}
+
 export function CourseSheet() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -325,6 +346,8 @@ export function CourseSheet() {
           <Pencil size={16} aria-hidden="true" /><span className="flex-1"><strong className="font-semibold">Finish this course.</strong> Still needed: {gaps.join(', ')}.</span>
         </button>
       )}
+
+      {isOps && (c.published === false || gaps.length > 0) && <OverviewCheck course={c} />}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
