@@ -152,7 +152,7 @@ export function TrialReport({ trial, onClose }) {
 }
 
 /** Operations: requests from Sales that still need a trainer and a time. */
-export function TrialRequests() {
+export function TrialRequests({ onOpen }) {
   const { trials, memberName, inGrowth } = useStore()
   const courseName = useCourseName()
   const [open, setOpen] = useState(null)
@@ -165,7 +165,7 @@ export function TrialRequests() {
         {waiting.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
             <div className="min-w-0 text-sm">
-              <p className="font-medium text-zinc-200">{t.childName}{t.grade && `, ${t.grade}`}</p>
+              <button type="button" onClick={() => onOpen(t.id)} className="min-h-6 text-left font-medium text-zinc-200 hover:underline">{t.childName}{t.grade && `, ${t.grade}`}</button>
               <p className="text-zinc-500">{courseName(t.courseId) || 'Course not chosen yet'}, asked by {memberName(t.requestedBy)}</p>
               {t.preferred?.length > 0 && <p className="text-zinc-400">Prefers {t.preferred.map(slotText).join(' or ')}</p>}
             </div>
@@ -179,20 +179,19 @@ export function TrialRequests() {
 }
 
 /** A trial in the week view. */
-export function TrialCard({ t, onReport, onChange }) {
+export function TrialCard({ t, onReport, onOpen }) {
   const { memberName, isOps, me } = useStore()
   const courseName = useCourseName()
   const due = trialDue(t)
   return (
-    <div className={`lift rounded-lg bg-zinc-900 p-3 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
+    <div className={`lift relative cursor-pointer rounded-lg bg-zinc-900 p-3 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{t.start}–{t.end}</span><span className="rounded-full bg-sun px-2 py-0.5 text-[11px] font-semibold text-on-sun">Trial</span></div>
-      <p className="mt-1 truncate font-display text-base font-bold tracking-tight text-zinc-100">{t.childName}</p>
+      <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
       <p className="truncate text-zinc-500">{[t.grade, courseName(t.courseId)].filter(Boolean).join(', ')}</p>
       <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
       {t.location && <p className="mt-1 truncate text-zinc-500">{t.location}</p>}
       {t.status !== 'Booked' && <p className="mt-2 text-zinc-300">{t.status === 'Done' ? `${t.level || 'Done'}. ${t.report}` : 'Did not come'}</p>}
-      {due && (isOps || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
-      {t.status === 'Booked' && isOps && <button onClick={() => onChange(t)} className="mt-2 min-h-6 text-xs font-medium text-brand-400 hover:underline" aria-label={`Change the trial for ${t.childName}`}>Change</button>}
+      {due && (isOps || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
     </div>
   )
 }

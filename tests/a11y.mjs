@@ -14,7 +14,7 @@ const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/training', '/content', '/content?view=pipeline', '/calendar', '/availability', '/mission',
-  '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sales?tab=leads', '/sales?tab=pipeline',
+  '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/training-dashboard', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
@@ -23,6 +23,9 @@ const STATES = {
   '/sales?check=lead': async (page) => { await page.getByRole('button', { name: /^Mrs. Ali, Noor/ }).first().click(); await page.getByRole('dialog').waitFor() },
   '/sales?check=request': async (page) => { await page.getByRole('button', { name: 'Request trial' }).first().click(); await page.getByRole('dialog').waitFor() },
   '/sessions?check=book': async (page) => { await page.getByRole('button', { name: /^Choose trainer and time/ }).first().click(); await page.getByRole('dialog').waitFor() },
+  '/sessions?check=class': async (page) => { await page.getByRole('button', { name: /, open the class$/ }).first().click(); await page.getByRole('dialog').waitFor() },
+  '/sessions?check=change': async (page) => { await page.getByRole('button', { name: 'Next week' }).click(); await page.getByRole('button', { name: /, open the class$/ }).first().click(); await page.getByRole('button', { name: 'Change time or trainer' }).click() },
+  '/sessions?check=trial': async (page) => { if (!await page.getByRole('button', { name: /, open the trial$/ }).count()) await page.getByRole('button', { name: 'Previous week' }).click(); await page.getByRole('button', { name: /, open the trial$/ }).first().click(); await page.getByRole('dialog').waitFor() },
   '/sessions?check=report': async (page) => { await page.goto(page.url().replace(/sessions.*/, '')); await page.getByRole('button', { name: /trial\), / }).first().click(); await page.getByRole('dialog').waitFor() },
   '/daily?check=opened': async (page) => { await page.locator('main li textarea').nth(3).click(); await page.getByRole('button', { name: 'Date and repeat' }).click() },
   '/daily?check=trainer': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm3')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.getByText('End-of-day report', { exact: true }).waitFor() },

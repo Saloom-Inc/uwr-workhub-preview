@@ -29,16 +29,16 @@ export function useInbox() {
       ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} overdue since ${fmtDate(t.due)}`, issue: t.id })),
       ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
       ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled' && !reportLate(s)).sort((a, b) => a.start.localeCompare(b.start))
-        .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+        .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...sessions.filter((s) => s.trainerId === me && reportLate(s))
-        .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
-      ...(isOps ? trials.filter((t) => t.status === 'Requested') : []).map((t) => ({ id: 'tq' + t.id, icon: CalendarCheck, tone: 'text-amber-400', title: `Book a trial for ${t.childName}`, meta: `Asked by ${memberName(t.requestedBy)}`, to: '/sessions' })),
+        .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/sessions?open=${s.id}` })),
+      ...(isOps ? trials.filter((t) => t.status === 'Requested') : []).map((t) => ({ id: 'tq' + t.id, icon: CalendarCheck, tone: 'text-amber-400', title: `Book a trial for ${t.childName}`, meta: `Asked by ${memberName(t.requestedBy)}`, to: `/sessions?open=${t.id}` })),
       ...trials.filter((t) => t.trainerId === me && t.status === 'Booked' && (t.date === t0 || reportLate(t)))
         .map((t) => (reportLate(t)
-          ? { id: 'tf' + t.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the trial report for ${t.childName}`, meta: `Trial on ${fmtDate(t.date)}`, to: '/sessions' }
-          : { id: 'tt' + t.id, icon: CalendarCheck, tone: 'text-sky-400', title: `Trial with ${t.childName} at ${t.start}`, meta: `Today${t.location ? `, ${t.location}` : ''}`, to: '/sessions' })),
+          ? { id: 'tf' + t.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the trial report for ${t.childName}`, meta: `Trial on ${fmtDate(t.date)}`, to: `/sessions?open=${t.id}` }
+          : { id: 'tt' + t.id, icon: CalendarCheck, tone: 'text-sky-400', title: `Trial with ${t.childName} at ${t.start}`, meta: `Today${t.location ? `, ${t.location}` : ''}`, to: `/sessions?open=${t.id}` })),
       ...leads.filter((l) => l.ownerId === me && l.status === 'Trial done' && trialOf(trials, l.id)?.status === 'Done')
-        .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: '/sales' })),
+        .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: `/sales?lead=${l.id}` })),
     ]
     asks.filter((a) => a.memberId === me && !a.doneAt).forEach((a) => needs.push({ id: 'ask' + a.id, icon: NotebookPen, tone: a.due && a.due < t0 ? 'text-rose-400' : 'text-violet-400', title: a.title, meta: `From ${memberName(a.fromId)}${a.due ? `, ${a.due < t0 ? 'was due' : 'due'} ${fmtDate(a.due)}` : ''}`, to: '/daily' }))
     // My day: to-dos for today. Others' reports are only here if I may read them.
@@ -83,7 +83,7 @@ export function useInbox() {
         title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'an issue'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
-        title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+        title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })).map((r) => {
         const n = dayItems(dayLists, r.memberId, r.date).filter((x) => x.done).length
         return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${n} to-do${n === 1 ? '' : 's'} finished`, to: '/daily?view=team' }

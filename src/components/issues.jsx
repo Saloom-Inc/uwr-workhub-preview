@@ -50,7 +50,8 @@ const STATUS_RANK = Object.fromEntries(TASK_STATUSES.map((s, i) => [s, i]))
 
 export function useIssueFilter(issues, { withProject = false } = {}) {
   const { me, issueKey } = useStore()
-  const [f, setF] = useState({ q: '', assignees: [], type: '', priority: '', status: '', mine: false, hideDone: false, projectId: '' })
+  const who = useSearchParams()[0].get('who')
+  const [f, setF] = useState({ q: '', assignees: who ? [who] : [], type: '', priority: '', status: '', mine: false, hideDone: false, projectId: '' })
   const filtered = useMemo(() => {
     const q = f.q.trim().toLowerCase()
     return issues.filter((t) =>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader } from '../components/ui'
@@ -10,19 +11,25 @@ const KIND_STYLE = {
   training: 'bg-violet-500/15 text-violet-300',
   content: 'bg-amber-500/15 text-amber-300',
   project: 'bg-emerald-500/15 text-emerald-300',
+  session: 'bg-sky-500/15 text-sky-300',
+  trial: 'bg-sun text-on-sun',
 }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function CalendarPage() {
-  const { tasks, trainings, content, projects } = useStore()
+  const { tasks, trainings, content, projects, sessions, trials, students, isOps, me } = useStore()
+  const [wide, setWide] = useState('')
+  const student = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d })
 
   const events = [
-    ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task' })),
-    ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training' })),
-    ...content.filter((c) => c.stage !== 'Published').map((c) => ({ date: c.due, label: c.title, kind: 'content' })),
-    ...projects.map((p) => ({ date: p.due, label: `Due: ${p.name}`, kind: 'project' })),
+    ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (isOps || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
+      .map((x) => ({ date: x.date, label: `${x.start} ${x.childName ? `Trial: ${x.childName}` : student(x.studentId)}`, kind: x.childName ? 'trial' : 'session', to: `/sessions?open=${x.id}` })),
+    ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task', to: `/issues?issue=${t.id}` })),
+    ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/training?open=${t.id}` })),
+    ...content.filter((c) => c.stage !== 'Published').map((c) => ({ date: c.due, label: c.title, kind: 'content', to: `/content?view=pipeline&open=${c.id}` })),
+    ...projects.map((p) => ({ date: p.due, label: `Due: ${p.name}`, kind: 'project', to: `/projects/${p.id}` })),
   ]
 
   const first = new Date(cursor)
@@ -36,7 +43,7 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Tasks, training sessions, content deadlines and project due dates."
+        subtitle="Classes, trials, workshops, issues, content and project dates. Click any of them to open it."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CalendarSubscribe />
@@ -59,10 +66,10 @@ export default function CalendarPage() {
               <div key={key} className={`min-h-28 border-b border-r border-white/5 p-1.5 ${inMonth ? '' : 'bg-zinc-800/60'}`}>
                 <span className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayIso ? 'bg-brand-500 text-on-brand' : 'text-zinc-400'}`}>{d.getDate()}</span>
                 <div className="space-y-1">
-                  {dayEvents.slice(0, 3).map((e, i) => (
-                    <p key={i} title={e.label} className={`truncate rounded px-1.5 py-0.5 text-[11px] ${KIND_STYLE[e.kind]}`}>{e.label}</p>
+                  {dayEvents.slice(0, wide === key ? 99 : 3).map((e, i) => (
+                    <Link key={i} to={e.to} title={e.label} className={`flex min-h-6 items-center rounded px-1.5 text-[11px] hover:underline ${KIND_STYLE[e.kind]}`}><span className="truncate">{e.label}</span></Link>
                   ))}
-                  {dayEvents.length > 3 && <p className="px-1.5 text-[11px] text-zinc-500">+{dayEvents.length - 3} more</p>}
+                  {dayEvents.length > 3 && <button type="button" aria-expanded={wide === key} onClick={() => setWide(wide === key ? '' : key)} className="min-h-6 px-1.5 text-[11px] font-medium text-zinc-400 hover:underline">{wide === key ? 'Show fewer' : `+${dayEvents.length - 3} more`}</button>}
                 </div>
               </div>
             )

@@ -64,8 +64,8 @@ export default function TrainingDashboard() {
         <Stat label="Active students" value={activeStudents.length} hint={`${enrolments.filter((e) => e.status === 'Active').length} active enrolments`} icon={Users} to="/students" />
         <Stat label="Sessions this week" value={thisWeek.length} hint={`${thisWeek.filter((x) => x.status === 'Completed').length} completed so far`} icon={CalendarCheck} tone="text-brand-400" to="/sessions" />
         <Stat label="Feedback to log" value={feedbackDue.length} hint={feedbackDue.length ? `Oldest ${fmtDate(feedbackDue.map((x) => x.date).sort()[0])}` : 'All caught up'} icon={MessageSquareWarning} tone={feedbackDue.length ? 'text-amber-400' : 'text-emerald-400'} to="/sessions" />
-        <Stat label="Attendance, last 30 days" value={last30.length ? `${Math.round((attended / last30.length) * 100)}%` : '—'} hint={`${attended} of ${last30.length} sessions attended`} icon={UserCheck} tone="text-emerald-400" />
-        <Stat label="Average rating, 30 days" value={avg30 ? avg30.toFixed(1) : '—'} hint="Across all skills, 1 to 5" icon={Star} tone="text-violet-400" />
+        <Stat label="Attendance, last 30 days" value={last30.length ? `${Math.round((attended / last30.length) * 100)}%` : '—'} hint={`${attended} of ${last30.length} sessions attended`} icon={UserCheck} tone="text-emerald-400" to="/students" />
+        <Stat label="Average rating, 30 days" value={avg30 ? avg30.toFixed(1) : '—'} hint="Across all skills, 1 to 5" icon={Star} tone="text-violet-400" to="/students" />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
@@ -74,11 +74,11 @@ export default function TrainingDashboard() {
           <p className="mb-4 text-xs text-zinc-500">Booked hours against the hours each trainer marked free.</p>
           <div className="space-y-3">
             {load.map((t) => (
-              <div key={t.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_110px] items-center gap-3 text-sm">
+              <Link key={t.id} to={`/sessions?trainer=${t.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_110px] items-center gap-3 text-sm">
                 <span className="flex items-center gap-2 truncate"><Avatar name={memberName(t.id)} size="h-6 w-6" />{memberName(t.id)}</span>
                 <div title={`${t.booked} h booked of ${t.free} h free`}><Bar pct={t.free ? (t.booked / t.free) * 100 : t.booked ? 100 : 0} tone={t.free && t.booked > t.free ? 'bg-rose-500' : 'bg-brand-500'} /></div>
                 <span className="text-right text-xs tabular-nums text-zinc-400">{t.booked}h / {t.free ? `${t.free}h free` : 'no availability'}{t.due ? <span className="block text-amber-400">{t.due} feedback due</span> : null}</span>
-              </div>
+              </Link>
             ))}
             {!load.length && <p className="text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}
           </div>
@@ -108,11 +108,11 @@ export default function TrainingDashboard() {
         </div>
         <div className="space-y-3">
           {reporters.map((r) => (
-            <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
+            <Link key={r.id} to={r.id === me ? '/daily' : '/daily?view=team'} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
               <span className="flex items-center gap-2 truncate"><Avatar name={memberName(r.id)} size="h-6 w-6" />{memberName(r.id)}</span>
               <div title={`${r.done} to-dos finished`}><Bar pct={(r.done / Math.max(1, ...reporters.map((x) => x.done))) * 100} tone="bg-brand-500" /></div>
               <span className="text-right text-xs tabular-nums text-zinc-400"><span className="font-semibold text-zinc-200">{r.done} done</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
-            </div>
+            </Link>
           ))}
         </div>
       </section>}
@@ -121,11 +121,11 @@ export default function TrainingDashboard() {
         <h2 className="mb-4 font-medium">Courses: average progress of active students</h2>
         <div className="space-y-3">
           {courseRows.map(({ c, n, pct }) => (
-            <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
+            <Link key={c.id} to={`/courses/${c.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
               <span className="truncate">{c.name}{c.level && <span className="ml-1.5 text-xs text-zinc-500">{c.level}</span>}</span>
               <Bar pct={pct} tone="bg-brand-500" />
               <span className="text-right text-xs tabular-nums text-zinc-400">{pct}%, {n} student{n === 1 ? '' : 's'}</span>
-            </div>
+            </Link>
           ))}
           {!courseRows.length && <p className="text-sm text-zinc-500">No active enrolments yet.</p>}
         </div>

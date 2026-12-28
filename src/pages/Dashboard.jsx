@@ -44,11 +44,11 @@ function YourDay() {
   const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
   const items = [
     ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
-      .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/students/${s.studentId}` })),
+      .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/sessions?open=${s.id}` })),
     ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
-      .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: '/sessions' })),
+      .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: `/sessions?open=${t.id}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
-      .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: '/training' })),
+      .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: `/training?open=${t.id}` })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
       .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} due today`, done: t.status === 'Done', issue: t.id })),
     ...meetingActions.map((a) => ({ id: a.id, time: '', title: a.action, meta: `${a.due ? (a.due < t0 ? `Was due ${fmtDate(a.due)}` : a.due === t0 ? 'Due today' : `Due ${fmtDate(a.due)}`) : 'This week'}${a.meeting ? `, from ${a.meeting.title}` : ''}`, done: false, action: true, to: a.meetingId ? `/meetings/${a.meetingId}` : '/meetings' })),
@@ -219,11 +219,11 @@ export default function Dashboard() {
 
         {isOps && <section className="anim-item panel p-5">
           <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Team workload</h2>
-          <div className="space-y-3">
+          <div className="space-y-1">
             {load.map((m) => {
               const total = m.tasks + m.sessions + m.content
               return (
-                <div key={m.id} className="flex items-center gap-3">
+                <Link key={m.id} to={`/issues?who=${m.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-white/[0.04]">
                   <Avatar name={m.name} />
                   <div className="w-36 shrink-0">
                     <p className="truncate text-sm">{m.name}</p>
@@ -235,7 +235,7 @@ export default function Dashboard() {
                     <div className="bg-amber-500" style={{ width: `${(m.content / maxLoad) * 100}%` }} title={`${m.content} content items`} />
                   </div>
                   <span className="w-6 text-right text-xs text-zinc-400">{total}</span>
-                </div>
+                </Link>
               )
             })}
           </div>
@@ -254,13 +254,13 @@ export default function Dashboard() {
           {(
             <ul className="space-y-3">
               {upcomingTraining.slice(0, 5).map((s) => (
-                <li key={s.id} className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/10">
+                <li key={s.id}><Link to={`/training?open=${s.id}`} className="block rounded-lg border border-zinc-700 bg-white/[0.02] p-3 transition-colors hover:border-brand-500">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium">{s.title}</p>
                     <Badge value={s.status} />
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">{fmtDate(s.date)}, {s.time}, {s.location}, {memberName(s.trainerId)}</p>
-                </li>
+                </Link></li>
               ))}
             </ul>
           )}

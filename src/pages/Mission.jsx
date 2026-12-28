@@ -58,13 +58,13 @@ const Title = ({ children, right }) => (
   </div>
 )
 
-function Kpi({ label, value, tone, alert }) {
+function Kpi({ label, value, tone, alert, to }) {
   return (
-    <Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
+    <Link to={to} className="block rounded-2xl transition-transform hover:-translate-y-0.5"><Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
       {alert && <span className="absolute right-4 top-4 h-3 w-3 animate-ping rounded-full bg-rose-500" />}
       <p className="text-xs text-zinc-400">{label}</p>
       <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-6xl font-bold ${tone}`} />
-    </Glass>
+    </Glass></Link>
   )
 }
 
@@ -128,8 +128,8 @@ export default function Mission() {
     .sort((a, b) => a.at - b.at)
   const next = upcoming[0]
   const deadlines = [
-    ...open.map((t) => ({ id: t.id, title: t.title, due: t.due, who: t.assigneeId, kind: 'Task' })),
-    ...content.filter((c) => !['Published', 'Approved'].includes(c.stage)).map((c) => ({ id: c.id, title: c.title, due: c.due, who: c.ownerId, kind: c.type })),
+    ...open.map((t) => ({ id: t.id, title: t.title, due: t.due, who: t.assigneeId, kind: 'Task', to: `/issues?issue=${t.id}` })),
+    ...content.filter((c) => !['Published', 'Approved'].includes(c.stage)).map((c) => ({ id: c.id, title: c.title, due: c.due, who: c.ownerId, kind: c.type, to: `/content?view=pipeline&open=${c.id}` })),
   ].filter((d) => d.due && daysFromToday(d.due) >= 0).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4)
 
   // ----- workload heatmap: person x next 14 days -----
@@ -209,11 +209,11 @@ export default function Mission() {
 
         {/* KPIs */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <Kpi label="Active projects" value={active.length} tone="text-snow" />
-          <Kpi label="Open tasks" value={open.length} tone="text-emerald-300" />
-          <Kpi label="Overdue" value={overdue.length} tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
-          <Kpi label="Sessions ahead" value={upcoming.length} tone="text-sun" />
-          <Kpi label="Learners reached" value={learners} tone="text-amber-300" />
+          <Kpi label="Active projects" value={active.length} to="/projects" tone="text-snow" />
+          <Kpi label="Open tasks" value={open.length} to="/issues" tone="text-emerald-300" />
+          <Kpi label="Overdue" value={overdue.length} to="/issues" tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
+          <Kpi label="Sessions ahead" value={upcoming.length} to="/training" tone="text-sun" />
+          <Kpi label="Learners reached" value={learners} to="/training" tone="text-amber-300" />
         </div>
 
         <div className="grid flex-1 gap-4 xl:grid-cols-3">
@@ -238,7 +238,7 @@ export default function Mission() {
                 <tbody>
                   {heat.map(({ m, late, cells }) => (
                     <tr key={m.id}>
-                      <td><span className="flex items-center gap-2 text-sm"><Avatar name={m.name} size="h-7 w-7" /><span className="truncate">{m.name}</span></span></td>
+                      <td><Link to={`/issues?who=${m.id}`} className="flex items-center gap-2 text-sm hover:underline"><Avatar name={m.name} size="h-7 w-7" /><span className="truncate">{m.name}</span></Link></td>
                       <td><div className={`flex h-8 items-center justify-center rounded-md text-xs font-bold ${late ? 'animate-pulse bg-rose-500/30 text-rose-200' : 'bg-white/[0.03] text-zinc-500'}`}>{late || ''}</div></td>
                       {cells.map((v, i) => (
                         <td key={i}>
@@ -257,7 +257,7 @@ export default function Mission() {
             <Title>Next session</Title>
             {next ? (
               <div className="rounded-2xl border border-board-line bg-board-tint p-4">
-                <p className="text-lg font-semibold">{next.title}</p>
+                <Link to={`/training?open=${next.id}`} className="block text-lg font-semibold hover:underline">{next.title}</Link>
                 <p className="mb-3 text-sm text-zinc-400">{next.location}, {memberName(next.trainerId)}, {next.participants} learners</p>
                 <Countdown to={next.at} />
               </div>
@@ -267,14 +267,14 @@ export default function Mission() {
               {deadlines.map((d) => {
                 const n = daysFromToday(d.due)
                 return (
-                  <li key={d.kind + d.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
+                  <li key={d.kind + d.id}><Link to={d.to} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2 hover:bg-white/10">
                     <Avatar name={memberName(d.who)} size="h-7 w-7" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{d.title}</p>
                       <p className="text-[11px] text-zinc-500">{d.kind}</p>
                     </div>
                     <span className={`font-mono text-sm font-semibold ${n <= 1 ? 'text-amber-300' : 'text-zinc-300'}`}>{n === 0 ? 'TODAY' : `T-${n}d`}</span>
-                  </li>
+                  </Link></li>
                 )
               })}
               {!deadlines.length && <p className="text-sm text-zinc-500">All clear.</p>}
@@ -289,7 +289,7 @@ export default function Mission() {
                 const pt = tasks.filter((t) => t.projectId === p.id)
                 const pct = pt.length ? Math.round((pt.filter((t) => t.status === 'Done').length / pt.length) * 100) : 0
                 const n = daysFromToday(p.due)
-                return <Ring key={p.id} pct={pct} label={p.name} sub={n === null ? p.client : n < 0 ? `${-n}d past due` : `${n} days left, ${p.client}`} />
+                return <Link key={p.id} to={`/projects/${p.id}`} className="block rounded-xl hover:bg-white/[0.04]"><Ring pct={pct} label={p.name} sub={n === null ? p.client : n < 0 ? `${-n}d past due` : `${n} days left, ${p.client}`} /></Link>
               })}
               {!active.length && <p className="text-sm text-zinc-500">No active projects.</p>}
             </div>
@@ -306,10 +306,10 @@ export default function Mission() {
             </div>
             <div className="mt-4 grid grid-cols-5 gap-2 text-center">
               {CONTENT_STAGES.map((s) => (
-                <div key={s}>
-                  <p className="text-2xl font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</p>
-                  <p className="text-[10px] text-zinc-500">{s}</p>
-                </div>
+                <Link key={s} to="/content?view=pipeline" className="block rounded-lg hover:bg-white/[0.04]">
+                  <span className="block text-2xl font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</span>
+                  <span className="block text-[10px] text-zinc-500">{s}</span>
+                </Link>
               ))}
             </div>
           </Glass>

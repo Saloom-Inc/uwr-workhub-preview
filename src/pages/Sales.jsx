@@ -1,5 +1,7 @@
 // Sales: every enquiry to a paid, active student. Built from the UWR Sales Team weekly operating guide.
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useOpenParam } from '../components/useOpenParam'
 import { PhoneCall, Users, Target, FileText, ListChecks, LayoutGrid, Inbox, CheckCircle2, Banknote, AlertTriangle, Clock, MessageCircle, Search } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
@@ -121,11 +123,11 @@ function Today({ openLead, onTrial }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Stat label="Enquiries this month" value={s.enquiries} hint={`${s.trials} trials done`} icon={Inbox} tone="text-brand-400" />
-        <Stat label="Enrolled (paid)" value={s.enrolled} hint={s.conversion == null ? 'No decisions yet' : `${Math.round(s.conversion * 100)}% of decided leads`} icon={CheckCircle2} tone="text-emerald-400" />
-        <Stat label="Fees collected" value={aed(s.collected)} hint="Paid this month" icon={Banknote} tone="text-emerald-400" />
-        <Stat label="Not contacted in 24h" value={fresh.length} hint="First call within 24 hours" icon={Clock} tone="text-rose-400" warn={fresh.length > 0} />
-        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} ${owed.length === 1 ? 'family' : 'families'}, ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} />
+        <Stat label="Enquiries this month" value={s.enquiries} hint={`${s.trials} trials done`} icon={Inbox} tone="text-brand-400" to="/sales?tab=leads&status=all" />
+        <Stat label="Enrolled (paid)" value={s.enrolled} hint={s.conversion == null ? 'No decisions yet' : `${Math.round(s.conversion * 100)}% of decided leads`} icon={CheckCircle2} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
+        <Stat label="Fees collected" value={aed(s.collected)} hint="Paid this month" icon={Banknote} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
+        <Stat label="Not contacted in 24h" value={fresh.length} hint="First call within 24 hours" icon={Clock} tone="text-rose-400" warn={fresh.length > 0} to="/sales?tab=leads&status=New" />
+        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} ${owed.length === 1 ? 'family' : 'families'}, ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} to="/sales?tab=leads&status=Enrolled%20-%20unpaid" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -143,10 +145,10 @@ function Today({ openLead, onTrial }) {
           <section className="anim-item panel p-5">
             <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
             {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2 or 3 under Targets.</p> : focus.map((r) => (
-              <div key={r.program.id} className="mb-3">
+              <Link key={r.program.id} to="/sales?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
                 <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enrolled}/{r.target || '?'}</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, r.pct ?? 0)}%` }} /></div>
-              </div>
+              </Link>
             ))}
           </section>
           <section className="anim-item panel p-5">
@@ -213,7 +215,8 @@ function LeadLog({ onTrial, moveLead, saveLead }) {
   const { leads, programs, memberName } = useStore()
   const fields = useLeadFields()
   const { programOpts } = useOptions()
-  const [status, setStatus] = useState('open')
+  const asked = useSearchParams()[0].get('status')
+  const [status, setStatus] = useState(asked === 'all' || LEAD_STATUSES.includes(asked) ? asked : 'open')
   const [program, setProgram] = useState('')
   const [q, setQ] = useState('')
   const t0 = today()
@@ -252,7 +255,9 @@ export default function Sales() {
   const { leads, trials, update, add } = useStore()
   const [tab, setTab] = useTab(TABS)
   const [month, setMonth] = useState(monthStart())
-  const [lead, setLead] = useState(null)
+  const [leadId, setLeadId] = useOpenParam('lead')
+  const lead = leads.find((l) => l.id === leadId) || null
+  const setLead = (l) => setLeadId(l?.id || '')
   const [asking, setAsking] = useState(null)
   const fields = useLeadFields()
   const due = followUpsDue(leads).length + uncontacted(leads).filter((l) => !l.nextFollowUp || l.nextFollowUp > today()).length
@@ -285,7 +290,7 @@ export default function Sales() {
         questions={[['win', 'Top win'], ['challenge', 'Top challenge and the proposed fix', 3], ['need', 'What you need from Mukhtar']]} />}
       {tab === 'actions' && <ActionsPanel team="Sales" />}
       {asking && <RequestTrial lead={asking} onClose={() => setAsking(null)} />}
-      <LeadModal lead={lead} onTrial={(l) => { setLead(null); setAsking(l) }} onClose={() => setLead(null)} fields={fields} save={(d) => { saveLead(lead?.id ? lead : null, fromLeadForm(d)); setLead(null) }} />
+      <LeadModal lead={lead} onTrial={(l) => { setLead(null); setAsking(l) }} onClose={() => setLead(null)} fields={fields} save={(d) => { saveLead(lead, fromLeadForm(d)); setLead(null) }} />
     </>
   )
 }

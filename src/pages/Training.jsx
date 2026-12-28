@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOpenParam } from '../components/useOpenParam'
 import { Plus } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, DateLeaf, Modal, PageHeader, Pills, RecordForm, EmptyState } from '../components/ui'
@@ -23,7 +24,10 @@ const MODE_TONE = { 'On-site': 'var(--color-leaf)', Online: '#245bcc', Hybrid: '
 export default function Training() {
   const { trainings, members, add, update, remove, memberName } = useStore()
   const [tab, setTab] = useState('Upcoming')
-  const [editing, setEditing] = useState(null)
+  const [openId, setOpenId] = useOpenParam()
+  const [adding, setAdding] = useState(false)
+  const editing = adding ? 'new' : trainings.find((t) => t.id === openId) || null
+  const setEditing = (t) => { setAdding(t === 'new'); if (t !== 'new') setOpenId(t?.id || '') }
 
   const list = trainings
     .filter((t) => (tab === 'Upcoming' ? daysFromToday(t.date) >= 0 : daysFromToday(t.date) < 0))

@@ -11,13 +11,13 @@ export const enrolmentLabel = (e, { students, courses }) =>
   `${students.find((s) => s.id === e.studentId)?.name ?? 'Student'}, ${courses.find((c) => c.id === e.courseId)?.name ?? 'Course'}`
 
 /** Trainers with who is free first. usualId marks the student's own trainer. */
-export function TrainerPicker({ ranked, value, onChange, usualId }) {
+export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(student’s trainer)' }) {
   return (
     <div role="radiogroup" aria-label="Trainer" className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1">
       {ranked.map(({ m, st }) => (
         <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
           <input type="radio" name="trainer" checked={value === m.id} onChange={() => onChange(m.id)} />
-          <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">(student’s trainer)</span>}</span>
+          <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">{usualNote}</span>}</span>
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
         </label>
       ))}

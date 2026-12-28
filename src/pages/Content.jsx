@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useOpenParam } from '../components/useOpenParam'
 import { ClipboardCheck, Clapperboard, ExternalLink, FileText, Library, NotebookText, Plus, Wrench } from 'lucide-react'
 import { useStore } from '../data/store'
 import ContentLibrary from '../components/ContentLibrary'
@@ -30,7 +31,10 @@ export default function Content() {
   const view = params.get('view') === 'pipeline' ? 'pipeline' : 'files'
   const setView = (v) => setParams(v === 'pipeline' ? { view: v } : {})
   const canEdit = (c) => isContent || c.ownerId === me || c.reviewerId === me
-  const [editing, setEditing] = useState(null)
+  const [openId, setOpenId] = useOpenParam()
+  const [adding, setAdding] = useState(false)
+  const editing = adding ? 'new' : content.find((c) => c.id === openId && canEdit(c)) || null
+  const setEditing = (c) => { setAdding(c === 'new'); if (c !== 'new') setOpenId(c?.id || '') }
   const [type, setType] = useState('All')
   const items = content.filter((c) => type === 'All' || c.type === type)
 

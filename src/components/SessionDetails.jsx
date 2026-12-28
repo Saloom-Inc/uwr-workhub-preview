@@ -1,0 +1,113 @@
+// Open any class or trial from the calendar: read everything about it, change it, cancel it.
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Avatar, Badge, Modal } from './ui'
+import { TrainerPicker } from './SessionDialogs'
+import { useStore } from '../data/store'
+import { fmtDate, toHm, toMin, today } from '../data/dates'
+import { RATING_WORDS, isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { slotText, trialDue } from '../data/trials'
+
+const LINK = 'font-medium text-brand-400 underline underline-offset-4'
+const Row = ({ label, children }) => (children ? <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 py-2"><dt className="text-zinc-500">{label}</dt><dd className="min-w-0 break-words text-zinc-200">{children}</dd></div> : null)
+const Place = ({ text }) => (/^https?:\/\//i.test(text) ? <a href={text} target="_blank" rel="noreferrer" className={LINK}>{text}</a> : text)
+const Person = ({ name }) => <span className="flex items-center gap-2"><Avatar name={name} size="h-6 w-6" />{name}</span>
+const when = (x) => `${slotText({ date: x.date })}, ${x.start}–${x.end}`
+
+/** Move a class, or give it to someone else. The database refuses a trainer who is already booked. */
+function ChangeSession({ x, onDone, onBack }) {
+  const { members, availability, sessions, trials, update, memberName, error } = useStore()
+  const [f, setF] = useState({ date: x.date, start: x.start, minutes: toMin(x.end) - toMin(x.start), trainerId: x.trainerId, location: x.location || '' })
+  const [problem, setProblem] = useState('')
+  const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, ignoreId: x.id })
+  const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
+  const lengths = [...new Set([30, 45, 60, 90, 120, 180, Number(f.minutes)])].sort((a, b) => a - b)
+  const save = async (e) => {
+    e.preventDefault()
+    if (await update('sessions', x.id, { date: f.date, start: f.start, end, trainerId: f.trainerId, location: f.location.trim() })) onDone(f.date)
+    else setProblem(error || 'That did not save. Choose another time or trainer.')
+  }
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" required className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
+        <div><label className="label" htmlFor="cs-start">Start</label><input id="cs-start" type="time" step="900" required className="input" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
+        <div><label className="label" htmlFor="cs-length">Length</label><select id="cs-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengths.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
+      </div>
+      <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={x.trainerId} usualNote="(now)" /></div>
+      <div><label className="label" htmlFor="cs-place">Place or link</label><input id="cs-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Room 2, school, or Meet link" /></div>
+      {(busy || problem) && <p role="alert" className="text-sm font-medium text-rose-400">{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : problem}</p>}
+      <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onBack}>Back</button><button type="submit" className="btn-primary" disabled={busy || !f.trainerId}>Save the change</button></div>
+    </form>
+  )
+}
+
+export function SessionDetails({ x, onClose, onReport, onMoved }) {
+  const { students, enrolments, courses, sessions, memberName, isOps, me, update } = useStore()
+  const [mode, setMode] = useState('view')
+  const student = students.find((s) => s.id === x.studentId)
+  const enrolment = enrolments.find((e) => e.id === x.enrolmentId)
+  const course = courses.find((c) => c.id === enrolment?.courseId)
+  const mayReport = (isOps || x.trainerId === me) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
+  const nth = sessions.filter((s) => s.enrolmentId === x.enrolmentId && s.status !== 'Cancelled' && (s.date + s.start) <= (x.date + x.start)).length
+  const skills = Object.entries(x.ratings || {}).filter(([, v]) => Number(v) > 0)
+  return (
+    <Modal open title={mode === 'change' ? `Change the class for ${student?.name ?? 'this student'}` : `Class, ${student?.name ?? 'student'}`} onClose={onClose}>
+      {mode === 'change' ? <ChangeSession x={x} onBack={() => setMode('view')} onDone={(date) => { setMode('view'); onMoved?.(date) }} /> : <>
+        <dl className="divide-y divide-zinc-800 text-sm">
+          <Row label="Status"><Badge value={x.status} /></Row>
+          <Row label="When">{when(x)}</Row>
+          <Row label="Student">{student && <><Link to={`/students/${x.studentId}`} className={LINK}>{student.name}</Link>{[student.grade, student.school].filter(Boolean).map((t) => `, ${t}`)}</>}</Row>
+          <Row label="Course">{course && <><Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>, class {nth} of {enrolment.sessionsPlanned}</>}</Row>
+          <Row label="Trainer"><Person name={memberName(x.trainerId)} /></Row>
+          <Row label="Place">{x.location && <Place text={x.location} />}</Row>
+          <Row label="Attendance">{x.attendance}</Row>
+          <Row label="Covered">{x.topics}</Row>
+          <Row label="Skills">{skills.length > 0 && skills.map(([k, v]) => `${k}: ${RATING_WORDS[v]}`).join(', ')}</Row>
+          <Row label="Feedback">{x.feedback}</Row>
+          <Row label="Next step">{x.homework}</Row>
+          <Row label="Booking alert">{x.bookingAlert && (/^(pending|sending)$/.test(x.bookingAlert) ? 'Goes out within a minute' : x.bookingAlert)}</Row>
+        </dl>
+        {mode === 'cancel' ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) onClose() }}>Yes, cancel it</button></span></div>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            {isOps && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time or trainer</button></>}
+            {mayReport && <button type="button" className="btn-primary" onClick={() => onReport(x)}>{x.status === 'Scheduled' ? 'Log feedback' : 'Edit feedback'}</button>}
+          </div>
+        )}
+      </>}
+    </Modal>
+  )
+}
+
+export function TrialDetails({ t, onClose, onChange, onReport }) {
+  const { courses, students, memberName, isOps, inGrowth, me } = useStore()
+  const course = courses.find((c) => c.id === t.courseId), fit = courses.find((c) => c.id === t.fitCourseId)
+  const mayReport = (isOps || t.trainerId === me) && (trialDue(t) || ['Done', 'No-show'].includes(t.status))
+  const student = students.find((s) => s.id === t.studentId)
+  return (
+    <Modal open title={`Trial, ${t.childName}`} onClose={onClose}>
+      <dl className="divide-y divide-zinc-800 text-sm">
+        <Row label="Status"><Badge value={t.status} /></Row>
+        <Row label="When">{t.date && when(t)}</Row>
+        <Row label="Child">{[t.childName, t.grade].filter(Boolean).join(', ')}</Row>
+        <Row label="Parent">{t.parentName && (inGrowth ? <Link to={`/sales?lead=${t.leadId}`} className={LINK}>{t.parentName}, open the enquiry</Link> : t.parentName)}</Row>
+        <Row label="Course">{course ? <Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link> : 'Not chosen yet'}</Row>
+        <Row label="Trainer">{t.trainerId && <Person name={memberName(t.trainerId)} />}</Row>
+        <Row label="Place">{t.location && <Place text={t.location} />}</Row>
+        <Row label="Parent prefers">{t.preferred?.length > 0 && t.preferred.map(slotText).join(' or ')}</Row>
+        <Row label="Note">{t.note}</Row>
+        <Row label="Asked by">{t.requestedBy && `${memberName(t.requestedBy)}, ${fmtDate(String(t.createdAt).slice(0, 10))}`}</Row>
+        <Row label="How it went">{[t.level, t.report].filter(Boolean).join('. ')}</Row>
+        <Row label="Best course">{fit?.name}</Row>
+        <Row label="Student">{student && <Link to={`/students/${student.id}`} className={LINK}>{student.name}</Link>}</Row>
+      </dl>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        {isOps && ['Requested', 'Booked'].includes(t.status) && <button type="button" className={mayReport ? 'btn-ghost' : 'btn-primary'} onClick={() => onChange(t)}>{t.status === 'Booked' ? 'Change or cancel' : 'Choose trainer and time'}</button>}
+        {mayReport && <button type="button" className="btn-primary" onClick={() => onReport(t)}>{t.status === 'Booked' ? 'Trial report' : 'Edit the report'}</button>}
+      </div>
+    </Modal>
+  )
+}

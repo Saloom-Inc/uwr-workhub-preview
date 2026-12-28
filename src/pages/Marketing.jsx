@@ -1,6 +1,7 @@
 // Marketing: enough good enquiries for Sales to hit each program's target.
 // Built from the UWR Marketing Team weekly operating guide. Success = enquiries that become paid students.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge } from '../components/ui'
@@ -49,11 +50,11 @@ function Overview() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Stat label="Enquiries this month" value={s.enquiries} hint={enquiryTarget ? `Target ${enquiryTarget} for focus programs` : 'Set targets with Sales'} icon={Inbox} tone="text-brand-400" />
-        <Stat label="Became paid students" value={s.enrolled} hint="From the Sales lead log" icon={CheckCircle2} tone="text-emerald-400" />
-        <Stat label="Campaign spend" value={aed(spent)} hint={s.enquiries ? `${aed(spent / s.enquiries)} per enquiry` : 'No enquiries yet'} icon={Wallet} tone="text-amber-400" />
-        <Stat label="Posts this week" value={`${published}/${weekPosts.length}`} hint="Standard: at least 4 a week" icon={Send} tone="text-violet-400" warn={weekPosts.length < 4} />
-        <Stat label="Planned 2 weeks ahead" value={ahead.length} hint={`${ahead.filter((c) => c.status === 'Ready').length} ready`} icon={CalendarDays} tone="text-sky-400" warn={ahead.length < 8} />
+        <Stat label="Enquiries this month" value={s.enquiries} hint={enquiryTarget ? `Target ${enquiryTarget} for focus programs` : 'Set targets with Sales'} icon={Inbox} tone="text-brand-400" to="/sales?tab=leads&status=all" />
+        <Stat label="Became paid students" value={s.enrolled} hint="From the Sales lead log" icon={CheckCircle2} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
+        <Stat label="Campaign spend" value={aed(spent)} hint={s.enquiries ? `${aed(spent / s.enquiries)} per enquiry` : 'No enquiries yet'} icon={Wallet} tone="text-amber-400" to="/marketing?tab=campaigns" />
+        <Stat label="Posts this week" value={`${published}/${weekPosts.length}`} hint="Standard: at least 4 a week" icon={Send} tone="text-violet-400" warn={weekPosts.length < 4} to="/marketing?tab=content" />
+        <Stat label="Planned 2 weeks ahead" value={ahead.length} hint={`${ahead.filter((c) => c.status === 'Ready').length} ready`} icon={CalendarDays} tone="text-sky-400" warn={ahead.length < 8} to="/marketing?tab=content" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="anim-item panel p-5">
@@ -72,10 +73,10 @@ function Overview() {
         <section className="anim-item panel p-5">
           <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs: enquiries vs target</h2>
           {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs this month. Sales sets them under Targets.</p> : focus.map((r) => (
-            <div key={r.program.id} className="mb-3">
+            <Link key={r.program.id} to="/marketing?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
               <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enquiries}/{r.enquiryTarget || '?'}{r.enquiryGap ? <span className="ml-1 text-amber-400">({r.enquiryGap} short)</span> : null}</span></div>
               <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${r.enquiryTarget ? Math.min(100, (r.enquiries / r.enquiryTarget) * 100) : 0}%` }} /></div>
-            </div>
+            </Link>
           ))}
         </section>
         <section className="anim-item panel p-5">
@@ -83,7 +84,7 @@ function Overview() {
           {campaigns.length === 0 ? <p className="text-sm text-zinc-500">No campaigns yet.</p> : (
             <table className="w-full text-sm"><thead><tr className="text-xs text-zinc-500"><th className="pb-2 text-left font-medium">Campaign</th><th className="pb-2 text-right font-medium">Enquiries</th><th className="pb-2 text-right font-medium">Paid</th><th className="pb-2 text-right font-medium">Per enquiry</th><th className="pb-2 text-right font-medium">Per enrolment</th></tr></thead>
               <tbody>{campaigns.map((c) => { const k = campaignStats(c, leads); return (
-                <tr key={c.id} className="border-t border-zinc-800"><td className="py-2 text-zinc-200">{c.name}</td><td className="text-right tabular-nums">{k.enquiries}</td><td className="text-right tabular-nums">{k.enrolled}</td><td className="text-right tabular-nums">{k.cpe == null ? '–' : aed(k.cpe)}</td><td className="text-right tabular-nums">{k.cpen == null ? '–' : aed(k.cpen)}</td></tr>) })}</tbody></table>
+                <tr key={c.id} className="border-t border-zinc-800"><td className="py-2 text-zinc-200"><Link to="/marketing?tab=campaigns" className="inline-block min-h-6 hover:underline">{c.name}</Link></td><td className="text-right tabular-nums">{k.enquiries}</td><td className="text-right tabular-nums">{k.enrolled}</td><td className="text-right tabular-nums">{k.cpe == null ? '–' : aed(k.cpe)}</td><td className="text-right tabular-nums">{k.cpen == null ? '–' : aed(k.cpen)}</td></tr>) })}</tbody></table>
           )}
         </section>
         <section className="anim-item panel p-5">
@@ -92,7 +93,7 @@ function Overview() {
           {upcoming.length === 0 ? <p className="text-sm text-zinc-500">Nothing in the next 6 weeks.</p> : (
             <ul className="space-y-2.5">{upcoming.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="min-w-0"><span className="text-zinc-200">{a.name}</span><span className="ml-2 text-xs text-zinc-500">{fmtDate(a.startDate)}</span></span>
+                <span className="min-w-0"><Link to="/marketing?tab=activities" className="inline-block min-h-6 text-zinc-200 hover:underline">{a.name}</Link><span className="ml-2 text-xs text-zinc-500">{fmtDate(a.startDate)}</span></span>
                 <span className="flex gap-1"><Badge value={a.beforeStatus} /><Badge value={a.duringStatus} /><Badge value={a.afterStatus} /></span>
               </li>
             ))}</ul>
