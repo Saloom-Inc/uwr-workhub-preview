@@ -57,7 +57,7 @@ export const useOptions = () => {
  * A table of records with add / edit in a modal.
  * columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
  */
-export function CrudTable({ collection, rows, columns, fields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass }) {
+export function CrudTable({ collection, rows, columns, fields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before }) {
   const { add, update, remove } = useStore()
   const [editing, setEditing] = useState(null)
   const save = (d) => {
@@ -90,6 +90,7 @@ export function CrudTable({ collection, rows, columns, fields, title, hint, addL
         </div>
       )}
       <Modal open={!!editing} title={editing === 'new' ? addLabel : `Edit ${title.toLowerCase().replace(/s$/, '')}`} onClose={() => setEditing(null)}>
+        {editing && editing !== 'new' && before?.(editing, () => setEditing(null))}
         {editing && <RecordForm fields={fields} initial={editing === 'new' ? defaults : toForm(editing)} onSubmit={save}
           onDelete={editing !== 'new' ? () => { remove(collection, editing.id); setEditing(null) } : undefined} />}
       </Modal>

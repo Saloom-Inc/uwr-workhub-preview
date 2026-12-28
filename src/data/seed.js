@@ -155,6 +155,11 @@ export function seedData() {
       nextFollowUp: closed ? '' : day(status === 'New' ? 0 : (i % 3) - 1), closedDate: closed ? day(-Math.max(0, ago - 6)) : '', fee: ['Paid', 'Active', 'Enrolled - unpaid'].includes(status) ? [2500, 1800, 950, 1200][i % 4] : '',
       reasonLost: status === 'Lost' ? ['Price', 'Timing', 'No reply'][i % 3] : '', notes: '', firstContactAt: status === 'New' ? '' : `${day(-ago + (i % 4 === 0 ? 3 : 0))}T09:00:00.000Z`, unpaidSince: status === 'Enrolled - unpaid' ? day(-16) : '', createdAt: `${day(-ago)}T08:00:00.000Z` }
   })
+  const trials = [
+    { id: 'tx1', leadId: 'ld3', childName: KIDS[3], grade: 'Gr 5', parentName: PARENTS[3], courseId: 'c1', preferred: [{ date: day(2), start: '16:00' }, { date: day(3), start: '10:00' }], note: 'First time with robots.', requestedBy: 'm7', status: 'Requested', trainerId: '', date: '', start: '', end: '', location: '', level: '', report: '', fitCourseId: '', reportAt: '', studentId: '', createdAt: new Date(Date.now() - 2 * 3600e3).toISOString() },
+    { id: 'tx2', leadId: 'ld2', childName: KIDS[2], grade: 'Gr 6', parentName: PARENTS[2], courseId: 'c2', preferred: [], note: '', requestedBy: 'm7', status: 'Booked', trainerId: 'm6', date: day(-1), start: '14:00', end: '15:00', location: 'UWR Centre', level: '', report: '', fitCourseId: '', reportAt: '', studentId: '', createdAt: `${day(-4)}T08:00:00.000Z` },
+    { id: 'tx3', leadId: 'ld8', childName: KIDS[8], grade: 'Gr 6', parentName: PARENTS[8], courseId: 'c1', preferred: [], note: '', requestedBy: 'm7', status: 'Done', trainerId: 'm3', date: day(-1), start: '11:00', end: '12:00', location: 'UWR Centre', level: 'Loved it', report: 'Built the car in 20 minutes and asked for harder steps.', fitCourseId: 'c2', reportAt: `${day(-1)}T09:00:00.000Z`, studentId: '', createdAt: `${day(-5)}T08:00:00.000Z` },
+  ]
   const mktContent = [
     [-6, 'Instagram', 'pg4', 'Reel / video', 'Winter camp teaser: robots in action', 'Published', 5], [-3, 'School email', 'pg3', 'Email', 'Term 2 weekend classes for Greenfield parents', 'Published', 3],
     [-1, 'Instagram', 'pg1', 'Student win / result', 'UFORCE match-day highlights', 'Published', 2], [1, 'Facebook', 'pg4', 'Paid ad', 'Last seats: winter camp', 'Ready', 0],
@@ -192,5 +197,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

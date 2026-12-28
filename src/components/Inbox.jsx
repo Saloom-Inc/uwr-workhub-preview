@@ -4,6 +4,7 @@ import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, C
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { reportLate } from '../data/training'
+import { trialOf } from '../data/trials'
 import { dayItems, latestList } from '../data/todos'
 import { progress } from '../data/outline'
 
@@ -18,7 +19,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], todoLists = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
+  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -31,6 +32,13 @@ export function useInbox() {
         .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
       ...sessions.filter((s) => s.trainerId === me && reportLate(s))
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
+      ...(isOps ? trials.filter((t) => t.status === 'Requested') : []).map((t) => ({ id: 'tq' + t.id, icon: CalendarCheck, tone: 'text-amber-400', title: `Book a trial for ${t.childName}`, meta: `Asked by ${memberName(t.requestedBy)}`, to: '/sessions' })),
+      ...trials.filter((t) => t.trainerId === me && t.status === 'Booked' && (t.date === t0 || reportLate(t)))
+        .map((t) => (reportLate(t)
+          ? { id: 'tf' + t.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the trial report for ${t.childName}`, meta: `Trial on ${fmtDate(t.date)}`, to: '/sessions' }
+          : { id: 'tt' + t.id, icon: CalendarCheck, tone: 'text-sky-400', title: `Trial with ${t.childName} at ${t.start}`, meta: `Today${t.location ? `, ${t.location}` : ''}`, to: '/sessions' })),
+      ...leads.filter((l) => l.ownerId === me && l.status === 'Trial done' && trialOf(trials, l.id)?.status === 'Done')
+        .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: '/sales' })),
     ]
     // My day: to-dos for today. Others' reports are only here if I may read them.
     const weekday = ![0, 6].includes(new Date().getDay())
@@ -85,7 +93,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, todoLists, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
+  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
 }
 
 const Row = ({ item, unread, go }) => (

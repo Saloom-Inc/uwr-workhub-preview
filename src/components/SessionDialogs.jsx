@@ -4,14 +4,30 @@ import { Repeat, Send } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
-import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, isTrainer } from '../data/training'
+import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, rankTrainers, isTrainer } from '../data/training'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const enrolmentLabel = (e, { students, courses }) =>
   `${students.find((s) => s.id === e.studentId)?.name ?? 'Student'}, ${courses.find((c) => c.id === e.courseId)?.name ?? 'Course'}`
 
+/** Trainers with who is free first. usualId marks the student's own trainer. */
+export function TrainerPicker({ ranked, value, onChange, usualId }) {
+  return (
+    <div role="radiogroup" aria-label="Trainer" className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1">
+      {ranked.map(({ m, st }) => (
+        <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
+          <input type="radio" name="trainer" checked={value === m.id} onChange={() => onChange(m.id)} />
+          <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">(student’s trainer)</span>}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
+        </label>
+      ))}
+      {!ranked.length && <p className="p-2 text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}
+    </div>
+  )
+}
+
 export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate }) {
-  const { enrolments, students, courses, members, availability, sessions, add } = useStore()
+  const { enrolments, students, courses, members, availability, sessions, trials, add } = useStore()
   const active = enrolments.filter((e) => e.status === 'Active')
   const [f, setF] = useState(() => ({ enrolmentId: fixedEnrolment || active[0]?.id || '', date: initialDate || addDaysIso(today(), 1), start: '16:00', minutes: 60, location: '', repeat: 1, trainerId: '', tellTrainer: true, tellParent: true }))
   const [result, setResult] = useState('')
@@ -19,10 +35,9 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
   const enrolment = enrolments.find((e) => e.id === f.enrolmentId)
   const trainerId = f.trainerId || enrolment?.trainerId || ''
   const end = toHm(toMin(f.start) + Number(f.minutes))
-  const ctx = { availability, sessions }
+  const ctx = { availability, sessions, trials }
   const trainers = useMemo(() => members.filter((m) => isTrainer(m) || m.id === enrolment?.trainerId), [members, enrolment])
-  const ranked = trainers.map((m) => ({ m, st: trainerSlotStatus(m.id, f.date, f.start, end, ctx) }))
-    .sort((a, b) => ['free', 'unmarked', 'busy'].indexOf(a.st) - ['free', 'unmarked', 'busy'].indexOf(b.st))
+  const ranked = rankTrainers(trainers, f.date, f.start, end, ctx)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const student = students.find((s) => s.id === enrolment?.studentId)
   const parentNote = !student ? '' : student.notifyGuardian === false ? 'Parent alerts are off for this student.' : !student.guardianEmail && !student.guardianPhone ? 'No parent email or phone on file.' : ''
@@ -60,16 +75,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
           </div>
           <div className="col-span-2">
             <p className="label">Trainer for {f.start}–{end}</p>
-            <div role="radiogroup" aria-label="Trainer" className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1">
-              {ranked.map(({ m, st }) => (
-                <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${trainerId === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
-                  <input type="radio" name="trainer" checked={trainerId === m.id} onChange={() => setF((x) => ({ ...x, trainerId: m.id }))} />
-                  <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === enrolment?.trainerId && <span className="ml-1.5 text-xs text-zinc-500">(student’s trainer)</span>}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
-                </label>
-              ))}
-              {!ranked.length && <p className="p-2 text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}
-            </div>
+            <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{[1, 2, 4, 6, 8, 10, 12, 16].map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}</option>)}</select></div>

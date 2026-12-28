@@ -4,11 +4,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { isHead, teamsOf } from './teams'
 import { seedData } from './seed'
+import { demoTrialEffects } from './trials'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -18,6 +19,7 @@ const loadLocal = () => {
       const saved = JSON.parse(raw)
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
+      if (!saved.trials) saved.trials = seedData().trials
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
     }
@@ -82,6 +84,7 @@ export function StoreProvider({ children }) {
           next.activity = [...prev.activity, { id: uid(), taskId: record.id, actorId: meRef.current, field: 'created', newValue: record.title, createdAt: record.createdAt }]
         }
         if (collection === 'comments' || collection === 'attachments') record.authorId = meRef.current
+        if (collection === 'trials') record.requestedBy = meRef.current
         next[collection] = [...prev[collection], record]
         return next
       })
@@ -106,7 +109,8 @@ export function StoreProvider({ children }) {
           .map((f) => ({ id: uid(), taskId: id, actorId: meRef.current, field: FIELD_NAME[f] || f, oldValue: f === 'description' ? null : old[f], newValue: f === 'description' ? null : patch[f], createdAt: at }))
         next.activity = [...prev.activity, ...logs]
       }
-      return next
+      // The live database does this with triggers (supabase/v25_trials.sql).
+      return !live && ['trials', 'leads'].includes(collection) ? demoTrialEffects(next, collection, prev[collection].find((r) => r.id === id), uid) : next
     })
     if (!live) return true
     const { error: e } = await supabase.from(TABLES[collection].table).update(toRow(collection, patch)).eq('id', id)
@@ -226,6 +230,7 @@ export function StoreProvider({ children }) {
       enrolments,
       students: isOps ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       sessions: isOps ? db.sessions : db.sessions.filter(mine),
+      trials: isOps || inGrowth ? db.trials : db.trials.filter(mine),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
       todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
       notifications: db.notifications.filter((n) => n.memberId === me),

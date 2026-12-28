@@ -125,7 +125,7 @@ function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
+  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, tasks, sessions, trials, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
   const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam, myTeams })
@@ -148,7 +148,7 @@ export default function App() {
   const t0 = today()
   const counts = {
     '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
-    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
+    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (isOps && t.status === 'Requested')).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
   const pins = pinnedFor({ myAccess, amTrainer, myTeam, myTeams, isContent })
@@ -186,7 +186,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.2</span>
+            <span>v4.3</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>

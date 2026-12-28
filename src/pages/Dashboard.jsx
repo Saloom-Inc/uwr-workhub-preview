@@ -16,6 +16,7 @@ import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
 import { reportLate } from '../data/training'
 import { SessionFeedback } from '../components/SessionDialogs'
+import { TrialReport } from '../components/TrialDialogs'
 
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
 
@@ -36,7 +37,7 @@ function Ring({ done, total }) {
 
 /** Today for me: my sessions, workshops and issues due, plus how my week is going. */
 function YourDay() {
-  const { me, tasks, sessions, students, trainings, issueKey } = useStore()
+  const { me, tasks, sessions, trials, students, trainings, issueKey } = useStore()
   const meetingActions = useMyMeetingActions()
   const openIssue = useOpenIssue()
   const t0 = today(), mon = mondayOf(t0)
@@ -44,6 +45,8 @@ function YourDay() {
   const items = [
     ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
       .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/students/${s.studentId}` })),
+    ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
+      .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: '/sessions' })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: '/training' })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
@@ -122,18 +125,18 @@ function Hero({ firstName, stats, calm }) {
 
 /** Classes that ended without a report: the trainer's own, and for the training head everyone's. Stays until they are filled in. */
 function MissingReports() {
-  const { me, sessions, students, automations, memberName, isOps } = useStore()
+  const { me, sessions, trials, students, automations, memberName, isOps } = useStore()
   const [open, setOpen] = useState(null)
   // The training head is whoever the "alert the training head" rule names on the Automations page.
   const head = isOps && automations.some((r) => r.preset === 'feedback_head' && r.enabled && r.params?.who?.some((w) => w === me || w === 'managers'))
-  const late = sessions.filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+  const late = [...sessions, ...trials].filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
   if (!late.length && !open) return null
   return (
     <section aria-labelledby="late-reports" className="mb-5 rounded-lg bg-sun px-5 py-4 text-on-sun">
       <h2 id="late-reports" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-inherit"><BellRing size={18} aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
       <ul className="mt-2 divide-y divide-on-sun/20">
         {late.slice(0, 5).map((s) => {
-          const student = students.find((x) => x.id === s.studentId)?.name ?? 'Student'
+          const student = s.childName ? `${s.childName} (trial)` : students.find((x) => x.id === s.studentId)?.name ?? 'Student'
           return (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
               <span className="min-w-0"><strong className="font-semibold">{student}</strong>, {fmtDate(s.date)} at {s.start}{s.trainerId !== me && `, with ${memberName(s.trainerId)}`}</span>
@@ -143,7 +146,7 @@ function MissingReports() {
         })}
       </ul>
       {late.length > 5 && <Link to="/sessions" className="mt-1 inline-block text-sm font-semibold underline underline-offset-4">See all {late.length} on Sessions</Link>}
-      {open && <SessionFeedback session={open} onClose={() => setOpen(null)} />}
+      {open && (open.childName ? <TrialReport trial={open} onClose={() => setOpen(null)} /> : <SessionFeedback session={open} onClose={() => setOpen(null)} />)}
     </section>
   )
 }

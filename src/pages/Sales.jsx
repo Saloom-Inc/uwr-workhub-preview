@@ -5,6 +5,8 @@ import { useStore } from '../data/store'
 import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
 import { LEAD_STATUSES, LEAD_SOURCES, REASONS_LOST, OPEN_LEAD } from '../data/constants'
+import { LeadTrial, RequestTrial } from '../components/TrialDialogs'
+import { callBy, isOpenTrial, trialOf } from '../data/trials'
 import { today, addDaysIso, fmtDate } from '../data/dates'
 import { aed, followUpsDue, uncontacted, unpaid, unpaidDays, leadStats, monthStart, nextMonth, targetRows, weekRange, slowContact, isOpen } from '../data/growth'
 
@@ -49,8 +51,10 @@ function useLeadFields() {
 }
 const fromLeadForm = (d) => ({ ...d, fee: d.fee === 0 || d.fee === '' ? '' : Number(d.fee), nextFollowUp: ['Paid', 'Active', 'Lost'].includes(d.status) ? '' : d.nextFollowUp })
 
-function LeadRow({ l, programName, onOpen }) {
-  const { update, memberName, me } = useStore()
+function LeadRow({ l, programName, onOpen, onTrial }) {
+  const { update, memberName, me, trials } = useStore()
+  const trial = trialOf(trials, l.id)
+  const canAsk = ['Contacted', 'Follow-up'].includes(l.status) && (!trial || ['Cancelled', 'No-show'].includes(trial.status))
   const t0 = today()
   const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0
   const text = TEMPLATES[templateFor(l)](l, programName, memberName(me))
@@ -60,8 +64,9 @@ function LeadRow({ l, programName, onOpen }) {
         <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
         <p className="truncate text-xs text-zinc-500">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
-      <Badge value={l.status} />
+      <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : l.status} />
       <div className="flex items-center gap-1">
+        {canAsk && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
         {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={14} /></a>}
         {l.phone && <a href={waLink(l.phone, text)} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template"><MessageCircle size={14} /></a>}
         {l.status === 'New' && <button onClick={() => update('leads', l.id, { status: 'Contacted', nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Contacted</button>}
@@ -71,13 +76,41 @@ function LeadRow({ l, programName, onOpen }) {
   )
 }
 
-function Today({ openLead }) {
-  const { leads, programs, targets } = useStore()
+/** Trials the trainer has reported on: the parent is called within 48 hours. */
+function TrialCalls({ rows, openLead }) {
+  const { courses, update, memberName, me } = useStore()
+  return (
+    <section aria-labelledby="trial-calls" className="anim-item panel p-5">
+      <h2 id="trial-calls" className="font-display text-base font-bold tracking-tight text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
+      <ul className="divide-y divide-zinc-800">{rows.map(({ l, t }) => {
+        const by = callBy(t), course = courses.find((c) => c.id === (t.fitCourseId || t.courseId))?.name
+        return (
+          <li key={l.id} className="flex flex-wrap items-center gap-3 py-3">
+            <button onClick={() => openLead(l)} className="min-w-0 flex-1 text-left">
+              <p className="text-sm font-medium text-zinc-200">{l.parentName}<span className="text-zinc-500">, {t.childName}</span></p>
+              <p className="text-sm text-zinc-300">{t.level && `${t.level}. `}{t.report}</p>
+              <p className={`text-xs ${by.late ? 'font-medium text-rose-400' : 'text-zinc-500'}`}>{by.text}{by.late && ' (late)'}{course && `, best course: ${course}`}</p>
+            </button>
+            <div className="flex items-center gap-1">
+              {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call" aria-label={`Call ${l.parentName}`}><PhoneCall size={14} /></a>}
+              {l.phone && <a href={waLink(l.phone, TEMPLATES.trial(l, course || 'robotics', memberName(me)))} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template" aria-label={`WhatsApp ${l.parentName}`}><MessageCircle size={14} /></a>}
+              <button onClick={() => update('leads', l.id, { status: 'Follow-up', nextFollowUp: addDaysIso(today(), 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" aria-label={`Called ${l.parentName}`}>Called</button>
+            </div>
+          </li>
+        )
+      })}</ul>
+    </section>
+  )
+}
+
+function Today({ openLead, onTrial }) {
+  const { leads, programs, targets, trials } = useStore()
   const t0 = today(), month = monthStart(t0)
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? 'No program'
   const due = followUpsDue(leads, t0).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp))
   const fresh = uncontacted(leads, t0)
-  const calls = [...fresh, ...due.filter((l) => !fresh.includes(l))]
+  const trialCalls = leads.filter((l) => l.status === 'Trial done').map((l) => ({ l, t: trialOf(trials, l.id) })).filter((x) => x.t?.status === 'Done').sort((a, b) => (a.t.reportAt || '').localeCompare(b.t.reportAt || ''))
+  const calls = [...fresh, ...due.filter((l) => !fresh.includes(l) && !trialCalls.some((x) => x.l === l))]
   const owed = unpaid(leads).sort((a, b) => unpaidDays(b) - unpaidDays(a))
   const s = leadStats(leads, month, nextMonth(month))
   const focus = targetRows(programs, targets, leads, month).filter((r) => r.focus)
@@ -94,13 +127,16 @@ function Today({ openLead }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="anim-item panel p-5 lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+        {trialCalls.length > 0 && <TrialCalls rows={trialCalls} openLead={openLead} />}
+        <section className="anim-item panel p-5">
           <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
           <p className="text-xs text-zinc-500">New enquiries first, then everyone whose follow-up is due. Call first; WhatsApp if no answer.</p>
           {calls.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">Nobody to call today.</p> : (
-            <ul className="divide-y divide-zinc-800">{calls.map((l) => <LeadRow key={l.id} l={l} programName={pName(l.programId)} onOpen={() => openLead(l)} />)}</ul>
+            <ul className="divide-y divide-zinc-800">{calls.map((l) => <LeadRow key={l.id} l={l} programName={pName(l.programId)} onOpen={() => openLead(l)} onTrial={onTrial} />)}</ul>
           )}
         </section>
+        </div>
         <div className="space-y-6">
           <section className="anim-item panel p-5">
             <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
@@ -171,7 +207,7 @@ function Pipeline({ openLead }) {
   )
 }
 
-function LeadLog() {
+function LeadLog({ onTrial }) {
   const { leads, programs, memberName, update } = useStore()
   const fields = useLeadFields()
   const { programOpts } = useOptions()
@@ -187,6 +223,7 @@ function LeadLog() {
     .sort((a, b) => (b.enquiryDate || '').localeCompare(a.enquiryDate || '')), [leads, status, program, q])
   return (
     <CrudTable collection="leads" title="Lead log" hint="Every enquiry, one row each. Keep it up to date daily: it drives every number." addLabel="New enquiry"
+      before={(l, close) => <LeadTrial lead={l} onRequest={() => { close(); onTrial(l) }} />}
       rows={rows} fields={fields} fromForm={fromLeadForm}
       defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', nextFollowUp: t0 }}
       extra={<>
@@ -214,6 +251,7 @@ export default function Sales() {
   const [tab, setTab] = useTab(TABS)
   const [month, setMonth] = useState(monthStart())
   const [lead, setLead] = useState(null)
+  const [asking, setAsking] = useState(null)
   const fields = useLeadFields()
   const due = followUpsDue(leads).length + uncontacted(leads).filter((l) => !l.nextFollowUp || l.nextFollowUp > today()).length
   const tabs = TABS.map((t) => (t.key === 'today' ? { ...t, count: due } : t))
@@ -227,23 +265,25 @@ export default function Sales() {
     <>
       <PageHeader title="Sales" subtitle="Every enquiry to a paid, active student. First call within 24 hours, follow up within 48 hours of a trial." />
       <Tabs tabs={tabs} tab={tab} setTab={setTab} />
-      {tab === 'today' && <Today openLead={setLead} />}
-      {tab === 'leads' && <LeadLog />}
+      {tab === 'today' && <Today openLead={setLead} onTrial={setAsking} />}
+      {tab === 'leads' && <LeadLog onTrial={setAsking} />}
       {tab === 'pipeline' && <Pipeline openLead={setLead} />}
       {tab === 'targets' && <TargetsTable mode="sales" month={month} setMonth={setMonth} />}
       {tab === 'report' && <WeeklyReportPanel team="Sales" numbersFor={numbersFor}
         numberLabels={[['enquiries', 'Enquiries'], ['trials', 'Trials done'], ['enrolled', 'Enrolled (paid)'], ['lost', 'Did not enrol'], ['collected', 'Fees collected', aed], ['overdue', 'Fees overdue', aed], ['slow', 'Waited > 48h for contact']]}
         questions={[['win', 'Top win'], ['challenge', 'Top challenge and the proposed fix', 3], ['need', 'What you need from Mukhtar']]} />}
       {tab === 'actions' && <ActionsPanel team="Sales" />}
-      <LeadModal lead={lead} onClose={() => setLead(null)} fields={fields} save={(d) => { if (lead?.id) update('leads', lead.id, fromLeadForm(d)); else add('leads', fromLeadForm(d)); setLead(null) }} />
+      {asking && <RequestTrial lead={asking} onClose={() => setAsking(null)} />}
+      <LeadModal lead={lead} onTrial={(l) => { setLead(null); setAsking(l) }} onClose={() => setLead(null)} fields={fields} save={(d) => { if (lead?.id) update('leads', lead.id, fromLeadForm(d)); else add('leads', fromLeadForm(d)); setLead(null) }} />
     </>
   )
 }
 
-function LeadModal({ lead, onClose, fields, save }) {
+function LeadModal({ lead, onTrial, onClose, fields, save }) {
   const { remove } = useStore()
   return (
     <Modal open={!!lead} title={lead?.parentName || 'Lead'} onClose={onClose}>
+      {lead?.id && <LeadTrial lead={lead} onRequest={() => onTrial(lead)} />}
       {lead && <RecordForm fields={fields} initial={lead} onSubmit={save} onDelete={() => { remove('leads', lead.id); onClose() }} />}
     </Modal>
   )
