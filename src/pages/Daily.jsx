@@ -13,6 +13,7 @@ import { dayItems, latestList } from '../data/todos'
 import { progress } from '../data/outline'
 import { isHead } from '../data/teams'
 import { GROWTH_TEAMS } from '../data/nav'
+import { GivenByMe, GivenToMe } from '../components/Assigned'
 import TodoPad, { Outline } from '../components/TodoPad'
 
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
@@ -52,9 +53,9 @@ function useFacts(memberId, date) {
 
 /** The part of the report that writes itself, without saying the same thing twice. */
 function useWritten(memberId, date) {
-  const { todoLists } = useStore()
+  const { dayLists } = useStore()
   const facts = useFacts(memberId, date)
-  const done = dayItems(todoLists, memberId, date).filter((i) => i.done)
+  const done = dayItems(dayLists, memberId, date).filter((i) => i.done)
   const rows = [
     ...done.map((i) => ({ id: i.id, text: i.title })),
     ...facts.sessions.filter((x) => x.status === 'Completed').map((x) => ({ id: x.id, text: x.label })),
@@ -94,6 +95,8 @@ function MyDay({ date, setDate }) {
 
   return (
     <div className="space-y-6">
+        <GivenToMe />
+        <GivenByMe />
         <TodoPad suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
 
         {!amOwner && <section className="anim-item panel p-5">
@@ -145,11 +148,11 @@ function Tile({ label, value, hint, icon: Icon, tone }) {
 }
 
 function TeamRow({ m, report, date }) {
-  const { update, me, todoLists } = useStore()
+  const { update, me, todoLists, dayLists } = useStore()
   const facts = useFacts(m.id, date)
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState(report?.managerNote ?? '')
-  const items = dayItems(todoLists, m.id, date), done = items.filter((i) => i.done)
+  const items = dayItems(dayLists, m.id, date), done = items.filter((i) => i.done)
   const list = latestList(todoLists, m.id), p = list ? progress(list.lines) : { total: 0, done: 0 }
   const pct = p.total ? Math.round((p.done / p.total) * 100) : null
   const more = report || items.length > 0 || p.total > 0
@@ -195,21 +198,21 @@ function TeamRow({ m, report, date }) {
 }
 
 function TeamView({ date, setDate }) {
-  const { me, members, dailyReports, todoLists, amOwner, seesDay } = useStore()
+  const { me, members, dailyReports, dayLists, amOwner, seesDay } = useStore()
   const [who, setWho] = useState('all')
   const mine = members.filter((m) => m.id !== me && seesDay(m.id))
   const people = mine.filter((m) => who === 'all' || (who === 'trainers' ? isTrainer(m) : !m.managerId))
   const ids = new Set(people.map((p) => p.id))
   const dayReports = dailyReports.filter((r) => r.date === date && ids.has(r.memberId))
   const sent = dayReports.filter((r) => r.submittedAt)
-  const total = (d) => people.reduce((n, m) => n + finishedOn(todoLists, m.id, d), 0)
+  const total = (d) => people.reduce((n, m) => n + finishedOn(dayLists, m.id, d), 0)
   const days = lastDays(date, 14).filter((d) => !isWeekend(d))
   const trend = days.map((d) => {
     const rs = dailyReports.filter((r) => r.date === d && ids.has(r.memberId))
     return { d, n: total(d), sent: rs.filter((r) => r.submittedAt).length }
   })
   const most = Math.max(1, ...trend.map((t) => t.n))
-  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, todoLists, m.id, days) }))
+  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, dayLists, m.id, days) }))
 
   return (
     <div className="space-y-6">
@@ -247,7 +250,7 @@ function TeamView({ date, setDate }) {
                   <tr key={m.id}>
                     <td className="whitespace-nowrap pr-2 text-xs text-zinc-300">{m.name}</td>
                     {days.map((d) => {
-                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = finishedOn(todoLists, m.id, d)
+                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = finishedOn(dayLists, m.id, d)
                       return <td key={d}><button onClick={() => setDate(d)} title={`${m.name}, ${dayLabel(d)}: ${p} finished${r && !r.submittedAt ? ' (not sent)' : ''}`} className={`block h-6 w-full min-w-5 rounded ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400' : ''} hover:opacity-80`} /></td>
                     })}
                     <td className="pl-2 text-right text-xs font-semibold tabular-nums text-zinc-200" title={`${n} reports sent`}>{done}</td>

@@ -13,7 +13,7 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
 )
 
 export default function TrainingDashboard() {
-  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], todoLists = [], seesDay } = useStore()
+  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], dayLists = [], seesDay } = useStore()
   const t0 = today(), week = mondayOf(), weekEnd = addDaysIso(week, 6), d30 = addDaysIso(t0, -30)
   const hrs = (x) => (toMin(x.end) - toMin(x.start)) / 60
 
@@ -49,7 +49,7 @@ export default function TrainingDashboard() {
   }).filter((x) => x.reasons.length)
 
   const workDays = lastDays(t0, 7).filter((d) => !isWeekend(d))
-  const reporters = (isOps ? trainerIds : [me]).filter((id) => id && seesDay(id)).map((id) => ({ id, ...periodStats(dailyReports, todoLists, id, workDays) }))
+  const reporters = (isOps ? trainerIds : [me]).filter((id) => id && seesDay(id)).map((id) => ({ id, ...periodStats(dailyReports, dayLists, id, workDays) }))
 
   const courseRows = courses.map((c) => {
     const ens = enrolments.filter((e) => e.courseId === c.id && e.status === 'Active')

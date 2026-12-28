@@ -5,11 +5,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { isHead, teamsOf } from './teams'
 import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
+import { askLists } from './asks'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], asks: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -20,6 +21,7 @@ const loadLocal = () => {
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
       if (!saved.trials) saved.trials = seedData().trials
+      if (!saved.asks) saved.asks = seedData().asks
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
     }
@@ -85,6 +87,10 @@ export function StoreProvider({ children }) {
         }
         if (collection === 'comments' || collection === 'attachments') record.authorId = meRef.current
         if (collection === 'trials') record.requestedBy = meRef.current
+        if (collection === 'asks') {
+          record.fromId = meRef.current
+          next.notifications = [...prev.notifications, { id: uid(), memberId: record.memberId, title: `New to-do from ${prev.members.find((m) => m.id === record.fromId)?.name}: ${record.title}`, body: '', link: '/daily', automationId: '', createdAt: record.createdAt }]
+        }
         next[collection] = [...prev[collection], record]
         return next
       })
@@ -217,7 +223,7 @@ export function StoreProvider({ children }) {
 
   // While previewing, hide what the database would not send this person (it still sends it to the admin).
   const shown = useMemo(() => {
-    if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
+    if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
     const mine = (r) => r.trainerId === me
     const enrolments = isOps ? db.enrolments : db.enrolments.filter(mine)
     const studentIds = new Set(enrolments.map((e) => e.studentId))
@@ -233,6 +239,7 @@ export function StoreProvider({ children }) {
       trials: isOps || inGrowth ? db.trials : db.trials.filter(mine),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
       todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
+      asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
       leads: growth(db.leads), targets: growth(db.targets), campaigns: growth(db.campaigns), mktContent: growth(db.mktContent),
@@ -242,13 +249,16 @@ export function StoreProvider({ children }) {
     }
   }, [previewing, db, me, isOps, myTeams, inGrowth, seesDay])
 
+  // Everything that counts for a day: people's own lists plus the to-dos given to them.
+  const dayLists = useMemo(() => [...shown.todoLists, ...askLists(shown.asks)], [shown.todoLists, shown.asks])
+
   const value = useMemo(
     () => ({
-      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
+      ...shown, dayLists, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
       add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, dayLists, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

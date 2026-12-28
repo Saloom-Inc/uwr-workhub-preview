@@ -19,7 +19,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
+  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], dayLists = [], asks = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -40,6 +40,7 @@ export function useInbox() {
       ...leads.filter((l) => l.ownerId === me && l.status === 'Trial done' && trialOf(trials, l.id)?.status === 'Done')
         .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: '/sales' })),
     ]
+    asks.filter((a) => a.memberId === me && !a.doneAt).forEach((a) => needs.push({ id: 'ask' + a.id, icon: NotebookPen, tone: a.due && a.due < t0 ? 'text-rose-400' : 'text-violet-400', title: a.title, meta: `From ${memberName(a.fromId)}${a.due ? `, ${a.due < t0 ? 'was due' : 'due'} ${fmtDate(a.due)}` : ''}`, to: '/daily' }))
     // My day: to-dos for today. Others' reports are only here if I may read them.
     const weekday = ![0, 6].includes(new Date().getDay())
     const plan = dayItems(todoLists, me, t0), done = plan.filter((x) => x.done).length, left = plan.length - done
@@ -84,7 +85,7 @@ export function useInbox() {
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
       ...dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })).map((r) => {
-        const n = dayItems(todoLists, r.memberId, r.date).filter((x) => x.done).length
+        const n = dayItems(dayLists, r.memberId, r.date).filter((x) => x.done).length
         return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${n} to-do${n === 1 ? '' : 's'} finished`, to: '/daily?view=team' }
       }),
       ...(isOps ? teamReports.filter((r) => r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => ({
@@ -93,7 +94,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
+  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
 }
 
 const Row = ({ item, unread, go }) => (
