@@ -7,7 +7,7 @@ import { TRAINING_MODES, TRAINING_STATUSES } from '../data/constants'
 import { daysFromToday } from '../data/dates'
 
 const fields = (members) => [
-  { name: 'title', label: 'Session title', required: true, full: true },
+  { name: 'title', label: 'Workshop title', required: true, full: true },
   { name: 'location', label: 'School or location' },
   { name: 'mode', label: 'Mode', type: 'select', options: TRAINING_MODES },
   { name: 'trainerId', label: 'Trainer', type: 'select', options: members.map((m) => ({ value: m.id, label: m.name })) },
@@ -21,7 +21,7 @@ const fields = (members) => [
 
 const MODE_TONE = { 'On-site': 'var(--color-leaf)', Online: '#245bcc', Hybrid: '#7a4bd0' }
 
-export default function Training() {
+export default function Workshops() {
   const { trainings, members, add, update, remove, memberName } = useStore()
   const [tab, setTab] = useState('Upcoming')
   const [openId, setOpenId] = useOpenParam()
@@ -39,12 +39,12 @@ export default function Training() {
   return (
     <>
       <PageHeader
-        title="Training"
-        subtitle={`${delivered.length} ${delivered.length === 1 ? 'session' : 'sessions'} delivered, ${hours} hours, ${learners} learners reached`}
-        action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule session</button>}
+        title="Workshops"
+        subtitle={`${delivered.length} ${delivered.length === 1 ? 'workshop' : 'workshops'} delivered, ${hours} hours, ${learners} learners reached`}
+        action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule workshop</button>}
       />
       <div className="mb-5"><Pills label="When" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Past', 'Past']]} /></div>
-      {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} sessions.`} /> : (
+      {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} workshops.`} /> : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {list.map((t) => (
             <li key={t.id} className="anim-item">
@@ -61,7 +61,7 @@ export default function Training() {
           ))}
         </ul>
       )}
-      <Modal open={!!editing} title={editing === 'new' ? 'Schedule session' : 'Edit session'} onClose={() => setEditing(null)}>
+      <Modal open={!!editing} title={editing === 'new' ? 'Schedule workshop' : 'Edit workshop'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields(members)}
           initial={editing === 'new' ? { status: 'Scheduled', mode: 'On-site', durationHrs: 2 } : editing}

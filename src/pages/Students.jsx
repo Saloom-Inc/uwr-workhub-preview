@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, FileSpreadsheet, Plus, Search } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm, Ring } from '../components/ui'
+import { Avatar, Badge, EmptyState, PageHeader, Pills, Ring } from '../components/ui'
+import AddStudent from '../components/AddStudent'
 import StudentImport from '../components/StudentImport'
 import CourseCover from '../components/CourseCover'
 import { STUDENT_STATUSES, enrolmentProgress } from '../data/training'
+import { currentPlan } from '../data/plans'
 import { fmtDate, today } from '../data/dates'
 
 export const studentFields = [
@@ -50,7 +52,8 @@ function StudentCard({ s, progress, next, courses, memberName }) {
 }
 
 export default function Students() {
-  const { students, enrolments, sessions, courses, memberName, add, isOps, me } = useStore()
+  const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, isOps, me } = useStore()
+  const [group, setGroup] = useState('')
   const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'cards')
   const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v) }
   const [q, setQ] = useState('')
@@ -68,6 +71,7 @@ export default function Students() {
       const next = sessions.filter((x) => x.studentId === s.id && x.status === 'Scheduled' && x.date >= t0).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
       return { s, ens, progress, next }
     })
+    .filter((r) => !group || (group === 'year' ? !!currentPlan(planStudents, r.s.id) : entries.some((e) => e.studentId === r.s.id && e.competitionId === group && e.status !== 'Withdrawn')))
     .filter((r) => !trainer || r.ens.some((e) => e.trainerId === trainer))
   const trainers = [...new Set(enrolments.map((e) => e.trainerId).filter(Boolean))]
 
@@ -81,6 +85,7 @@ export default function Students() {
           <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           {isOps && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
+          {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-9 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
           <span className="ml-auto"><Pills label="Show as" value={view} onChange={setView} options={[['cards', 'Cards'], ['table', 'Table']]} /></span>
       </div>
       {view === 'cards' ? (rows.length ? (
@@ -116,9 +121,7 @@ export default function Students() {
           </table>
         </div>
       )}
-      <Modal open={adding} title="Add student" onClose={() => setAdding(false)}>
-        <RecordForm fields={studentFields} initial={{ status: 'Active', notifyGuardian: 'true' }} submitLabel="Add student" onSubmit={async (d) => { await add('students', { ...d, notifyGuardian: d.notifyGuardian !== 'false' }); setAdding(false) }} />
-      </Modal>
+      {adding && <AddStudent fields={studentFields} onClose={() => setAdding(false)} />}
     </>
   )
 }

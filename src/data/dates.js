@@ -13,6 +13,9 @@ export const daysFromToday = (iso) => {
 export const fmtDate = (iso) =>
   iso ? new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—'
 
+/** With the year when it is not this year. */
+export const fmtDay = (iso) => (iso && iso.slice(0, 4) !== today().slice(0, 4) ? `${fmtDate(iso)}, ${iso.slice(0, 4)}` : fmtDate(iso))
+
 export const dueLabel = (iso, finished = false) => {
   if (finished) return { text: fmtDate(iso), tone: 'text-zinc-500' }
   const d = daysFromToday(iso)

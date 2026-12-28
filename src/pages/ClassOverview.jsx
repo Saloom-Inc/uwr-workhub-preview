@@ -1,4 +1,4 @@
-// Training overview for ops admins (everyone) and trainers (their own students, via database permissions).
+// Class overview for ops admins (everyone) and trainers (their own students, via database permissions).
 import { Link } from 'react-router-dom'
 import { Users, CalendarCheck, MessageSquareWarning, UserCheck, Star, NotebookPen, AlertTriangle } from 'lucide-react'
 import { useStore } from '../data/store'
@@ -12,7 +12,7 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
   <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]"><div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
 )
 
-export default function TrainingDashboard() {
+export default function ClassOverview() {
   const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], dayLists = [], seesDay } = useStore()
   const t0 = today(), week = mondayOf(), weekEnd = addDaysIso(week, 6), d30 = addDaysIso(t0, -30)
   const hrs = (x) => (toMin(x.end) - toMin(x.start)) / 60
@@ -59,7 +59,7 @@ export default function TrainingDashboard() {
 
   return (
     <>
-      <PageHeader title="Training dashboard" subtitle={isOps ? 'Students, sessions and trainers at a glance.' : 'Your students and sessions at a glance.'} />
+      <PageHeader title="Class overview" subtitle={isOps ? 'Students, sessions and trainers at a glance.' : 'Your students and sessions at a glance.'} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Active students" value={activeStudents.length} hint={`${enrolments.filter((e) => e.status === 'Active').length} active enrolments`} icon={Users} to="/students" />
         <Stat label="Sessions this week" value={thisWeek.length} hint={`${thisWeek.filter((x) => x.status === 'Completed').length} completed so far`} icon={CalendarCheck} tone="text-brand-400" to="/sessions" />

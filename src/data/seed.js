@@ -191,6 +191,30 @@ export function seedData() {
     { id: 'ta3', team: 'Marketing', weekOf: monday, action: 'Landing section for F1 in Schools', ownerId: 'm8', due: addDay(monday, 4), status: 'Not started', notes: '', meetingId: 'mt2' },
     { id: 'ta5', team: 'Operations', weekOf: monday, action: 'Confirm camp venue and buses', ownerId: 'm1', due: addDay(monday, 2), status: 'Not started', notes: '', meetingId: 'mt2' },
   ]
+  // Year-long plans and competitions
+  const plans = [
+    { id: 'pl1', name: 'Junior year-long', audience: 'Grades 4 to 6', courseIds: ['c1', 'c2', 'c3'], note: 'Three terms, one course each.' },
+    { id: 'pl2', name: 'Coding year-long', audience: 'Grades 7 to 9', courseIds: ['c2', 'c3'], note: '' },
+  ]
+  const planStudents = [
+    { id: 'ps1', planId: 'pl1', studentId: 'st1', courseIds: ['c1', 'c2', 'c3'], startDate: day(-35), endDate: day(329), status: 'Active', note: '' },
+    { id: 'ps2', planId: 'pl2', studentId: 'st2', courseIds: ['c2', 'c3'], startDate: day(-21), endDate: day(343), status: 'Active', note: '' },
+  ]
+  const competitions = [
+    { id: 'cp1', name: 'FTC UAE Regional', season: '2026-27', location: 'Dubai', registerBy: day(6), eventDate: day(40), endDate: day(41), coachId: 'm3', link: 'https://example.org', fee: 'AED 500 per student', note: 'Bring the engineering notebook and two spare batteries.' },
+    { id: 'cp2', name: 'World Robot Olympiad', season: 'Junior', location: 'Abu Dhabi', registerBy: day(50), eventDate: day(90), endDate: '', coachId: '', link: '', fee: '', note: '' },
+    { id: 'cp3', name: 'School robotics cup', season: '', location: 'Greenfield School', registerBy: day(-60), eventDate: day(-30), endDate: '', coachId: 'm6', link: '', fee: '', note: '' },
+  ]
+  const compTeams = [
+    { id: 'ct1', competitionId: 'cp1', name: 'UFORCE', number: '23400', coachId: 'm3', result: '' },
+    { id: 'ct2', competitionId: 'cp1', name: 'Volt', number: '', coachId: 'm6', result: '' },
+    { id: 'ct3', competitionId: 'cp3', name: 'Sparks', number: '', coachId: 'm6', result: 'Second place' },
+  ]
+  const entries = [
+    { id: 'en1', competitionId: 'cp1', studentId: 'st1', teamId: 'ct1', status: 'Registered', feePaid: true, consent: true, note: '' },
+    { id: 'en2', competitionId: 'cp1', studentId: 'st2', teamId: '', status: 'To register', feePaid: false, consent: false, note: '' },
+    { id: 'en3', competitionId: 'cp3', studentId: 'st2', teamId: 'ct3', status: 'Registered', feePaid: true, consent: true, note: '' },
+  ]
   const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
   const asks = [
     { id: 'ak1', memberId: 'm3', fromId: 'm1', title: 'Check the SPIKE kits and list missing parts', note: 'Start with the kits for the winter camp.', due: day(1), doneAt: '', createdAt: ago(3) },
@@ -202,5 +226,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { asks, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { plans, planStudents, competitions, compTeams, entries, asks, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

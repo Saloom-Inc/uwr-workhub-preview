@@ -134,11 +134,23 @@ const Courses = () => (<>
   <Bot x={312} y={66} size={134} head={C.white} to={[0, -8, 4]} delay={40} />
 </>)
 
+const YearLong = () => (<>
+  <path d="M60 156h96q24 0 24-24v-14q0-24 24-24h60q24 0 24-24V56q0-24 24-24h84" fill="none" stroke={C.white} strokeWidth="12" strokeLinecap="round" /><path d="M60 156h96q24 0 24-24v-14q0-24 24-24h60q24 0 24-24V56q0-24 24-24h84" fill="none" stroke={C.pine} strokeWidth="4" pathLength="100" className="circuit-pulse" />
+  {[[70, 156, C.leaf, true], [180, 112, C.leaf, true], [288, 64, C.sun, false], [398, 32, C.white, false]].map(([x, y, ink, done], i) => <Part key={i} y={-8} delay={i * 60}><circle cx={x} cy={y} r="25" fill={ink} />{done ? <Tick x={x - 6} y={y} /> : <circle cx={x} cy={y} r="8" fill={C.pine} />}</Part>)}
+  <Bot x={318} y={104} size={104} head={C.tomato} ink={C.white} hat={C.pine} to={[0, -10, 4]} />
+</>)
+
+const Competitions = () => (<>
+  <rect x="86" y="128" width="92" height="90" rx="10" fill={C.sky} /><rect x="184" y="98" width="100" height="120" rx="10" fill={C.sun} /><rect x="290" y="146" width="92" height="72" rx="10" fill={C.peach} />
+  <Bot x={90} y={42} size={84} head={C.white} to={[0, -10, -4]} /><Bot x={294} y={60} size={84} head={C.mint} to={[0, -10, 4]} delay={60} />
+  <Part y={-12} delay={30}><path d="M206 20h56v26q0 26-28 28-28-2-28-28z" fill={C.sun} /><path d="M206 28h-14q0 24 18 26M262 28h14q0 24-18 26" fill="none" stroke={C.sun} strokeWidth="7" /><path d="M228 72h12v14h14v8h-40v-8h14z" fill={C.white} /></Part>
+</>)
+
 const ART = {
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],
-  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/training': [C.plum, Training],
+  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/competitions': [C.brick, Competitions],
   '/content': [C.peach, Content], '/daily': [C.sun, Daily], '/timeline': [C.sky, Timeline], '/calendar': [C.mint, Calendar], '/availability': [C.lilac, Availability],
-  '/automations': [C.night, Automations], '/integrations': [C.mint, Integrations], '/training-dashboard': [C.peach, Insights],
+  '/automations': [C.night, Automations], '/integrations': [C.mint, Integrations], '/class-overview': [C.peach, Insights],
 }
 
 /** { ground, ink, Art } for a page, or null when it has no banner. */

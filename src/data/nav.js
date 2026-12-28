@@ -1,5 +1,5 @@
 import { TEAMS } from './constants'
-import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText } from 'lucide-react'
+import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy } from 'lucide-react'
 
 // Sidebar sections.
 export const SECTIONS = [
@@ -12,12 +12,14 @@ export const SECTIONS = [
     { to: '/courses', label: 'Courses', icon: BookOpenText },
   ] },
   { title: 'Delivery', items: [
-    { to: '/training', label: 'Training', icon: GraduationCap, delivery: true },
+    { to: '/workshops', label: 'Workshops', icon: GraduationCap, delivery: true },
     { to: '/content', label: 'Content', icon: FileText, delivery: true },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
     { to: '/daily', label: 'My day', icon: NotebookPen },
-    { to: '/training-dashboard', label: 'Training dashboard', icon: BarChart3, roles: ['trainer', 'ops', 'admin'] },
+    { to: '/class-overview', label: 'Class overview', icon: BarChart3, roles: ['trainer', 'ops', 'admin'] },
     { to: '/students', label: 'Students', icon: School, roles: ['trainer', 'ops', 'admin'] },
+    { to: '/year-long', label: 'Year-long', icon: Route, roles: ['ops', 'admin'] },
+    { to: '/competitions', label: 'Competitions', icon: Trophy, roles: ['trainer', 'ops', 'admin'] },
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
     { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
   ] },
@@ -41,7 +43,7 @@ export const pageMeta = (pathname) => {
 }
 
 // People on these teams work on growth, not delivery: they don't get the training pages
-// (Training, Content, Availability) unless they are also trainers or managers.
+// (Workshops, Content, Availability) unless they are also trainers or managers.
 export const GROWTH_TEAMS = ['Sales', 'Marketing']
 
 /**
@@ -66,14 +68,14 @@ export const pinnedFor = (who) => {
   return [...pins.slice(0, 2), ...also, ...pins.slice(2)]
 }
 const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {
-  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/content', '/team']
-  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
+  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/year-long', '/competitions', '/courses', '/content', '/team']
+  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team']
   if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
     return ['/', '/daily', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]
   }
-  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/availability', '/issues']
+  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/competitions', '/availability', '/issues']
   return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 

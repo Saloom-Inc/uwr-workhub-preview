@@ -5,6 +5,8 @@ import { useStore } from '../data/store'
 import { Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
+import { StudentPlan } from '../components/YearPlans'
+import { StudentCompetitions } from '../components/Competing'
 import { studentFields } from './Students'
 import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
@@ -90,6 +92,9 @@ export default function StudentDetail() {
               {!ens.length && <p className="text-sm text-zinc-500">Not enrolled in a course yet.</p>}
             </div>
           </section>
+
+          <StudentPlan studentId={id} />
+          <StudentCompetitions studentId={id} />
 
           <section className="panel p-5">
             <h2 className="mb-3 font-display text-base font-bold tracking-tight">Classes</h2>

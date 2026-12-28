@@ -13,21 +13,23 @@ const KIND_STYLE = {
   project: 'bg-emerald-500/15 text-emerald-300',
   session: 'bg-sky-500/15 text-sky-300',
   trial: 'bg-sun text-on-sun',
+  competition: 'bg-board text-snow',
 }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function CalendarPage() {
-  const { tasks, trainings, content, projects, sessions, trials, students, isOps, me } = useStore()
+  const { tasks, trainings, content, projects, competitions, sessions, trials, students, isOps, amTrainer, me } = useStore()
   const [wide, setWide] = useState('')
   const student = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d })
 
   const events = [
+    ...(isOps || amTrainer ? competitions : []).flatMap((c) => [[c.eventDate, c.name], [c.registerBy, `Register by today: ${c.name}`]].filter(([d]) => d).map(([date, label]) => ({ date, label, kind: 'competition', to: `/competitions/${c.id}` }))),
     ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (isOps || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
       .map((x) => ({ date: x.date, label: `${x.start} ${x.childName ? `Trial: ${x.childName}` : student(x.studentId)}`, kind: x.childName ? 'trial' : 'session', to: `/sessions?open=${x.id}` })),
     ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task', to: `/issues?issue=${t.id}` })),
-    ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/training?open=${t.id}` })),
+    ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/workshops?open=${t.id}` })),
     ...content.filter((c) => c.stage !== 'Published').map((c) => ({ date: c.due, label: c.title, kind: 'content', to: `/content?view=pipeline&open=${c.id}` })),
     ...projects.map((p) => ({ date: p.due, label: `Due: ${p.name}`, kind: 'project', to: `/projects/${p.id}` })),
   ]
@@ -43,7 +45,7 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Classes, trials, workshops, issues, content and project dates. Click any of them to open it."
+        subtitle="Classes, trials, workshops, competitions, issues, content and project dates. Click any of them to open it."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CalendarSubscribe />

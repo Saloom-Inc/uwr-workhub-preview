@@ -121,7 +121,7 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
           <fieldset key={f.name} className="col-span-2">
             <legend className="label">{f.label}</legend>
             <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {f.options.map((o) => <label key={o} className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name={f.name} value={o} defaultChecked={(initial?.[f.name] || []).includes(o)} className="h-4 w-4 accent-brand-500" />{o}</label>)}
+              {f.options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)).map((o) => <label key={o.value} className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name={f.name} value={o.value} defaultChecked={(initial?.[f.name] || []).includes(o.value)} className="h-4 w-4 accent-brand-500" />{o.label}</label>)}
             </div>
             {f.hint && <p className="mt-1 text-xs text-zinc-500">{f.hint}</p>}
           </fieldset>

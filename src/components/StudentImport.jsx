@@ -4,6 +4,9 @@ import { FileSpreadsheet, Loader2 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { parseCsv } from '../data/csv'
 import { checkRows, headerRow } from '../data/studentImport'
+import { currentPlan } from '../data/plans'
+import { addDaysIso, today } from '../data/dates'
+import { entry } from './Competing'
 import { Modal } from './ui'
 
 async function readRows(file) {
@@ -15,7 +18,7 @@ async function readRows(file) {
 const people = (n) => `${n} ${n === 1 ? 'student' : 'students'}`
 
 export default function StudentImport({ onClose }) {
-  const { courses, members, students, enrolments, add } = useStore()
+  const { courses, members, students, enrolments, plans, competitions, planStudents, entries, add, bulk } = useStore()
   const [rows, setRows] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,7 +28,7 @@ export default function StudentImport({ onClose }) {
     if (!file) return
     setErr(''); setRows(null)
     try {
-      const found = checkRows(await readRows(file), { courses, members, students, enrolments })
+      const found = checkRows(await readRows(file), { courses, members, students, enrolments, plans, competitions })
       if (!found) setErr('I could not find the column names. Use the WorkHub student sheet, with Student name and Course in the header row.')
       else if (!found.length) setErr('The sheet has no students yet.')
       else setRows(found)
@@ -42,7 +45,7 @@ export default function StudentImport({ onClose }) {
     setBusy(true)
     const ids = new Map()
     let added = 0, enrolled = 0
-    const failed = []
+    const failed = [], onPlan = new Set(planStudents.filter((x) => currentPlan(planStudents, x.studentId)).map((x) => x.studentId)), joined = new Set(entries.map((e) => `${e.studentId}|${e.competitionId}`))
     for (const r of ready) {
       let id = r.studentId || ids.get(r.person)
       if (!id) {
@@ -51,6 +54,12 @@ export default function StudentImport({ onClose }) {
       }
       const e = id && await add('enrolments', { ...r.enrolment, studentId: id })
       if (e) enrolled++; else failed.push(r)
+      if (id && r.plan && !onPlan.has(id)) {
+        const from = r.enrolment.startDate || today()
+        if (await add('planStudents', { planId: r.plan.id, studentId: id, courseIds: r.plan.courseIds, startDate: from, endDate: addDaysIso(from, 364), status: 'Active', note: '' })) onPlan.add(id)
+      }
+      const fresh = id ? r.comps.filter((c) => !joined.has(`${id}|${c.id}`)) : []
+      if (fresh.length && await bulk('entries', [], fresh.map((c) => entry(c.id, id)))) fresh.forEach((c) => joined.add(`${id}|${c.id}`))
     }
     setBusy(false); setResult({ added, enrolled, failed })
   }

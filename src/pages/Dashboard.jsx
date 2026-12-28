@@ -48,7 +48,7 @@ function YourDay() {
     ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: `/sessions?open=${t.id}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
-      .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: `/training?open=${t.id}` })),
+      .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: `/workshops?open=${t.id}` })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
       .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} due today`, done: t.status === 'Done', issue: t.id })),
     ...meetingActions.map((a) => ({ id: a.id, time: '', title: a.action, meta: `${a.due ? (a.due < t0 ? `Was due ${fmtDate(a.due)}` : a.due === t0 ? 'Due today' : `Due ${fmtDate(a.due)}`) : 'This week'}${a.meeting ? `, from ${a.meeting.title}` : ''}`, done: false, action: true, to: a.meetingId ? `/meetings/${a.meetingId}` : '/meetings' })),
@@ -241,7 +241,7 @@ export default function Dashboard() {
           </div>
           <div className="mt-4 flex gap-4 text-[11px] text-zinc-500">
             <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-brand-500" />Tasks</span>
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" />Training</span>
+            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" />Workshops</span>
             <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-500" />Content</span>
           </div>
         </section>}
@@ -250,11 +250,11 @@ export default function Dashboard() {
         <div className="space-y-6">
           <YourDay />
         {delivery && upcomingTraining.length > 0 && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming training</h2>
+          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming workshops</h2>
           {(
             <ul className="space-y-3">
               {upcomingTraining.slice(0, 5).map((s) => (
-                <li key={s.id}><Link to={`/training?open=${s.id}`} className="block rounded-lg border border-zinc-700 bg-white/[0.02] p-3 transition-colors hover:border-brand-500">
+                <li key={s.id}><Link to={`/workshops?open=${s.id}`} className="block rounded-lg border border-zinc-700 bg-white/[0.02] p-3 transition-colors hover:border-brand-500">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium">{s.title}</p>
                     <Badge value={s.status} />

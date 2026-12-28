@@ -10,7 +10,7 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], asks: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], asks: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -22,6 +22,7 @@ const loadLocal = () => {
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
       if (!saved.trials) saved.trials = seedData().trials
       if (!saved.asks) saved.asks = seedData().asks
+      if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
     }
@@ -128,7 +129,9 @@ export function StoreProvider({ children }) {
     setDb((prev) => {
       const next = { ...prev, [collection]: prev[collection].filter((r) => r.id !== id) }
       if (collection === 'projects') next.tasks = prev.tasks.filter((t) => t.projectId !== id)
-      if (collection === 'students') { next.enrolments = prev.enrolments.filter((e) => e.studentId !== id); next.sessions = prev.sessions.filter((x) => x.studentId !== id) }
+      if (collection === 'students') { next.enrolments = prev.enrolments.filter((e) => e.studentId !== id); next.sessions = prev.sessions.filter((x) => x.studentId !== id); next.planStudents = prev.planStudents.filter((x) => x.studentId !== id); next.entries = prev.entries.filter((x) => x.studentId !== id) }
+      if (collection === 'competitions') { next.compTeams = prev.compTeams.filter((x) => x.competitionId !== id); next.entries = prev.entries.filter((x) => x.competitionId !== id) }
+      if (collection === 'compTeams') next.entries = prev.entries.map((x) => (x.teamId === id ? { ...x, teamId: '' } : x))
       if (collection === 'enrolments') next.sessions = prev.sessions.filter((x) => x.enrolmentId !== id)
       if (collection === 'tasks') {
         next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
@@ -226,7 +229,10 @@ export function StoreProvider({ children }) {
     if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
     const mine = (r) => r.trainerId === me
     const enrolments = isOps ? db.enrolments : db.enrolments.filter(mine)
-    const studentIds = new Set(enrolments.map((e) => e.studentId))
+    // Mirrors wh_can_see_student: my own students, and the ones I coach in a competition.
+    const coached = db.entries.filter((e) => e.status !== 'Withdrawn' && (db.competitions.find((c) => c.id === e.competitionId)?.coachId === me || db.compTeams.find((t) => t.id === e.teamId)?.coachId === me))
+    const studentIds = new Set([...enrolments, ...coached].map((e) => e.studentId))
+    const ofMine = (rows) => (isOps ? rows : rows.filter((r) => studentIds.has(r.studentId)))
     const meetingSeen = (m) => isOps || (m.teams || []).some((t) => myTeams.includes(t)) || (m.attendees || []).includes(me)
     const meetings = db.meetings.filter(meetingSeen)
     const meetingIds = new Set(meetings.map((m) => m.id))
@@ -235,6 +241,7 @@ export function StoreProvider({ children }) {
       ...db,
       enrolments,
       students: isOps ? db.students : db.students.filter((x) => studentIds.has(x.id)),
+      planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
       sessions: isOps ? db.sessions : db.sessions.filter(mine),
       trials: isOps || inGrowth ? db.trials : db.trials.filter(mine),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),

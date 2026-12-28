@@ -39,6 +39,8 @@ export const STATUS_STYLE = {
   New: T('gray'), Contacted: T('blue'), 'Trial booked': T('violet'), 'Trial done': T('violet'), 'Follow-up': T('amber'),
   'Enrolled - unpaid': T('amber'), Paid: T('green'), Lost: T('red'), Ready: T('green'),
   Requested: T('amber'), 'Trial requested': T('amber'), 'Trial not requested': T('red'), Booked: T('violet'), 'No-show': T('red'),
+  Stopped: T('gray'), 'To register': T('amber'), Registered: T('green'), Withdrawn: T('gray'),
+  'Registration open': T('blue'), Preparing: T('violet'), 'On now': T('green'), Finished: T('gray'), Planned: T('gray'),
   'Not started': T('gray'), Live: T('green'), Checked: T('blue'), 'N/A': T('gray'),
 }
 

@@ -212,8 +212,8 @@ export default function Mission() {
           <Kpi label="Active projects" value={active.length} to="/projects" tone="text-snow" />
           <Kpi label="Open tasks" value={open.length} to="/issues" tone="text-emerald-300" />
           <Kpi label="Overdue" value={overdue.length} to="/issues" tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
-          <Kpi label="Sessions ahead" value={upcoming.length} to="/training" tone="text-sun" />
-          <Kpi label="Learners reached" value={learners} to="/training" tone="text-amber-300" />
+          <Kpi label="Sessions ahead" value={upcoming.length} to="/workshops" tone="text-sun" />
+          <Kpi label="Learners reached" value={learners} to="/workshops" tone="text-amber-300" />
         </div>
 
         <div className="grid flex-1 gap-4 xl:grid-cols-3">
@@ -257,7 +257,7 @@ export default function Mission() {
             <Title>Next session</Title>
             {next ? (
               <div className="rounded-2xl border border-board-line bg-board-tint p-4">
-                <Link to={`/training?open=${next.id}`} className="block text-lg font-semibold hover:underline">{next.title}</Link>
+                <Link to={`/workshops?open=${next.id}`} className="block text-lg font-semibold hover:underline">{next.title}</Link>
                 <p className="mb-3 text-sm text-zinc-400">{next.location}, {memberName(next.trainerId)}, {next.participants} learners</p>
                 <Countdown to={next.at} />
               </div>

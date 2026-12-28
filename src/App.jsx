@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { ChevronRight, Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, MoreHorizontal, ChevronDown, Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
@@ -11,7 +11,9 @@ import { Avatar, EmptyState } from './components/ui'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
-import Training from './pages/Training'
+import Workshops from './pages/Workshops'
+import YearLong from './pages/YearLong'
+import Competitions, { CompetitionDetail } from './pages/Competitions'
 import Content from './pages/Content'
 import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
@@ -22,7 +24,7 @@ import Sessions from './pages/Sessions'
 import Daily from './pages/Daily'
 import Sales from './pages/Sales'
 import Marketing from './pages/Marketing'
-import TrainingDashboard from './pages/TrainingDashboard'
+import ClassOverview from './pages/ClassOverview'
 import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
 import Automations from './pages/Automations'
@@ -48,10 +50,13 @@ const titleFor = (pathname, projects) => {
     const p = projects.find((x) => x.id === pathname.split('/')[2])
     return ['Projects', p?.name]
   }
+  if (pathname.startsWith('/competitions/')) return ['Competitions', 'Competition']
   if (pathname.startsWith('/students/')) return ['Students', pathname.endsWith('/report') ? 'Report' : 'Student']
   const hit = NAV.find((n) => (n.end ? pathname === n.to : (pathname === n.to || pathname.startsWith(n.to + '/'))))
   return [hit?.label ?? 'WorkHub']
 }
+
+const Moved = ({ to }) => <Navigate to={to + useLocation().search} replace />
 
 const ROLE_LABEL = { admin: 'Admin', ops: 'Ops admin', trainer: 'Trainer', member: 'Member' }
 const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'Auto']]
@@ -186,7 +191,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.7</span>
+            <span>v4.8</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -238,7 +243,13 @@ export default function App() {
             <Route path="/timeline" element={<PortfolioTimeline />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
-            <Route path="/training" element={<Training />} />
+            <Route path="/workshops" element={<Workshops />} />
+            <Route path="/year-long" element={<YearLong />} />
+            <Route path="/competitions" element={<Competitions />} />
+            <Route path="/competitions/:id" element={<CompetitionDetail />} />
+            {/* The old names, still in saved links and alerts. */}
+            <Route path="/training" element={<Moved to="/workshops" />} />
+            <Route path="/training-dashboard" element={<Moved to="/class-overview" />} />
             <Route path="/content" element={<Content />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/availability" element={<Availability />} />
@@ -249,7 +260,7 @@ export default function App() {
             <Route path="/daily" element={<Daily />} />
             <Route path="/sales" element={<Sales />} />
             <Route path="/marketing" element={<Marketing />} />
-            <Route path="/training-dashboard" element={<TrainingDashboard />} />
+            <Route path="/class-overview" element={<ClassOverview />} />
             <Route path="/team" element={<Team />} />
             <Route path="/meetings" element={<Meetings />} />
             <Route path="/meetings/:id" element={<MeetingDetail />} />
