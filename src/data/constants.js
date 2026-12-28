@@ -1,6 +1,4 @@
 export const TEAMS = ['Operations', 'Technical', 'Sales', 'Marketing']
-// What a person can also work on, besides their main team. Competitions is a label; the others open that team's work.
-export const DOMAINS = ['Competitions', ...TEAMS]
 
 // Sales & Marketing (from the UWR Sales and Marketing weekly operating guides)
 export const LEAD_STATUSES = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid', 'Paid', 'Active', 'Lost']

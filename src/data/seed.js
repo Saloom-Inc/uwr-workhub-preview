@@ -1,4 +1,3 @@
-import { weekTitle } from './todos'
 import { PRESETS } from './automations'
 // Sample data so the app is usable on first open. Names are placeholders.
 const day = (offset) => {
@@ -12,7 +11,7 @@ export function seedData() {
     { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin', isOwner: true },
     { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '', access: 'ops' },
     { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer', managerId: 'm2' },
-    { id: 'm6', alsoTeams: ['Marketing', 'Competitions'], name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer', managerId: 'm2' },
+    { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer', managerId: 'm2' },
     { id: 'm4', name: 'Fatima Z.', role: 'Head of Content', team: 'Technical', email: '', contentLead: true },
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
     { id: 'm7', name: 'Noor A.', role: 'Sales Executive', team: 'Sales', email: '' },
@@ -104,10 +103,8 @@ export function seedData() {
   ]
   // Daily plans and reports for the last two weeks (trainers and a coordinator).
   const PLAN = ['Prepare lesson kit', 'Run session', 'Log session feedback', 'Charge and test robots', 'Update lesson slides', 'Call a parent', 'Plan next week', 'Tidy lab', 'Review student projects']
-  const dailyReports = [], todoLists = []
-  const L = (id, level, text, extra = {}) => ({ id, text, level, doneAt: '', due: '', repeat: '', mark: false, ...extra })
+  const dailyReports = [], todos = []
   ;[['m3', 0.85], ['m6', 0.6], ['m2', 0.75]].forEach(([memberId, rate], k) => {
-    const items = []
     for (let d = -13; d <= 0; d++) {
       const date = day(d), dow = new Date(date + 'T00:00:00').getDay()
       if (dow === 6 || (dow === 0 && d !== 0)) continue
@@ -116,23 +113,19 @@ export function seedData() {
       Array.from({ length: n }, (_, i) => PLAN[(i + k + Math.abs(d)) % PLAN.length]).forEach((title, i) => {
         // Finished that day, or carried over and finished the next one.
         const done = d === 0 ? i < 1 : ((i * 37 + Math.abs(d) * 11 + k * 5) % 100) / 100 < rate
-        items.push(L(`td-${memberId}${d}${i}`, 1, title, { due: d === 0 ? date : '', doneAt: done ? `${date}T12:00:00.000Z` : d === 0 ? '' : `${day(d + 1)}T06:00:00.000Z` }))
+        todos.push({ id: `td-${memberId}${d}${i}`, memberId, title, note: '', due: date, important: false, repeat: '', steps: [], doneAt: done ? `${date}T12:00:00.000Z` : d === 0 ? '' : `${day(d + 1)}T06:00:00.000Z`, createdAt: `${date}T04:00:00.000Z` })
       })
       const sent = d !== 0
       dailyReports.push({ id: `dr-${memberId}-${d}`, memberId, date, items: [], summary: sent ? 'Sessions done, feedback logged.' : '', blockers: sent && (d + k) % 5 === 0 ? 'Two robots have weak batteries.' : '', hours: sent ? 7 + (k % 2) : '', submittedAt: sent ? `${date}T17:${10 + k}:00.000Z` : '', managerNote: '', reviewerId: '', reviewedAt: '', createdAt: `${date}T05:00:00.000Z` })
     }
-    todoLists.push({ id: `tl-${memberId}`, memberId, title: weekTitle(day(0)), createdAt: `${day(0)}T04:00:00.000Z`, lines: [L(`h-${memberId}`, 0, 'Classes'), ...items] })
   })
-  todoLists.push(
-    { id: 'tl1', memberId: 'm1', title: weekTitle(day(-7)), createdAt: `${day(-7)}T06:00:00.000Z`, lines: [
-      L('a1', 0, 'Operations'), L('a2', 1, 'Leadership meeting', { doneAt: `${day(-5)}T10:00:00.000Z` }), L('a3', 1, 'Renew the lab insurance'),
-      L('a4', 0, 'FTC'), L('a5', 1, 'Order field parts', { doneAt: `${day(-4)}T10:00:00.000Z` }), L('a6', 1, 'Register all teams'),
-    ] },
-    { id: 'tl2', memberId: 'm1', title: weekTitle(day(0)), createdAt: `${day(0)}T03:00:00.000Z`, lines: [
-      L('b1', 0, 'Operations'), L('b2', 1, 'Meeting with each team, with a calendar invite', { mark: true }), L('b3', 2, 'Sales, Marketing, Technical, Operations', { mark: true }),
-      L('b4', 1, 'Approve the winter camp budget', { due: day(-1) }), L('b5', 1, 'Send the lab floor plan', { doneAt: `${day(0)}T03:30:00.000Z` }), L('b6', 1, 'Review the week', { due: day(3), repeat: 'week' }),
-      L('b7', 0, 'FTC'), L('b8', 1, 'Lesson plan for this weekend', { due: day(0) }), L('b9', 1, 'Check the code'), L('b10', 2, 'Turret'), L('b11', 2, 'Shooter'), L('b12', 1, 'Invite three teams'),
-    ] },
+  const mine = (id, title, due, extra = {}) => ({ id, memberId: 'm1', title, note: '', due: due === '' ? '' : day(due), important: false, repeat: '', steps: [], doneAt: '', createdAt: `${day(-2)}T06:00:00.000Z`, ...extra })
+  todos.push(
+    mine('td1', 'Approve the winter camp budget', -1, { important: true, note: 'Ask for the bus quote first.' }),
+    mine('td2', 'Prepare the FTC scrimmage', 0, { steps: [{ id: 's1', text: 'Book the hall', done: true }, { id: 's2', text: 'Invite three teams', done: false }, { id: 's3', text: 'Check the field parts', done: false }] }),
+    mine('td3', 'Review the week with the team', 3, { repeat: 'week' }),
+    mine('td4', 'Look at a second 3D printer', ''),
+    mine('td5', 'Send the lab floor plan', -1, { doneAt: `${day(-1)}T10:00:00.000Z` }),
   )
   // Sales & Marketing sample data
   const programs = ['FTC / competition coaching', 'Earth Prize / Conrad training', 'Weekend robotics classes', 'Holiday camp', 'F1 in Schools / STEM Racing', 'Other']
@@ -192,5 +185,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todos, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

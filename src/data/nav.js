@@ -1,4 +1,3 @@
-import { TEAMS } from './constants'
 import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText } from 'lucide-react'
 
 // Sidebar sections.
@@ -46,12 +45,12 @@ export const GROWTH_TEAMS = ['Sales', 'Marketing']
 
 /**
  * Whether a nav item is open to this person (the same rule for the sidebar, the search palette and page guards).
- * Takes { myAccess, amTrainer, inGrowth, myTeam, myTeams }, as useStore() gives them.
+ * Takes { myAccess, amTrainer, inGrowth, myTeam }, as useStore() gives them.
  */
-export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam, myTeams = [myTeam] }) => {
+export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam }) => {
   if (n.growth) return inGrowth
   const manager = myAccess === 'ops' || myAccess === 'admin'
-  if (n.delivery && !manager && !amTrainer && GROWTH_TEAMS.includes(myTeam) && !myTeams.some((t) => TEAMS.includes(t) && !GROWTH_TEAMS.includes(t))) return false
+  if (n.delivery && !manager && !amTrainer && GROWTH_TEAMS.includes(myTeam)) return false
   return !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer'))
 }
 
@@ -59,13 +58,7 @@ export const canSee = (n, { myAccess, amTrainer, inGrowth, myTeam, myTeams = [my
  * The few pages each person keeps up front in the sidebar, in order. Everything else they can open
  * sits under a closed "More" section (Mukhtar, Dec 27: "too much, need to simplify").
  */
-export const pinnedFor = (who) => {
-  const pins = mainPins(who)
-  // Someone who also works for Sales or Marketing gets that page up front too.
-  const also = who.myAccess === 'admin' ? [] : GROWTH_TEAMS.filter((t) => who.myTeams?.includes(t)).map((t) => `/${t.toLowerCase()}`).filter((p) => !pins.includes(p))
-  return [...pins.slice(0, 2), ...also, ...pins.slice(2)]
-}
-const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {
+export const pinnedFor = ({ myAccess, amTrainer, myTeam, isContent }) => {
   if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/content', '/team']
   if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/courses', '/sales', '/marketing', '/team']
   if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability'] : [])]

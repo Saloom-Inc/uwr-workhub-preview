@@ -5,7 +5,7 @@ import { useStore } from '../data/store'
 import { Avatar, PageHeader } from '../components/ui'
 import { Stat } from '../components/growth'
 import { addDaysIso, mondayOf, today, toMin, fmtDate } from '../data/dates'
-import { lastDays, isWeekend, periodStats } from '../data/daily'
+import { lastDays, isWeekend, periodStats, scoreTone } from '../data/daily'
 import { avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 
 const Bar = ({ pct, tone = 'bg-brand-500' }) => (
@@ -13,7 +13,7 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
 )
 
 export default function TrainingDashboard() {
-  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], todoLists = [], seesDay } = useStore()
+  const { students, enrolments, sessions, courses, availability, members, memberName, isOps, me, dailyReports = [], todos = [], seesDay } = useStore()
   const t0 = today(), week = mondayOf(), weekEnd = addDaysIso(week, 6), d30 = addDaysIso(t0, -30)
   const hrs = (x) => (toMin(x.end) - toMin(x.start)) / 60
 
@@ -49,7 +49,7 @@ export default function TrainingDashboard() {
   }).filter((x) => x.reasons.length)
 
   const workDays = lastDays(t0, 7).filter((d) => !isWeekend(d))
-  const reporters = (isOps ? trainerIds : [me]).filter((id) => id && seesDay(id)).map((id) => ({ id, ...periodStats(dailyReports, todoLists, id, workDays) }))
+  const reporters = (isOps ? trainerIds : [me]).filter((id) => id && seesDay(id)).map((id) => ({ id, ...periodStats(dailyReports, todos, id, workDays) }))
 
   const courseRows = courses.map((c) => {
     const ens = enrolments.filter((e) => e.courseId === c.id && e.status === 'Active')
@@ -110,8 +110,8 @@ export default function TrainingDashboard() {
           {reporters.map((r) => (
             <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
               <span className="flex items-center gap-2 truncate"><Avatar name={memberName(r.id)} size="h-6 w-6" />{memberName(r.id)}</span>
-              <div title={`${r.done} to-dos finished`}><Bar pct={(r.done / Math.max(1, ...reporters.map((x) => x.done))) * 100} tone="bg-brand-500" /></div>
-              <span className="text-right text-xs tabular-nums text-zinc-400"><span className="font-semibold text-zinc-200">{r.done} done</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
+              <div title={`${r.done} of ${r.planned} to-dos done`}><Bar pct={r.pct ?? 0} tone="bg-brand-500" /></div>
+              <span className="text-right text-xs tabular-nums text-zinc-400"><span className={`font-semibold ${scoreTone(r.pct)}`}>{r.pct == null ? '–' : `${r.pct}%`}</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
             </div>
           ))}
         </div>

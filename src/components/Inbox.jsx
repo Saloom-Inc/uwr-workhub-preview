@@ -4,8 +4,7 @@ import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, C
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { reportLate } from '../data/training'
-import { dayItems, latestList } from '../data/todos'
-import { progress } from '../data/outline'
+import { dayScore } from '../data/daily'
 
 const SEEN = 'wh-inbox-seen'
 const ago = (iso) => {
@@ -18,7 +17,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], todoLists = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
+  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], todos = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -32,19 +31,18 @@ export function useInbox() {
       ...sessions.filter((s) => s.trainerId === me && reportLate(s))
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
     ]
-    // My day: to-dos for today. Others' reports are only here if I may read them.
+    // My day: to-dos for today, Others' reports are only here if I may read them.
     const weekday = ![0, 6].includes(new Date().getDay())
-    const plan = dayItems(todoLists, me, t0), done = plan.filter((x) => x.done).length, left = plan.length - done
-    const list = latestList(todoLists, me), open = list ? progress(list.lines) : { total: 0, done: 0 }
-    if (left > 0) needs.push({ id: 'todo' + t0, icon: NotebookPen, tone: 'text-violet-400', title: `${left} to-do${left > 1 ? 's' : ''} for today`, meta: done ? `${done} finished so far today` : 'On your to-do list', to: '/daily' })
-    else if (amTrainer && weekday && !done && open.total === open.done) needs.push({ id: 'plan' + t0, icon: NotebookPen, tone: 'text-violet-400', title: 'Plan your day', meta: 'Add your to-dos in My day', to: '/daily' })
+    const plan = dayScore(todos, me, t0), left = plan.planned - plan.done
+    if (left > 0) needs.push({ id: 'todo' + t0, icon: NotebookPen, tone: 'text-violet-400', title: `${left} to-do${left > 1 ? 's' : ''} for today`, meta: `${plan.done} of ${plan.planned} done`, to: '/daily' })
+    else if (amTrainer && weekday && !plan.planned) needs.push({ id: 'plan' + t0, icon: NotebookPen, tone: 'text-violet-400', title: 'Plan your day', meta: 'Add today\'s to-dos in My day', to: '/daily' })
     dailyReports.filter((r) => r.memberId !== me && r.submittedAt && r.blockers?.trim() && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
       .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: r.blockers.slice(0, 90), to: '/daily?view=team' }))
     // Sales & Marketing
     const openLead = (l) => !['Paid', 'Active', 'Lost'].includes(l.status)
     const myCalls = leads.filter((l) => l.ownerId === me && openLead(l) && l.nextFollowUp && l.nextFollowUp <= t0)
     if (myCalls.length) needs.push({ id: 'calls' + t0, icon: PhoneCall, tone: 'text-emerald-400', title: `${myCalls.length} lead${myCalls.length > 1 ? 's' : ''} to follow up today`, meta: myCalls.slice(0, 3).map((l) => l.parentName).join(', '), to: '/sales' })
-    if (myTeams.includes('Sales') || isOps) {
+    if (myTeam === 'Sales' || isOps) {
       const fresh = leads.filter((l) => l.status === 'New' && l.enquiryDate < t0)
       if (fresh.length) needs.push({ id: 'fresh' + t0 + fresh.length, icon: AlertTriangle, tone: 'text-rose-400', title: `${fresh.length} enquir${fresh.length > 1 ? 'ies' : 'y'} not contacted in 24 hours`, meta: 'First call within 24 hours', to: '/sales' })
     }
@@ -76,8 +74,8 @@ export function useInbox() {
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
       ...dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })).map((r) => {
-        const n = dayItems(todoLists, r.memberId, r.date).filter((x) => x.done).length
-        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${n} to-do${n === 1 ? '' : 's'} finished`, to: '/daily?view=team' }
+        const s = dayScore(todos, r.memberId, r.date)
+        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${s.done} of ${s.planned} to-dos done`, to: '/daily?view=team' }
       }),
       ...(isOps ? teamReports.filter((r) => r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => ({
         id: 'trs' + r.id + r.submittedAt, icon: FileText, tone: 'text-brand-400', at: r.submittedAt, title: `${r.team} sent their weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' })),
@@ -85,7 +83,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, todoLists, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
+  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, todos, isOps, amTrainer, leads, teamReports, campaigns, myTeam, notifications])
 }
 
 const Row = ({ item, unread, go }) => (

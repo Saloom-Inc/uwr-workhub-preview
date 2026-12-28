@@ -1,6 +1,5 @@
 // To-dos: reading what someone types, repeating, and what counts for a day's plan.
-import { addDaysIso, mondayOf, toIso, today } from './dates'
-import { isLeaf, pathOf } from './outline'
+import { addDaysIso, toIso, today } from './dates'
 
 export const REPEATS = [['', 'Does not repeat'], ['day', 'Every day'], ['weekday', 'Every weekday'], ['week', 'Every week'], ['month', 'Every month']]
 export const repeatLabel = (r) => REPEATS.find(([k]) => k === r)?.[1] ?? ''
@@ -80,22 +79,16 @@ export function nextDue(due, repeat, from = today()) {
   return repeat === 'weekday' ? skipWeekend(next) : next
 }
 
-/** The day a moment falls on, where this person is. */
-export const dayOf = (stamp) => (stamp ? toIso(new Date(stamp)) : '')
+const dayOf = (stamp) => (stamp ? toIso(new Date(stamp)) : '')
 
-/** One person's to-dos for a day: what they finished that day, plus dated ones that were due by then and still open. */
-export const dayItems = (lists, memberId, date) => lists.filter((l) => l.memberId === memberId).flatMap((l) => l.lines.flatMap((x, i) => {
-  if (!x.text.trim() || !isLeaf(l.lines, i)) return []
-  const doneOn = dayOf(x.doneAt), done = doneOn === date
-  if (!done && !(x.due && x.due <= date && (!doneOn || doneOn > date))) return []
-  return [{ id: x.id, title: [...pathOf(l.lines, i), x.text.trim()].join(': '), due: x.due, done }]
-}))
+/** One person's plan for a day: what was due by then and still open, plus what they finished that day. */
+export const dayItems = (todos, memberId, date) => todos.filter((t) => {
+  if (t.memberId !== memberId) return false
+  const doneOn = dayOf(t.doneAt)
+  if (doneOn === date) return true
+  return !!t.due && t.due <= date && dayOf(t.createdAt) <= date && (!doneOn || doneOn > date)
+}).map((t) => ({ ...t, done: !!t.doneAt && dayOf(t.doneAt) <= date }))
 
-/** The list someone is working from now. */
-export const latestList = (lists, memberId) => lists.filter((l) => l.memberId === memberId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0]
+export const byUrgency = (a, b) => Number(b.important) - Number(a.important) || (a.due || '9999').localeCompare(b.due || '9999') || String(a.createdAt).localeCompare(String(b.createdAt))
 
-/** "To-do 28 Dec – 3 Jan", or with the same month said once. */
-export const weekTitle = (date = today()) => {
-  const a = mondayOf(date), b = addDaysIso(a, 6), d = (iso) => Number(iso.slice(8)), m = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' })
-  return `To-do ${d(a)}${m(a) === m(b) ? '' : ` ${m(a)} `}–${m(a) === m(b) ? '' : ' '}${d(b)} ${m(b)}`
-}
+export const newStep = (text) => ({ id: Math.random().toString(36).slice(2, 10), text: text.trim(), done: false })

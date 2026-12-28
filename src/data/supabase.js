@@ -1,5 +1,4 @@
 /* global __SUPABASE_URL__, __SUPABASE_KEY__ */
-import { cleanLines } from './outline'
 import { createClient } from '@supabase/supabase-js'
 
 const url = __SUPABASE_URL__
@@ -12,7 +11,7 @@ export const supabase = url && key
 
 // App collection name -> table and the columns we send (app field -> db column).
 export const TABLES = {
-  members: { table: 'wh_members', fields: { name: 'name', email: 'email', role: 'role', team: 'team', access: 'access', userId: 'user_id', phone: 'phone', notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', isTrainer: 'is_trainer', contentLead: 'content_lead', managerId: 'manager_id', alsoTeams: 'also_teams', isOwner: 'is_owner' } },
+  members: { table: 'wh_members', fields: { name: 'name', email: 'email', role: 'role', team: 'team', access: 'access', userId: 'user_id', phone: 'phone', notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', isTrainer: 'is_trainer', contentLead: 'content_lead', managerId: 'manager_id', isOwner: 'is_owner' } },
   projects: { table: 'wh_projects', fields: { key: 'key', name: 'name', client: 'client', team: 'team', status: 'status', ownerId: 'owner_id', start: 'start', due: 'due', description: 'description' } },
   tasks: { table: 'wh_tasks', fields: { title: 'title', projectId: 'project_id', assigneeId: 'assignee_id', status: 'status', priority: 'priority', due: 'due', type: 'type', description: 'description', start: 'start', estimate: 'estimate', labels: 'labels', parentId: 'parent_id', reporterId: 'reporter_id', number: 'number', updatedAt: 'updated_at', createdAt: 'created_at' } },
   comments: { table: 'wh_comments', fields: { taskId: 'task_id', body: 'body', authorId: 'author_id', createdAt: 'created_at' } },
@@ -24,7 +23,7 @@ export const TABLES = {
   enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', startDate: 'start_date', status: 'status', createdAt: 'created_at' } },
   sessions: { table: 'wh_sessions', fields: { enrolmentId: 'enrolment_id', studentId: 'student_id', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', status: 'status', attendance: 'attendance', topics: 'topics', ratings: 'ratings', feedback: 'feedback', homework: 'homework', feedbackAt: 'feedback_at', bookingNotify: 'booking_notify', bookingAlert: 'booking_alert', bookingAlertAt: 'booking_alert_at', createdAt: 'created_at' } },
   trainings: { table: 'wh_trainings', fields: { title: 'title', location: 'location', mode: 'mode', trainerId: 'trainer_id', date: 'date', time: 'time', durationHrs: 'duration_hrs', participants: 'participants', status: 'status', notes: 'notes' } },
-  todoLists: { table: 'wh_todo_lists', fields: { memberId: 'member_id', title: 'title', lines: 'lines', createdAt: 'created_at' } },
+  todos: { table: 'wh_todos', fields: { memberId: 'member_id', title: 'title', note: 'note', due: 'due', important: 'important', repeat: 'repeat', steps: 'steps', doneAt: 'done_at', createdAt: 'created_at' } },
   dailyReports: { table: 'wh_daily_reports', fields: { memberId: 'member_id', date: 'date', items: 'items', summary: 'summary', blockers: 'blockers', hours: 'hours', submittedAt: 'submitted_at', autoSent: 'auto_sent', managerNote: 'manager_note', reviewerId: 'reviewer_id', reviewedAt: 'reviewed_at', updatedAt: 'updated_at', createdAt: 'created_at' } },
   programs: { table: 'wh_programs', fields: { name: 'name', active: 'active', sort: 'sort' } },
   leads: { table: 'wh_leads', fields: { enquiryDate: 'enquiry_date', parentName: 'parent_name', studentName: 'student_name', grade: 'grade', phone: 'phone', programId: 'program_id', source: 'source', campaignId: 'campaign_id', ownerId: 'owner_id', status: 'status', trialDate: 'trial_date', nextFollowUp: 'next_follow_up', closedDate: 'closed_date', fee: 'fee', reasonLost: 'reason_lost', notes: 'notes', firstContactAt: 'first_contact_at', unpaidSince: 'unpaid_since', createdAt: 'created_at' } },
@@ -68,7 +67,6 @@ export const fromRow = (collection, row) => {
     item.notifyEmail = row.notify_email ?? true
     item.notifyWhatsapp = row.notify_whatsapp ?? false
     item.isTrainer = !!row.is_trainer
-    item.alsoTeams = row.also_teams ?? []
     item.contentLead = !!row.content_lead
     item.isOwner = !!row.is_owner
   }
@@ -79,7 +77,7 @@ export const fromRow = (collection, row) => {
   if (collection === 'meetings') { item.teams = row.teams ?? []; item.attendees = row.attendees ?? [] }
   if (collection === 'enrolments') item.sessionsPlanned = Number(row.sessions_planned ?? 0)
   if (collection === 'dailyReports') { item.items = Array.isArray(row.items) ? row.items : []; item.hours = row.hours == null ? '' : Number(row.hours) }
-  if (collection === 'todoLists') item.lines = cleanLines(row.lines)
+  if (collection === 'todos') { item.steps = Array.isArray(row.steps) ? row.steps : []; item.important = !!row.important }
   if (collection === 'leads') item.fee = row.fee == null ? '' : Number(row.fee)
   if (collection === 'targets') { item.enrolmentTarget = Number(row.enrolment_target ?? 0); item.conversionRate = Number(row.conversion_rate ?? 0.3); item.focus = !!row.focus }
   if (collection === 'campaigns') { item.budget = Number(row.budget ?? 0); item.spent = Number(row.spent ?? 0); item.approved = !!row.approved }

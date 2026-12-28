@@ -3,20 +3,30 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 // Managers (admin, ops admin) get a team view with completion, blockers and a 14-day trend.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Send, CheckCircle2, AlertTriangle, CalendarCheck, ListChecks, Users, Check, MessageSquareText, Clock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Send, CheckCircle2, Circle, AlertTriangle, CalendarCheck, ListChecks, Users, Check, MessageSquareText, Clock } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, PageHeader, EmptyState, Pills } from '../components/ui'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
-import { HEAT, finishedOn, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
+import { dayScore, scoreWord, scoreTone, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
 import { isTrainer } from '../data/training'
-import { dayItems, latestList } from '../data/todos'
-import { progress } from '../data/outline'
-import { isHead } from '../data/teams'
-import { GROWTH_TEAMS } from '../data/nav'
-import TodoPad, { Outline } from '../components/TodoPad'
+import { dayItems } from '../data/todos'
+import TodoList from '../components/TodoList'
 
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
 const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '')
+
+function Ring({ pct, size = 84 }) {
+  const r = (size - 10) / 2, c = 2 * Math.PI * r, v = pct ?? 0
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg aria-hidden="true" width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8" className="stroke-zinc-800" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-brand-500" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset .4s ease-out' }} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-lg font-bold tabular-nums text-zinc-100">{pct == null ? '–' : `${pct}%`}</span>
+    </div>
+  )
+}
 
 function DateNav({ date, setDate }) {
   const t0 = today()
@@ -52,11 +62,11 @@ function useFacts(memberId, date) {
 
 /** The part of the report that writes itself, without saying the same thing twice. */
 function useWritten(memberId, date) {
-  const { todoLists } = useStore()
+  const { todos } = useStore()
   const facts = useFacts(memberId, date)
-  const done = dayItems(todoLists, memberId, date).filter((i) => i.done)
+  const done = dayItems(todos, memberId, date).filter((i) => i.done)
   const rows = [
-    ...done.map((i) => ({ id: i.id, text: i.title })),
+    ...done.map((i) => ({ id: i.id, text: i.steps.length ? `${i.title} (${i.steps.map((x) => x.text).join(', ')})` : i.title })),
     ...facts.sessions.filter((x) => x.status === 'Completed').map((x) => ({ id: x.id, text: x.label })),
     ...facts.closedIssues.map((x) => ({ id: x.id, text: x.label })),
   ]
@@ -64,7 +74,7 @@ function useWritten(memberId, date) {
 }
 
 function MyDay({ date, setDate }) {
-  const { me, members, amOwner, dailyReports, add, update } = useStore()
+  const { me, members, amOwner, dailyReports, todos, add, update } = useStore()
   const report = dailyReports.find((r) => r.memberId === me && r.date === date)
   const facts = useFacts(me, date)
   const [summary, setSummary] = useState(report?.summary ?? '')
@@ -82,19 +92,21 @@ function MyDay({ date, setDate }) {
     if (!creating.current) creating.current = add('dailyReports', { memberId: me, date, items: [], summary: '', blockers: '', ...patch }).finally(() => { creating.current = null })
     return creating.current
   }
+  const score = dayScore(todos, me, date)
   const submit = () => save({ summary, blockers, hours: hours === '' ? '' : Number(hours), submittedAt: new Date().toISOString(), autoSent: false })
   const suggestions = [...facts.sessions, ...facts.dueIssues, ...facts.meetingActions]
   // What the report says without anyone typing: finished to-dos, classes held and project tasks closed.
   const written = useWritten(me, date)
   const t0 = today()
-  // Everyone who may read this person's list, by the same rule the database uses.
-  const row = members.find((m) => m.id === me), owner = members.find((m) => m.isOwner)
-  const heads = members.filter((m) => m.id !== me && (m.id === row?.managerId || (GROWTH_TEAMS.includes(m.team) && isHead(m) && !isHead(row) && (row?.alsoTeams || []).includes(m.team))))
-  const readers = ['you', ...heads.map((m) => m.name), owner?.name].filter(Boolean)
+  const week = lastDays(t0, 14).filter((d) => !isWeekend(d) || d === t0)
+  const manager = members.find((m) => m.id === members.find((x) => x.id === me)?.managerId)
+  const owner = members.find((m) => m.isOwner)
+  const readers = ['you', manager?.name, owner?.name].filter(Boolean)
 
   return (
-    <div className="space-y-6">
-        <TodoPad suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
+    <div className="grid gap-6 lg:grid-cols-3">
+      <div className="space-y-6 lg:col-span-2">
+        <TodoList suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
 
         {!amOwner && <section className="anim-item panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -124,13 +136,46 @@ function MyDay({ date, setDate }) {
             )}
           </div>
         </section>}
+      </div>
+
+      <div className="space-y-6">
+        <section className="anim-item panel p-5">
+          <div className="flex items-center gap-4">
+            <Ring pct={score.pct} />
+            <div>
+              <p className={`text-sm font-semibold ${date === t0 && score.pct < 100 ? 'text-zinc-300' : scoreTone(score.pct)}`}>{date === t0 && score.pct != null && score.pct < 100 ? 'In progress' : scoreWord(score.pct)}</p>
+              <p className="text-xs text-zinc-500">{score.done} of {score.planned} to-dos done</p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.held}<span className="text-sm text-zinc-500">/{facts.sessions.length}</span></p><p className="text-[11px] text-zinc-500">Sessions held</p></div>
+            <div className="rounded-lg bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.closedIssues.length}</p><p className="text-[11px] text-zinc-500">Issues finished</p></div>
+          </div>
+        </section>
+
+        <section className="anim-item panel p-5">
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">My last two weeks</h2>
+          <div className="flex gap-1">
+            {week.map((d) => {
+              const r = dailyReports.find((x) => x.memberId === me && x.date === d), p = dayScore(todos, me, d).pct
+              return <button key={d} onClick={() => setDate(d)} title={`${dayLabel(d)}: ${p == null ? 'no plan' : `${p}% done`}${amOwner || r?.submittedAt || p == null ? '' : ' (report not sent)'}`}
+                className={`h-9 flex-1 rounded-md ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-zinc-900' : ''} transition hover:opacity-80`} />
+            })}
+          </div>
+          <div className="mt-2 flex justify-between text-[11px] text-zinc-500"><span>{fmtDate(week[0])}</span><span>{fmtDate(week[week.length - 1])}</span></div>
+          <Legend />
+        </section>
+      </div>
     </div>
   )
 }
 
 const Legend = () => (
   <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
-    {HEAT.map(([n, l, c]) => <span key={n} className="flex items-center gap-1"><span className={`h-3 w-3 rounded-sm ${c}`} /> {l}</span>)}
+    <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-sm bg-zinc-800" /> No plan</span>
+    {[[10, '<25%'], [40, '25–49%'], [60, '50–69%'], [80, '70–89%'], [95, '90%+']].map(([p, l]) => (
+      <span key={l} className="flex items-center gap-1"><span className={`h-3 w-3 rounded-sm ${heatCell(p)}`} /> {l}</span>
+    ))}
   </div>
 )
 
@@ -145,25 +190,23 @@ function Tile({ label, value, hint, icon: Icon, tone }) {
 }
 
 function TeamRow({ m, report, date }) {
-  const { update, me, todoLists } = useStore()
+  const { update, me, todos } = useStore()
   const facts = useFacts(m.id, date)
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState(report?.managerNote ?? '')
-  const items = dayItems(todoLists, m.id, date), done = items.filter((i) => i.done)
-  const list = latestList(todoLists, m.id), p = list ? progress(list.lines) : { total: 0, done: 0 }
-  const pct = p.total ? Math.round((p.done / p.total) * 100) : null
-  const more = report || items.length > 0 || p.total > 0
+  const s = dayScore(todos, m.id, date), items = dayItems(todos, m.id, date)
+  const more = report || items.length > 0
   const status = report?.submittedAt ? { t: `${report.autoSent ? 'Sent by itself' : 'Sent'} ${timeOf(report.submittedAt)}`, c: 'bg-emerald-500/10 text-emerald-400' }
-    : more ? { t: 'Not sent yet', c: 'bg-amber-500/10 text-amber-400' } : { t: 'Nothing yet', c: 'bg-zinc-800 text-zinc-400' }
+    : more ? { t: 'Planned, not sent', c: 'bg-amber-500/10 text-amber-400' } : { t: 'Nothing yet', c: 'bg-zinc-800 text-zinc-400' }
   return (
     <>
       <tr onClick={() => more && setOpen((o) => !o)} className={`border-t border-zinc-800 ${more ? 'cursor-pointer hover:bg-white/[0.03]' : ''}`}>
         <td className="py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div>{more ? <button type="button" aria-expanded={open} className="block text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button> : <p className="text-sm font-medium text-zinc-200">{m.name}</p>}<p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
         <td className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
-        <td className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
+        <td className="px-2 text-sm tabular-nums text-zinc-300">{s.planned ? `${s.done}/${s.planned}` : '–'}</td>
         <td className="w-40 px-2">
-          {pct == null ? <span className="text-xs text-zinc-500">–</span> : (
-            <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div><span className="whitespace-nowrap text-right text-xs tabular-nums text-zinc-300">{p.done} of {p.total}</span></div>
+          {s.pct == null ? <span className="text-xs text-zinc-500">–</span> : (
+            <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${s.pct}%` }} /></div><span className={`w-9 text-right text-xs font-semibold tabular-nums ${scoreTone(s.pct)}`}>{s.pct}%</span></div>
           )}
         </td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
@@ -173,14 +216,14 @@ function TeamRow({ m, report, date }) {
       {open && more && (
         <tr className="bg-zinc-900/40"><td colSpan={7} className="px-4 pb-4 pt-1">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-4">
-              <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">Finished that day</h3>
-                <ul className="space-y-1">
-                  {done.map((i) => <li key={i.id} className="flex items-start gap-2 text-sm text-zinc-300"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" />{i.title}</li>)}
-                  {!done.length && <li className="text-sm text-zinc-500">Nothing ticked off.</li>}
-                </ul></div>
-              {p.total > 0 && <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">{list.title}</h3><Outline lines={list.lines} /></div>}
-            </div>
+            <ul className="space-y-1.5">
+              {items.map((i) => (
+                <li key={i.id} className="flex items-start gap-2 text-sm">{i.done ? <CheckCircle2 size={16} aria-label="Done" className="mt-0.5 shrink-0 text-emerald-400" /> : <Circle size={16} aria-label="Not done" className="mt-0.5 shrink-0 text-zinc-500" />}
+                  <span className="text-zinc-300">{i.title}{i.note && <span className="block text-xs text-zinc-500">{i.note}</span>}
+                    {i.steps.length > 0 && <span className="block text-xs text-zinc-500">Subtasks: {i.steps.map((x) => `${x.text}${x.done ? ' (done)' : ''}`).join(', ')}</span>}</span></li>
+              ))}
+              {!items.length && <li className="text-sm text-zinc-500">No to-dos that day.</li>}
+            </ul>
             {!report ? <p className="text-sm text-zinc-500">No report sent yet.</p> : <div className="space-y-2 text-sm">
               {report.summary && <p className="text-zinc-300"><span className="text-xs font-medium text-zinc-500">Added: </span>{report.summary}</p>}
               {report.blockers && <p className="text-rose-300"><span className="text-xs font-medium text-zinc-500">Blockers: </span>{report.blockers}</p>}
@@ -195,21 +238,22 @@ function TeamRow({ m, report, date }) {
 }
 
 function TeamView({ date, setDate }) {
-  const { me, members, dailyReports, todoLists, amOwner, seesDay } = useStore()
+  const { me, members, dailyReports, todos, amOwner, seesDay } = useStore()
   const [who, setWho] = useState('all')
   const mine = members.filter((m) => m.id !== me && seesDay(m.id))
   const people = mine.filter((m) => who === 'all' || (who === 'trainers' ? isTrainer(m) : !m.managerId))
   const ids = new Set(people.map((p) => p.id))
   const dayReports = dailyReports.filter((r) => r.date === date && ids.has(r.memberId))
   const sent = dayReports.filter((r) => r.submittedAt)
-  const total = (d) => people.reduce((n, m) => n + finishedOn(todoLists, m.id, d), 0)
+  const total = (d) => people.map((m) => dayScore(todos, m.id, d)).reduce((n, x) => ({ planned: n.planned + x.planned, done: n.done + x.done }), { planned: 0, done: 0 })
+  const { planned, done } = total(date)
   const days = lastDays(date, 14).filter((d) => !isWeekend(d))
   const trend = days.map((d) => {
     const rs = dailyReports.filter((r) => r.date === d && ids.has(r.memberId))
-    return { d, n: total(d), sent: rs.filter((r) => r.submittedAt).length }
+    const { planned: p, done: dn } = total(d)
+    return { d, pct: p ? Math.round((dn / p) * 100) : null, sent: rs.filter((r) => r.submittedAt).length }
   })
-  const most = Math.max(1, ...trend.map((t) => t.n))
-  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, todoLists, m.id, days) }))
+  const ranked = people.map((m) => ({ m, ...periodStats(dailyReports, todos, m.id, days) }))
 
   return (
     <div className="space-y-6">
@@ -220,16 +264,16 @@ function TeamView({ date, setDate }) {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile label="Reports sent" value={`${sent.length}/${people.length}`} hint={`${people.length - sent.length} still to send`} icon={Send} tone="text-brand-400" />
-        <Tile label="To-dos finished" value={total(date)} hint={date === today() ? 'So far today' : 'That day'} icon={ListChecks} tone="text-emerald-400" />
+        <Tile label="Team completion" value={planned ? `${Math.round((done / planned) * 100)}%` : '–'} hint={`${done} of ${planned} to-dos done`} icon={ListChecks} tone="text-emerald-400" />
         <Tile label="Blockers" value={dayReports.filter((r) => r.blockers?.trim()).length} hint="Open a row to read them" icon={AlertTriangle} tone="text-rose-400" />
         <Tile label="Hours logged" value={dayReports.reduce((n, r) => n + (Number(r.hours) || 0), 0)} hint="From sent reports" icon={Clock} tone="text-amber-400" />
       </div>
 
       <section className="anim-item panel overflow-x-auto">
-        <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
+        <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the to-dos and leave a note</p></div>
         {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
           <table className="w-full min-w-[760px] text-left">
-            <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Finished</th><th className="px-2 pb-2 font-medium">Their list</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
+            <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Done</th><th className="px-2 pb-2 font-medium">Completion</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
             <tbody>{people.map((m) => <TeamRow key={m.id + date} m={m} date={date} report={dailyReports.find((r) => r.memberId === m.id && r.date === date)} />)}</tbody>
           </table>
         )}
@@ -237,20 +281,20 @@ function TeamView({ date, setDate }) {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="anim-item panel p-5 lg:col-span-3">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Finished to-dos, last 2 weeks</h2>
-          <p className="mb-4 text-xs text-zinc-500">How many each person ticked off, per working day</p>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Productivity, last 2 weeks</h2>
+          <p className="mb-4 text-xs text-zinc-500">Share of planned to-dos each person finished, per working day</p>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-1">
-              <thead><tr><th><span className="sr-only">Person</span></th>{days.map((d) => <th key={d} className="text-[10px] font-normal text-zinc-500">{new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric' })}</th>)}<th className="pl-2 text-right text-[11px] font-medium text-zinc-500">Total</th></tr></thead>
+              <thead><tr><th><span className="sr-only">Person</span></th>{days.map((d) => <th key={d} className="text-[10px] font-normal text-zinc-500">{new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric' })}</th>)}<th className="pl-2 text-right text-[11px] font-medium text-zinc-500">Avg</th></tr></thead>
               <tbody>
-                {ranked.map(({ m, done, sent: n }) => (
+                {ranked.map(({ m, pct, sent: n }) => (
                   <tr key={m.id}>
                     <td className="whitespace-nowrap pr-2 text-xs text-zinc-300">{m.name}</td>
                     {days.map((d) => {
-                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = finishedOn(todoLists, m.id, d)
-                      return <td key={d}><button onClick={() => setDate(d)} title={`${m.name}, ${dayLabel(d)}: ${p} finished${r && !r.submittedAt ? ' (not sent)' : ''}`} className={`block h-6 w-full min-w-5 rounded ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400' : ''} hover:opacity-80`} /></td>
+                      const r = dailyReports.find((x) => x.memberId === m.id && x.date === d), p = dayScore(todos, m.id, d).pct
+                      return <td key={d}><button onClick={() => setDate(d)} title={`${m.name}, ${dayLabel(d)}: ${p == null ? 'no plan' : `${p}% done`}${r && !r.submittedAt ? ' (not sent)' : ''}`} className={`block h-6 w-full min-w-5 rounded ${heatCell(p)} ${d === date ? 'ring-2 ring-brand-400' : ''} hover:opacity-80`} /></td>
                     })}
-                    <td className="pl-2 text-right text-xs font-semibold tabular-nums text-zinc-200" title={`${n} reports sent`}>{done}</td>
+                    <td className={`pl-2 text-right text-xs font-semibold tabular-nums ${scoreTone(pct)}`} title={`${n} reports sent`}>{pct == null ? '–' : `${pct}%`}</td>
                   </tr>
                 ))}
               </tbody>
@@ -260,13 +304,13 @@ function TeamView({ date, setDate }) {
         </section>
 
         <section className="anim-item panel p-5 lg:col-span-2">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Whole team by day</h2>
-          <p className="mb-4 text-xs text-zinc-500">To-dos finished</p>
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Team completion by day</h2>
+          <p className="mb-4 text-xs text-zinc-500">All planned to-dos, % done</p>
           <div className="flex h-40 items-end gap-1.5">
             {trend.map((t) => (
               <div key={t.d} className="group relative flex h-full flex-1 flex-col justify-end">
-                <div className={`rounded-t ${t.d === date ? 'bg-brand-500' : 'bg-zinc-600'} transition group-hover:bg-brand-500`} style={{ height: `${Math.max((t.n / most) * 100, 2)}%` }} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-[11px] text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.n} finished, {t.sent} reports sent</span>
+                <div className={`rounded-t ${t.d === date ? 'bg-brand-500' : 'bg-zinc-600'} transition group-hover:bg-brand-500`} style={{ height: `${Math.max(t.pct ?? 0, 2)}%` }} />
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-[11px] text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.pct == null ? 'no plans' : `${t.pct}%`}, {t.sent} sent</span>
               </div>
             ))}
           </div>
