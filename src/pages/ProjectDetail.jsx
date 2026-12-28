@@ -5,6 +5,7 @@ import { Pencil, Plus, Columns3, List, GanttChart } from 'lucide-react'
 import { useStore } from '../data/store'
 import Board from '../components/Board'
 import Timeline from '../components/Timeline'
+import QuickAdd from '../components/QuickAdd'
 import { Avatar, Badge, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { FilterBar, IssueList, TypeIcon, useIssueFilter, useOpenIssue, SubtaskCount, isSub } from '../components/issues'
 import { openCreate } from '../components/CreateIssue'
@@ -17,7 +18,8 @@ const VIEWS = [['board', 'Board', Columns3], ['list', 'List', List], ['timeline'
 export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, canAddIssue = () => true }) {
   const subProgress = (id) => { const k = tasks.filter((x) => x.parentId === id && x.type === 'Subtask'); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : null }
   const toItem = (t, depth = 0) => ({
-    onAdd: t.type !== 'Epic' && !isSub(t) && canAddIssue(t.projectId, t.id, 'Subtask') ? () => openCreate({ projectId: t.projectId, type: 'Subtask', parentId: t.id, assigneeId: t.assigneeId || '' }) : undefined,
+    ...(t.type === 'Epic' && canAddIssue(t.projectId, '', 'Task') && { onAdd: () => openCreate({ projectId: t.projectId, parentId: t.id }), addLabel: `Add a task to ${t.title}`, addShown: true }),
+    ...(t.type !== 'Epic' && !isSub(t) && canAddIssue(t.projectId, t.id, 'Subtask') && { onAdd: () => openCreate({ projectId: t.projectId, type: 'Subtask', parentId: t.id, assigneeId: t.assigneeId || '' }), addLabel: `Add a subtask to ${t.title}` }),
     id: t.id, label: `${issueKey(t)} ${t.title}`, start: t.start || '', end: t.due || '', depth,
     color: TYPE_STYLE[t.type]?.color || '#2f8cff', done: t.status === 'Done',
     progress: t.type === 'Epic' ? (() => { const k = tasks.filter((x) => x.parentId === t.id && !isSub(x)); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : 0 })() : t.status === 'Done' ? 1 : subProgress(t.id) ?? (t.status === 'Review' ? 0.75 : t.status === 'In progress' ? 0.4 : 0),
@@ -90,6 +92,7 @@ export default function ProjectDetail() {
         </select>
       )} />
 
+      {view !== 'board' && canAdd && <QuickAdd key={id} projectId={id} />}
       {view === 'board' && (
         <Board
           columns={TASK_STATUSES}

@@ -13,7 +13,7 @@ const server = await preview({ build: { outDir }, preview: { port: 4195 } })
 const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
-const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/training', '/content', '/content?view=pipeline', '/calendar', '/availability', '/mission',
+const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/training', '/content', '/content?view=pipeline', '/calendar', '/availability', '/mission',
   '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?view=team', '/sales', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/training-dashboard', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']

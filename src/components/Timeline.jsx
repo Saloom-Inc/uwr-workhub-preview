@@ -11,7 +11,7 @@ const diff = (a, b) => Math.round((parse(b) - parse(a)) / DAY)
 /**
  * Gantt-style timeline.
  * groups: [{ id, label, sub?, items: [item] }]
- * item: { id, label, start, end, color, progress? (0-1), done?, depth?, avatar?, meta?, expandable?, expanded? }
+ * item: { id, label, start, end, color, progress? (0-1), done?, depth?, avatar?, meta?, expandable?, expanded?, onAdd?, addLabel?, addShown? }
  * onChange(item, { start, end }) is called after dragging a bar or its edges. onOpen(item) on click.
  */
 export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth = 300 }) {
@@ -142,7 +142,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
-                        {item.onAdd && <button onClick={item.onAdd} title="Add subtask" className="flex h-6 w-6 items-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100 justify-center rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200"><Plus size={13} /></button>}
+                        {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={15} aria-hidden="true" /></button>}
                         {item.avatar}
                       </div>
                       <div className="relative flex-1">
@@ -155,11 +155,12 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                               onPointerDown={(ev) => begin(ev, item, 'move')}
                               onClick={() => !moved.current && onOpen?.(item)}
                               title={`${item.label}, ${s} → ${e}`}
-                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''} ${item.done ? 'opacity-50' : ''}`}
+                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''}`}
                               style={{ left: x, width: Math.max(w, 6), background: `${item.color}26`, border: `1px solid ${item.color}` }}
                             >
-                              <div className="absolute inset-y-0 left-0" style={{ width: `${(item.progress ?? 0) * 100}%`, background: item.color }} />
-                              <span className="relative truncate px-2">{w > 60 ? item.label : ''}</span>
+                              {/* A tint with a solid edge, so the name stays readable over it. */}
+                              <div className="absolute inset-y-0 left-0" style={{ width: `${(item.progress ?? 0) * 100}%`, background: `${item.color}40`, borderBottom: `3px solid ${item.color}` }} />
+                              <span className={`relative truncate px-2 ${item.done ? 'line-through' : ''}`}>{w > 60 ? item.label : ''}</span>
                               {onChange && !item.locked && <>
                                 <span onPointerDown={(ev) => begin(ev, item, 'left')} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize opacity-0 group-hover:opacity-100 bg-white/30" />
                                 <span onPointerDown={(ev) => begin(ev, item, 'right')} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize opacity-0 group-hover:opacity-100 bg-white/30" />
