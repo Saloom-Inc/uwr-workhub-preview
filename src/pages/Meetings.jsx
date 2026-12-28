@@ -5,6 +5,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { Avatar, DateLeaf, EmptyState, Modal, PageHeader, People, Ring } from '../components/ui'
 import { TEAMS, ACTION_STATUSES } from '../data/constants'
+import { teamsOf } from '../data/teams'
 import { today, mondayOf, addDaysIso, fmtDate, DAY_NAMES } from '../data/dates'
 
 // Regular meetings. Pick one and the teams and people fill in.
@@ -45,17 +46,17 @@ export function actionsFromNotes(notes, members, meetingDate) {
 }
 
 function NewMeeting({ onClose }) {
-  const { members, add, isOps, myTeam } = useStore()
+  const { members, add, isOps, myTeam, myTeams } = useStore()
   const navigate = useNavigate()
-  const series = SERIES.filter((s) => isOps || s.teams.includes(myTeam))
+  const series = SERIES.filter((s) => isOps || s.teams.some((t) => myTeams.includes(t)))
   const t0 = today()
   const [f, setF] = useState(() => {
     const s = series[0] || { title: '', teams: myTeam ? [myTeam] : [] }
-    return { pick: s.title || 'custom', title: s.title, teams: s.teams, date: t0, attendees: members.filter((m) => s.teams.includes(m.team)).map((m) => m.id) }
+    return { pick: s.title || 'custom', title: s.title, teams: s.teams, date: t0, attendees: members.filter((m) => teamsOf(m).some((t) => s.teams.includes(t))).map((m) => m.id) }
   })
   const pick = (title) => {
     const s = SERIES.find((x) => x.title === title)
-    setF((p) => (s ? { ...p, pick: title, title: s.title, teams: s.teams, attendees: members.filter((m) => s.teams.includes(m.team)).map((m) => m.id) } : { ...p, pick: 'custom', title: '' }))
+    setF((p) => (s ? { ...p, pick: title, title: s.title, teams: s.teams, attendees: members.filter((m) => teamsOf(m).some((t) => s.teams.includes(t))).map((m) => m.id) } : { ...p, pick: 'custom', title: '' }))
   }
   const toggle = (k, v) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }))
   const save = async (e) => {
@@ -64,7 +65,7 @@ function NewMeeting({ onClose }) {
     onClose()
     if (rec?.id) navigate(`/meetings/${rec.id}`)
   }
-  const teamChoices = isOps ? TEAMS : TEAMS.filter((t) => t === myTeam)
+  const teamChoices = isOps ? TEAMS : TEAMS.filter((t) => myTeams.includes(t))
   return (
     <form onSubmit={save} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">

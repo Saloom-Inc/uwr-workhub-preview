@@ -2,12 +2,13 @@
 // for everyone; without them (demo mode) it keeps sample data in this browser.
 // The rest of the app only uses useStore().
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { isHead, teamsOf } from './teams'
 import { seedData } from './seed'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], todos: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -17,7 +18,7 @@ const loadLocal = () => {
       const saved = JSON.parse(raw)
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
-      if (!saved.todos) { const s = seedData(); saved.todos = s.todos; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => ({ ...m, managerId: m.managerId ?? s.members.find((x) => x.id === m.id)?.managerId ?? '' })) }
+      if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
     }
   } catch { /* ignore corrupt data */ }
@@ -107,9 +108,10 @@ export function StoreProvider({ children }) {
       }
       return next
     })
-    if (!live) return
+    if (!live) return true
     const { error: e } = await supabase.from(TABLES[collection].table).update(toRow(collection, patch)).eq('id', id)
     if (e) { setError(e.message); setDb((prev) => ({ ...prev, [collection]: before })) }
+    return !e
   }, [])
 
   const remove = useCallback(async (collection, id) => {
@@ -176,11 +178,13 @@ export function StoreProvider({ children }) {
   // Until an owner is recorded (older database), any admin counts as owner.
   const amOwner = db.members.some((m) => m.isOwner) ? !!meRow?.isOwner : myAccess === 'admin'
   const myTeam = meRow?.team || ''
+  // The main team first, then the others this person also works on. Mirrors wh_my_teams.
+  const myTeams = useMemo(() => teamsOf(meRow), [meRow])
   // Mirrors wh_is_content: who runs the content library and pipeline.
   const isContent = isOps || !!meRow?.contentLead
   // Mirrors wh_in_growth: Sales & Marketing pages are for those teams plus admins and ops admins.
   // Shown once the Sales & Marketing tables exist (programs are seeded by the migration).
-  const inGrowth = (myAccess === 'admin' || myTeam === 'Sales' || myTeam === 'Marketing') && (!live || db.programs.length > 0)
+  const inGrowth = (myAccess === 'admin' || myTeams.includes('Sales') || myTeams.includes('Marketing')) && (!live || db.programs.length > 0)
   // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
   // whoever is assigned an issue can add subtasks to it.
   const canAddIssue = useCallback((projectId, parentId, type) => {
@@ -204,16 +208,16 @@ export function StoreProvider({ children }) {
   // Mirrors wh_sees_day: whose to-dos and daily reports I can read. Nobody reads the owner's.
   const seesDay = useCallback((id) => {
     const m = db.members.find((x) => x.id === id)
-    return id === me || (!!m && !m.isOwner && (amOwner || m.managerId === me))
-  }, [db.members, me, amOwner])
+    return id === me || (!!m && !m.isOwner && (amOwner || m.managerId === me || (['Sales', 'Marketing'].includes(meRow?.team) && isHead(meRow) && !isHead(m) && (m.alsoTeams || []).includes(meRow.team))))
+  }, [db.members, me, meRow, amOwner])
 
   // While previewing, hide what the database would not send this person (it still sends it to the admin).
   const shown = useMemo(() => {
-    if (!previewing) return live ? db : { ...db, todos: db.todos.filter((t) => seesDay(t.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
+    if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
     const mine = (r) => r.trainerId === me
     const enrolments = isOps ? db.enrolments : db.enrolments.filter(mine)
     const studentIds = new Set(enrolments.map((e) => e.studentId))
-    const meetingSeen = (m) => isOps || (m.teams || []).includes(myTeam) || (m.attendees || []).includes(me)
+    const meetingSeen = (m) => isOps || (m.teams || []).some((t) => myTeams.includes(t)) || (m.attendees || []).includes(me)
     const meetings = db.meetings.filter(meetingSeen)
     const meetingIds = new Set(meetings.map((m) => m.id))
     const growth = (rows) => (inGrowth ? rows : [])
@@ -223,23 +227,23 @@ export function StoreProvider({ children }) {
       students: isOps ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       sessions: isOps ? db.sessions : db.sessions.filter(mine),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
-      todos: db.todos.filter((t) => seesDay(t.memberId)),
+      todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
       leads: growth(db.leads), targets: growth(db.targets), campaigns: growth(db.campaigns), mktContent: growth(db.mktContent),
       activities: growth(db.activities), websiteLog: growth(db.websiteLog), teamReports: growth(db.teamReports),
       meetings,
-      teamActions: db.teamActions.filter((a) => inGrowth || a.team === myTeam || a.ownerId === me || meetingIds.has(a.meetingId)),
+      teamActions: db.teamActions.filter((a) => inGrowth || myTeams.includes(a.team) || a.ownerId === me || meetingIds.has(a.meetingId)),
     }
-  }, [previewing, db, me, isOps, myTeam, inGrowth, seesDay])
+  }, [previewing, db, me, isOps, myTeams, inGrowth, seesDay])
 
   const value = useMemo(
     () => ({
-      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
+      ...shown, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
       add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

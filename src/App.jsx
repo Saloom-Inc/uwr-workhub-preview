@@ -124,10 +124,10 @@ function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
+  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
-  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam })
+  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam, myTeams })
   const { pathname } = useLocation()
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
@@ -150,7 +150,7 @@ export default function App() {
     '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
-  const pins = pinnedFor({ myAccess, amTrainer, myTeam, isContent })
+  const pins = pinnedFor({ myAccess, amTrainer, myTeam, myTeams, isContent })
   const pinned = pins.map((to) => NAV.find((n) => n.to === to)).filter((n) => n && allowed(n))
   const more = NAV.filter((n) => allowed(n) && !pins.includes(n.to))
   const moreOpen = moreWanted || more.some((n) => n === hit)
@@ -185,7 +185,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.0</span>
+            <span>v4.1</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
