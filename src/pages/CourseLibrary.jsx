@@ -247,8 +247,9 @@ export default function CourseLibrary() {
   )
 }
 
-const Block = ({ title, children }) => (
-  <section className="anim-item panel p-6">
+/** `inside` blocks are for the team only, so they stay off the printed sheet a parent gets. */
+const Block = ({ title, inside, children }) => (
+  <section className={`anim-item panel p-6 ${inside ? 'print:hidden' : ''}`}>
     <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>
     {children}
   </section>
@@ -360,7 +361,7 @@ export function CourseSheet() {
           {lines(c.outcomes).length > 0 && <Block title="What students learn"><List text={c.outcomes} /></Block>}
           {lines(c.builds).length > 0 && <Block title="What they build"><List text={c.builds} /></Block>}
           {canTeach && (
-            <Block title="Students on this course">
+            <Block inside title="Students on this course">
               {learners.length ? (
                 <ul className="divide-y divide-zinc-700/70">
                   {learners.map((e) => {
@@ -397,8 +398,8 @@ export function CourseSheet() {
               ))}
             </dl>
           </section>
-          {lines(c.pitch).length > 0 && <Block title="Talking points"><List text={c.pitch} /></Block>}
-          <Block title="Files to send">
+          {lines(c.pitch).length > 0 && <Block inside title="Talking points"><List text={c.pitch} /></Block>}
+          <Block inside title="Files to send">
             {c.brochureUrl || c.sampleUrl ? (
               <ul className="space-y-2">
                 {[[c.brochureUrl, 'Course overview'], [c.sampleUrl, 'Sample progress report']].filter(([u]) => u).map(([u, l]) => (

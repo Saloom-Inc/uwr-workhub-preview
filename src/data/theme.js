@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 // Light / dark / follow the computer. The dark palette is the same token set Mission Control uses.
 const KEY = 'wh-theme'
 const media = () => window.matchMedia?.('(prefers-color-scheme: dark)')
 
-export const getThemeChoice = () => localStorage.getItem(KEY) || 'light'
+// Paper is white, so printing always uses the light look.
+let printing = false
+export const getThemeChoice = () => (printing ? 'light' : localStorage.getItem(KEY) || 'light')
 export const isDark = (choice = getThemeChoice()) => choice === 'dark' || (choice === 'system' && !!media()?.matches)
 
 export function applyTheme(choice = getThemeChoice()) {
@@ -22,6 +25,8 @@ export function setTheme(choice) {
 export function initTheme() {
   applyTheme()
   applyMotion()
+  const print = (on) => () => { printing = on; applyTheme(); window.dispatchEvent(new Event('wh-theme')) }
+  window.addEventListener('beforeprint', print(true)); window.addEventListener('afterprint', print(false))
   media()?.addEventListener?.('change', () => { if (getThemeChoice() === 'system') applyTheme() })
 }
 
@@ -41,7 +46,8 @@ export function useIsDark() {
 export function useThemeChoice() {
   const [choice, setChoice] = useState(getThemeChoice)
   useEffect(() => {
-    const on = () => setChoice(getThemeChoice())
+    // At once, because the browser takes its picture of the page right after 'beforeprint'.
+    const on = () => flushSync(() => setChoice(getThemeChoice()))
     window.addEventListener('wh-theme', on)
     return () => window.removeEventListener('wh-theme', on)
   }, [])

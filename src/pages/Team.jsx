@@ -4,7 +4,7 @@ import { SECTIONS, PERSONAS, canSee } from '../data/nav'
 import { useStore } from '../data/store'
 import Robot from '../components/Robot'
 import { Modal, PageHeader, RecordForm } from '../components/ui'
-import { TEAMS } from '../data/constants'
+import { DOMAINS, TEAMS } from '../data/constants'
 import { daysFromToday } from '../data/dates'
 
 export const ACCESS_LABEL = { member: 'Member', trainer: 'Trainer', ops: 'Ops admin', admin: 'Admin' }
@@ -17,17 +17,18 @@ const ACCESS_OPTIONS = [
 const baseFields = [
   { name: 'name', label: 'Name', required: true },
   { name: 'role', label: 'Job title' },
-  { name: 'team', label: 'Team', type: 'select', options: TEAMS },
+  { name: 'team', label: 'Main team', type: 'select', options: TEAMS },
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
   { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
   { name: 'isTrainer', label: 'Also takes training sessions?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: also a trainer (availability, sessions, feedback)' }] },
+  { name: 'alsoTeams', label: 'Also works on', type: 'checks', options: DOMAINS, hint: 'Tick as many as you need. Sales and Marketing open those pages, and that team’s head also sees this person’s to-dos.' },
   { name: 'contentLead', label: 'Manages content?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: runs the content library and pipeline' }] },
   { name: 'managerId', label: 'Who sees their to-dos and daily report?', type: 'select', options: [] },
   { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
   { name: 'notifyWhatsapp', label: 'WhatsApp session alerts', type: 'select', options: [{ value: 'true', label: 'On: new session + 15-minute reminder' }, { value: 'false', label: 'Off' }] },
 ]
 const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), contentLead: String(!!m.contentLead), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
-const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', contentLead: d.contentLead === 'true', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
+const fromForm = (d) => ({ ...d, alsoTeams: (d.alsoTeams || []).filter((t) => t !== d.team), phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', contentLead: d.contentLead === 'true', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-200">{children}</span>
 
@@ -84,6 +85,7 @@ export default function Team() {
                         {m.access && m.access !== 'member' && <Chip>{ACCESS_LABEL[m.access]}</Chip>}
                         {m.isTrainer && m.access !== 'trainer' && <Chip>Trainer</Chip>}
                         {m.contentLead && <Chip>Content</Chip>}
+                        {(m.alsoTeams || []).map((t) => <Chip key={t}>{t}</Chip>)}
                       </span>
                       <span className="mt-4 grid w-full grid-cols-3 gap-2 border-t border-zinc-700/70 pt-3 text-xs text-zinc-500">
                         {[[open.length, open.length === 1 ? 'task' : 'tasks'], [sessions, 'sessions'], [items, 'content']].map(([n, l]) => <span key={l}><span className="figure block text-xl text-zinc-100">{n}</span>{l}</span>)}
@@ -122,7 +124,7 @@ function WhoSeesWhat() {
     <section className="anim-item panel mt-2">
       <div className="px-5 pb-2 pt-4">
         <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Who sees what</h2>
-        <p className="text-xs text-zinc-500">Set by two choices when you add someone: their access level and their team. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
+        <p className="text-xs text-zinc-500">Set when you add someone: their access level, their main team, and anything else they also work on. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
       </div>
       <div tabIndex={0} role="region" aria-label="Who sees what" className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">

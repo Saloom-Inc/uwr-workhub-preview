@@ -111,13 +111,21 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
   const handle = (e) => {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
-    fields.forEach((f) => { if (f.type === 'number') data[f.name] = Number(data[f.name] || 0) })
+    fields.forEach((f) => { if (f.type === 'number') data[f.name] = Number(data[f.name] || 0); if (f.type === 'checks') data[f.name] = new FormData(e.currentTarget).getAll(f.name) })
     onSubmit(data)
   }
   return (
     <form onSubmit={handle} className="grid grid-cols-2 gap-3">
       {fields.map((f) => (
-        <div key={f.name} className={f.full || f.type === 'textarea' ? 'col-span-2' : 'col-span-2 sm:col-span-1'}>
+        f.type === 'checks' ? (
+          <fieldset key={f.name} className="col-span-2">
+            <legend className="label">{f.label}</legend>
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              {f.options.map((o) => <label key={o} className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name={f.name} value={o} defaultChecked={(initial?.[f.name] || []).includes(o)} className="h-4 w-4 accent-brand-500" />{o}</label>)}
+            </div>
+            {f.hint && <p className="mt-1 text-xs text-zinc-500">{f.hint}</p>}
+          </fieldset>
+        ) : <div key={f.name} className={f.full || f.type === 'textarea' ? 'col-span-2' : 'col-span-2 sm:col-span-1'}>
           <label className="label" htmlFor={f.name}>{f.label}</label>
           {f.type === 'select' ? (
             <select id={f.name} name={f.name} defaultValue={initial?.[f.name] ?? ''} className="input">

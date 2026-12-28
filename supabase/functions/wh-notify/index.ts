@@ -100,7 +100,9 @@ const digits = (p: string) => String(p ?? '').replace(/[^\d]/g, '')
 
 function bookingEmail(o: { hello: string; intro: string; rows: [string, string][]; foot: string }) {
   return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;color:#1c1614">
-  <p style="font-size:13px;color:#7a6f69;margin:0 0 4px">Unique World Robotics</p>
+  <table role="presentation" style="width:100%;background:#ffffff;margin:0 0 16px"><tr>
+    <td style="padding:8px 0"><img src="${APP}/brand/uwr.png" width="112" alt="Unique World Robotics" style="display:block;border:0"></td>
+    <td align="right" style="padding:8px 0"><img src="${APP}/brand/first-robotics.png" width="104" alt="First Robotics" style="display:block;border:0"></td></tr></table>
   <h2 style="margin:0 0 12px;font-size:20px">${h(o.hello)}</h2>
   <p style="font-size:15px;line-height:1.5;margin:0 0 16px">${h(o.intro)}</p>
   <table style="width:100%;border-collapse:collapse;font-size:14px">${o.rows.map(([k, v]) => `

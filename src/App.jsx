@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { motion } from 'motion/react'
+import Letterhead from './components/Letterhead'
 import Robot from './components/Robot'
 import ClickSpark from './components/reactbits/ClickSpark'
 import { Avatar, EmptyState } from './components/ui'
@@ -124,10 +125,10 @@ function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
+  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
-  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam })
+  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam, myTeams })
   const { pathname } = useLocation()
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
@@ -150,7 +151,7 @@ export default function App() {
     '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
-  const pins = pinnedFor({ myAccess, amTrainer, myTeam, isContent })
+  const pins = pinnedFor({ myAccess, amTrainer, myTeam, myTeams, isContent })
   const pinned = pins.map((to) => NAV.find((n) => n.to === to)).filter((n) => n && allowed(n))
   const more = NAV.filter((n) => allowed(n) && !pins.includes(n.to))
   const moreOpen = moreWanted || more.some((n) => n === hit)
@@ -185,7 +186,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.0</span>
+            <span>v4.2</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -215,6 +216,8 @@ export default function App() {
         </nav>
         <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
           <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-16 pt-3 sm:px-6 lg:px-8">
+          {/* Whatever page is printed or saved as PDF carries the logos. A student report has them already. */}
+          {!pathname.endsWith('/report') && <Letterhead printOnly />}
           {error && (
             <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
               <span>{error}</span>

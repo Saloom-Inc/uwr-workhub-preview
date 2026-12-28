@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Printer, ArrowLeft, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
-import Robot from '../components/Robot'
+import Letterhead from '../components/Letterhead'
 import { Modal } from '../components/ui'
 import { supabase } from '../data/supabase'
 import { useStore } from '../data/store'
@@ -111,6 +111,7 @@ export default function StudentReport() {
 export function ReportView({ student, r }) {
   return (
       <article className="report panel space-y-7 p-8">
+        <Letterhead />
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div>
             <p className="text-xs font-medium text-brand-400">Progress report</p>
@@ -119,8 +120,7 @@ export function ReportView({ student, r }) {
             <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? `, Trainer ${r.trainers.join(', ')}` : ''}</p>
           </div>
           <div className="text-right">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-8 w-8 items-center justify-center rounded-md bg-board"><Robot size={24} /></span>Unique World Robotics</span>
-            <p className="mt-1 text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''}, issued {fmtDate(today())}</p>
+            <p className="text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''}, issued {fmtDate(today())}</p>
           </div>
         </div>
 

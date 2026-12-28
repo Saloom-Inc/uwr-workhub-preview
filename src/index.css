@@ -201,9 +201,19 @@ html.still :is(*, *::before, *::after) { animation-duration: 0.01ms !important; 
 
 /* Printing a student report: only the report, on white paper. */
 @media print {
-  aside, header, nav, .print-hide { display: none !important; }
+  aside, nav, .skip-link, .print-hide { display: none !important; }
+  /* Page banners print as a plain title: no coloured ground, no picture. */
+  main header { background: none !important; overflow: visible !important; border-radius: 0 !important; color: var(--color-on-sun) !important; margin-bottom: 1rem !important; }
+  main header > :not(:last-child) { display: none !important; }
+  main header > div { min-height: 0 !important; width: 100% !important; padding: 0 !important; }
   main { overflow: visible !important; }
   body, html, #root { height: auto !important; background: var(--color-print-white) !important; }
+  /* Bars and charts are drawn with backgrounds, which browsers leave out unless asked. */
+  main * { print-color-adjust: exact; -webkit-print-color-adjust: exact; transition: none !important; }
+  .panel:not(.report), li, tr { break-inside: avoid; }
   .report { border: none !important; box-shadow: none !important; padding: 0 !important; }
   .anim-page, .anim-item { animation: none !important; }
 }
+
+/* The logos are black: on a dark screen they keep a white strip. */
+.theme-dark .letterhead { background: var(--color-print-white); border-radius: 0.75rem; padding: 0.75rem 1rem; }

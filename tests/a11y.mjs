@@ -19,7 +19,7 @@ const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/p
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
 const STATES = {
-  '/daily?check=opened': (page) => page.locator('main li button[aria-expanded]').first().click(),
+  '/daily?check=opened': async (page) => { await page.locator('main li textarea').nth(3).click(); await page.getByRole('button', { name: 'Date and repeat' }).click() },
   '/daily?check=trainer': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm3')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.getByText('End-of-day report', { exact: true }).waitFor() },
 }
 const problems = []
@@ -111,12 +111,12 @@ async function keyboard() {
       await press('Escape'); return !await page.locator('dialog[open]').count() && await focused() === name
     })
   }
-  await step('to-do: add, open, add a subtask, tick it, all by keyboard', async () => {
-    await go('/daily'); await page.getByLabel('Add a to-do', { exact: true }).focus(); await page.keyboard.type('Check the kits tomorrow'); await press('Enter')
-    await page.getByRole('button', { name: /^Check the kits/ }).focus(); await press('Enter')
-    await page.getByLabel('Add a subtask', { exact: true }).focus(); await page.keyboard.type('Count parts'); await press('Enter')
-    await page.getByRole('checkbox', { name: 'Count parts' }).focus(); await press('Space')
-    return await page.getByRole('checkbox', { name: 'Count parts' }).getAttribute('aria-checked') === 'true'
+  await step('to-do list: write, go a step in, tick, and leave with Escape then Tab', async () => {
+    await go('/daily'); await page.locator('main li textarea').last().focus(); await press('End'); await press('Enter')
+    await page.keyboard.type('Check the kits'); await press('Enter'); await press('Tab'); await page.keyboard.type('Count parts'); await press('Control+Enter')
+    const ticked = await page.getByRole('checkbox', { name: 'Count parts' }).getAttribute('aria-checked') === 'true'
+    await press('Escape'); await press('Tab')
+    return ticked && await page.evaluate(() => document.activeElement.tagName) !== 'TEXTAREA'
   })
   await step('team report row opens', async () => { await go('/daily?view=team'); await page.locator('tbody button[aria-expanded]').first().focus(); await press('Enter'); return !!await page.locator('button[aria-expanded=true]').count() })
   await step('availability is marked with arrows and Space', async () => {
