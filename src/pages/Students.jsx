@@ -9,7 +9,9 @@ import StudentImport from '../components/StudentImport'
 import CourseCover from '../components/CourseCover'
 import { STUDENT_STATUSES, enrolmentProgress } from '../data/training'
 import { currentPlan } from '../data/plans'
-import { fmtDate, today } from '../data/dates'
+import { addDaysIso, fmtDate, mondayOf, today } from '../data/dates'
+import { ClassTrack } from '../components/Tracks'
+import { BookSession } from '../components/SessionDialogs'
 
 export const studentFields = [
   { name: 'name', label: 'Student name', required: true },
@@ -35,11 +37,60 @@ function StudentCard({ s, progress, next, courses, memberName }) {
   )
 }
 
+const VIEWS = [['list', 'By next class'], ['cards', 'Cards']]
+
+/** One student on a line: the course, how far they are, and the next class or a button to book it. */
+function StudentRow({ s, progress, next, courses, memberName, onBook }) {
+  const main = progress[0], course = main && courses.find((c) => c.id === main.e.courseId)
+  return (
+    <li className="relative grid items-center gap-x-5 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.03] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem]">
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={s.name} size="h-10 w-10" />
+        <div className="min-w-0"><Link to={`/students/${s.id}`} className="card-open block font-medium text-zinc-100">{s.name}</Link><p className="truncate text-xs text-zinc-500">{[s.school, s.grade].filter(Boolean).join(', ') || 'No school added'}</p></div>
+      </div>
+      {main ? (
+        <div className="min-w-0"><p className="flex justify-between gap-3 text-sm"><span className="truncate text-zinc-200">{course?.name}{progress.length > 1 && `, and ${progress.length - 1} more`}</span><span className="shrink-0 text-xs tabular-nums text-zinc-500">{main.done} of {main.planned}</span></p>
+          <div className="my-1.5"><ClassTrack done={main.done} booked={next ? main.upcoming : 0} planned={main.planned} /></div><p className="truncate text-xs text-zinc-500">with {memberName(main.e.trainerId)}</p></div>
+      ) : <p className="text-sm text-zinc-500">No course yet</p>}
+      <div className="md:text-right">
+        {next ? <><p className="text-sm font-medium text-zinc-100">{fmtDate(next.date)}</p><p className="text-xs tabular-nums text-zinc-500">{next.start}–{next.end}</p></>
+          : onBook ? <button type="button" className="btn-primary relative z-[2] h-8 px-3 text-xs" onClick={onBook} aria-label={`Book a class for ${s.name}`}>Book a class</button> : s.status !== 'Active' && <Badge value={s.status} />}
+      </div>
+    </li>
+  )
+}
+
+/** Sorted by what needs doing: nobody booked first, then by when the next class is. */
+function StudentList({ rows, runs, ...rest }) {
+  const [booking, setBooking] = useState('')
+  const t0 = today(), sunday = addDaysIso(mondayOf(t0), 6)
+  const groups = [['No class booked', 'Book the next class for these students.'], ['Not on a course yet', 'Open the student to choose a course.'], ['Today'], ['This week'], ['Later'], ['Not active now']].map(([title, hint]) => ({ title, hint, list: [] }))
+  rows.forEach((r) => {
+    const g = r.next ? (r.next.date === t0 ? 2 : r.next.date <= sunday ? 3 : 4) : r.s.status !== 'Active' ? 5 : r.ens.some((e) => e.status === 'Active') ? 0 : r.ens.length ? 5 : 1
+    groups[g].list.push(r)
+  })
+  const when = (r) => (r.next ? r.next.date + r.next.start : '')
+  return (
+    <div className="space-y-6">
+      {groups.filter((g) => g.list.length).map((g) => (
+        <section key={g.title} className="anim-item">
+          <h2 className="font-display text-xl font-bold tracking-tight">{g.title}<span className="ml-2 text-base text-zinc-500">{g.list.length}</span></h2>
+          {g.hint && runs && <p className="text-sm text-zinc-500">{g.hint}</p>}
+          <ul className="panel mt-3 divide-y divide-zinc-700/70 overflow-hidden">
+            {g.list.sort((a, b) => when(a).localeCompare(when(b)) || a.s.name.localeCompare(b.s.name)).map((r) => { const e = r.ens.find((x) => x.status === 'Active'); return <StudentRow key={r.s.id} {...r} {...rest} onBook={runs && e && r.s.status === 'Active' ? () => setBooking(e.id) : null} /> })}
+          </ul>
+        </section>
+      ))}
+      {booking && <BookSession open enrolmentId={booking} onClose={() => setBooking('')} />}
+    </div>
+  )
+}
+
 export default function Students() {
   const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, can, sees, me } = useStore()
   const runs = can('classes')
   const [group, setGroup] = useState('')
-  const [view, setView] = useView('students')
+  const [view, setView] = useView('students', VIEWS)
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('Active')
   const [trainer, setTrainer] = useState('')
@@ -70,41 +121,11 @@ export default function Students() {
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           {sees('classes') && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
           {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-9 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
-          <ViewToggle view={view} setView={setView} />
+          <ViewToggle view={view} setView={setView} options={VIEWS} />
       </div>
-      {view === 'cards' ? (rows.length ? (
-        <Cards>
-          {rows.map((r) => <li key={r.s.id} className="anim-item"><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}
-        </Cards>
-      ) : <EmptyState text={students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />) : (
-        <div className="panel overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead><tr className="border-b border-white/[0.06] text-left text-xs text-zinc-500">
-              <th className="px-4 py-2.5 font-medium">Student</th><th className="px-3 py-2.5 font-medium">Course and progress</th><th className="px-3 py-2.5 font-medium">Trainer</th><th className="px-3 py-2.5 font-medium">Next session</th><th className="px-3 py-2.5 font-medium">Status</th>
-            </tr></thead>
-            <tbody>
-              {rows.map(({ s, progress, next }) => (
-                <tr key={s.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
-                  <td className="px-4 py-2.5"><Link to={`/students/${s.id}`} className="flex items-center gap-2.5 hover:text-brand-400"><Avatar name={s.name} size="h-7 w-7" /><span><span className="block font-medium">{s.name}</span><span className="block text-xs text-zinc-500">{[s.school, s.grade, s.className].filter(Boolean).join(', ')}</span></span></Link></td>
-                  <td className="px-3 py-2.5">
-                    {progress.map(({ e, done, planned, pct }) => (
-                      <div key={e.id} className="mb-1 last:mb-0">
-                        <div className="flex justify-between gap-3 text-xs"><span className="text-zinc-300">{courses.find((c) => c.id === e.courseId)?.name}</span><span className="tabular-nums text-zinc-500">{done}/{planned}</span></div>
-                        <div className="mt-1 h-1.5 w-56 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>
-                      </div>
-                    ))}
-                    {!progress.length && <span className="text-xs text-zinc-500">Not enrolled</span>}
-                  </td>
-                  <td className="px-3 py-2.5 text-zinc-300">{[...new Set(progress.map(({ e }) => memberName(e.trainerId)))].join(', ') || '—'}</td>
-                  <td className="px-3 py-2.5 text-zinc-400">{next ? `${fmtDate(next.date)} ${next.start}` : '—'}</td>
-                  <td className="px-3 py-2.5"><Badge value={s.status} /></td>
-                </tr>
-              ))}
-              {!rows.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-500">{students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'}</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {!rows.length ? <EmptyState text={students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />
+        : view === 'cards' ? <Cards>{rows.map((r) => <li key={r.s.id} className="anim-item"><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}</Cards>
+          : <StudentList rows={rows} runs={runs} courses={courses} memberName={memberName} />}
       {adding && <AddStudent fields={studentFields} onClose={() => setAdding(false)} />}
     </>
   )

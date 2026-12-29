@@ -1,21 +1,20 @@
 // Work in schools: after-school activities (attendance and a report per session) and school programs (weekly or monthly reports, slides).
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
-import { CalendarClock, CalendarDays, CalendarPlus, FileText, GraduationCap, ImagePlus, Pencil, Plus, Printer, School, UserRound, X } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, FileText, GraduationCap, ImagePlus, Pencil, Plus, Printer, School, UserRound, X } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, EmptyState, Modal, PageHeader, Pills } from '../components/ui'
-import { Card, CardButton, Cards, DateFace, Face, Facts, SceneCover, Section } from '../components/ui/card'
-import CourseCover from '../components/CourseCover'
+import { Badge, DateLeaf, EmptyState, Modal, PageHeader, People, Pills } from '../components/ui'
+import { Facts } from '../components/ui/card'
 import { Materials, Photos } from '../components/Media'
 import { useOpenParam } from '../components/useOpenParam'
 import { uploadMedia } from '../data/media'
 import { isTrainer } from '../data/training'
 import { GROUP_STATUSES, KINDS, cameTo, lastPeriods, meetsOn, periodStart, periodText, reportState, scheduleText } from '../data/schools'
-import { DAY_NAMES, fmtDate, fmtDay, today } from '../data/dates'
+import { DAY_NAMES, addDaysIso, fmtDate, fmtDay, mondayOf, today } from '../data/dates'
 
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const Problem = ({ children }) => <p role="alert" className="text-sm font-medium text-rose-400">{children}</p>
+const tint = (name) => `var(--color-tint-${([...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 8) + 1})`
 const names = (text) => [...new Set(text.split(/[\n,;]+/).map((t) => t.trim()).filter(Boolean))]
 
 /** Set up or change a group. Only whoever is in charge of schools gets here. */
@@ -153,8 +152,65 @@ function LogForm({ group: g, log: opened, date, onClose }) {
   )
 }
 
+/** The week as a timetable: which club is where, who teaches it, and whether its report is in. */
+function Timetable({ list }) {
+  const { schoolLogs, memberName } = useStore()
+  const [week, setWeek] = useState(mondayOf())
+  const t0 = today(), days = DAY_NAMES.map((name, i) => [name, addDaysIso(week, i)])
+  const on = (d) => list.filter((g) => meetsOn(g, d)).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'))
+  const shown = days.filter(([, d], i) => i < 5 || on(d).length)
+  const rest = list.filter((g) => !days.some(([, d]) => meetsOn(g, d)))
+  const stateOf = (g, d) => {
+    const log = schoolLogs.find((l) => l.groupId === g.id && l.date === d)
+    if (log) return log.held ? ['Report is in', 'text-emerald-400'] : ['No session', 'text-zinc-500']
+    return Date.parse(`${d}T${g.end || '18:00'}:00+04:00`) <= Date.now() ? ['Report missing', 'text-rose-400'] : ['Coming up', 'text-zinc-500']
+  }
+  return (<>
+    <div className="mb-3 flex items-center gap-2">
+      <button type="button" className="btn-ghost h-9 w-9 justify-center p-0" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
+      <h2 className="font-display text-xl font-bold tracking-tight" aria-live="polite">{week === mondayOf(t0) ? 'This week' : `${fmtDate(week)} – ${fmtDate(addDaysIso(week, 6))}`}</h2>
+      <button type="button" className="btn-ghost h-9 w-9 justify-center p-0" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button>
+    </div>
+    <ol className="panel grid auto-cols-fr divide-y divide-zinc-700/70 overflow-hidden lg:grid-flow-col lg:divide-x lg:divide-y-0">
+      {shown.map(([name, d]) => (
+        <li key={d} className={`min-w-0 p-3 lg:min-h-56 ${d === t0 ? 'bg-sun/20' : ''}`}>
+          <p className="mb-2 flex items-baseline gap-1.5 text-sm text-zinc-500">{name}<span className="font-display text-lg font-bold text-zinc-100">{Number(d.slice(8))}</span>{d === t0 && <span className="text-xs">today</span>}</p>
+          {on(d).length ? <ul className="space-y-2">{on(d).map((g) => { const [text, tone] = stateOf(g, d); return (
+            <li key={g.id}><Link to={`/schools/${g.id}`} className="block rounded-md border-l-4 bg-zinc-800 p-2.5 transition-colors hover:bg-zinc-700" style={{ borderColor: tint(g.school) }}>
+              <span className="block text-xs tabular-nums text-zinc-400">{g.start ? `${g.start}${g.end ? `–${g.end}` : ''}` : 'No time'}</span>
+              <span className="block font-display text-base font-bold leading-snug tracking-tight text-zinc-100">{g.name}</span><span className="block text-xs text-zinc-300">{g.school}</span>
+              <span className="mt-2 flex items-center gap-1.5 text-xs text-zinc-300">{g.trainerIds.length ? <><People names={g.trainerIds.map(memberName)} max={2} size="h-5 w-5" /><span className="truncate">{g.trainerIds.map((id) => memberName(id).split(' ')[0]).join(', ')}</span></> : 'No trainer yet'}</span>
+              <span className={`mt-1.5 block text-xs font-medium ${tone}`}>{text}</span></Link></li>) })}</ul> : <p className="text-xs text-zinc-500">Nothing on</p>}
+        </li>
+      ))}
+    </ol>
+    {rest.length > 0 && <section className="mt-6"><h2 className="mb-3 font-display text-xl font-bold tracking-tight">Not on this week</h2>
+      <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{rest.map((g) => <li key={g.id}><Link to={`/schools/${g.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-white/[0.03]"><span className="min-w-48 flex-1"><span className="font-medium text-zinc-100">{g.name}</span><span className="text-zinc-500">, {g.school}</span></span><span className="text-zinc-500">{scheduleText(g) || 'No days set'}</span><Badge value={g.status} /></Link></li>)}</ul></section>}
+  </>)
+}
+
+/** School programs with the last four reports of each, so a gap is easy to see. */
+function Programs({ list }) {
+  const { schoolLogs, memberName } = useStore()
+  return (
+    <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
+      {list.map((g) => {
+        const last = lastPeriods(g.reportEvery).filter((d, i) => !i || (g.reportEvery === 'week' ? addDaysIso(d, 6) : `${d.slice(0, 7)}-31`) >= [g.startDate || '', (g.createdAt || '').slice(0, 10)].sort().at(-1)).reverse()
+        return (
+          <li key={g.id} className="anim-item relative grid items-center gap-x-6 gap-y-3 p-5 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="flex min-w-0 items-center gap-4"><span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: tint(g.school) }}><School size={22} /></span>
+              <div className="min-w-0"><Link to={`/schools/${g.id}`} className="card-open font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{g.school}</Link><p className="text-sm text-zinc-500">{[g.name, g.grades, g.trainerIds.map(memberName).join(' and ')].filter(Boolean).join(', ')}</p>{g.status !== 'Active' && <Badge value={g.status} />}</div></div>
+            {g.status === 'Active' && <ol aria-label={`Latest reports, ${g.school}`} className="flex flex-wrap gap-2">{last.map((d, i) => { const ok = schoolLogs.some((l) => l.groupId === g.id && l.kind === g.reportEvery && l.date === d), now = i === last.length - 1; return (
+              <li key={d} className={`flex min-w-24 items-center gap-2 rounded-md px-3 py-2 text-xs ${ok ? 'bg-emerald-500/15 text-emerald-400' : now ? 'bg-zinc-800 text-zinc-300' : 'bg-rose-500/10 text-rose-400'}`}>{ok ? <Check size={14} aria-hidden="true" /> : now ? <CalendarClock size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}<span><span className="block font-medium">{g.reportEvery === 'week' ? fmtDate(d) : new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short' })}</span>{ok ? 'Report in' : now ? 'Due now' : 'Missing'}</span></li>) })}</ol>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function Schools() {
-  const { schoolGroups, schoolLogs, can, sees, memberName } = useStore()
+  const { schoolGroups, can, sees } = useStore()
   const runs = can('schools'), all = sees('schools')
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
@@ -168,18 +224,7 @@ export default function Schools() {
         action={runs && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> {activity ? 'Add activity' : 'Add program'}</button>} />
       <div className="mb-5"><Pills label="Kind" value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} options={[['activity', 'After-school activities', count('activity')], ['program', 'School programs', count('program')]]} /></div>
       {!list.length ? <EmptyState text={runs ? (activity ? 'No after-school activities yet. Press Add activity and choose the school, the days and the trainer.' : 'No school programs yet. Press Add program and choose the school and its trainers.') : all ? 'Nothing here yet.' : 'You are not assigned to one yet. Whoever is in charge of Schools adds you, and it appears here.'} /> : (
-        <Cards>
-          {list.map((g) => {
-            const st = reportState(g, schoolLogs), logs = schoolLogs.filter((l) => l.groupId === g.id && l.held)
-            return (
-              <li key={g.id} className="anim-item">
-                <Card to={`/schools/${g.id}`} cover={<SceneCover page="/schools" name={g.school} />} badge={g.status} face={g.trainerIds.length ? <Avatar name={memberName(g.trainerIds[0])} size="h-12 w-12" /> : <Face icon={School} />}
-                  title={g.name} meta={[g.school, g.grades].filter(Boolean).join(', ')} figure={logs.length} line={activity ? `${logs.length === 1 ? 'session' : 'sessions'} done${g.students.length ? `, ${many(g.students.length, 'student')}` : ''}` : `${logs.length === 1 ? 'report' : 'reports'} written`} sub={g.trainerIds.length ? `With ${g.trainerIds.map(memberName).join(', ')}` : 'No trainer yet'}
-                  foot={<><CalendarClock size={15} aria-hidden="true" /><span>{scheduleText(g) || 'No days set'}{g.status === 'Active' && <span className={`block text-xs ${st.ok ? 'text-zinc-500' : 'font-medium text-rose-400'}`}>{st.text}</span>}</span></>} />
-              </li>
-            )
-          })}
-        </Cards>
+        (activity ? <Timetable list={list} /> : <Programs list={list} />)
       )}
       {adding && <GroupForm kind={tab} onClose={() => setAdding(false)} />}
     </>
@@ -189,16 +234,20 @@ export default function Schools() {
 function Report({ l, onEdit }) {
   const { memberName, me, can } = useStore()
   const { came, of, away } = cameTo(l)
-  const session = l.kind === 'session', edits = l.trainerId === me || can('schools')
+  const session = l.kind === 'session'
   return (
-    <li className="anim-item">
-      <Card onClick={edits ? () => onEdit(l) : undefined} cover={<CourseCover course={{ name: l.covered || 'Session' }} className="h-28 rounded-t-lg" />} badge={l.held ? (session ? 'Done' : <AxBadge label={l.kind === 'week' ? 'Week' : 'Month'} variant="neutral" />) : 'Cancelled'} face={<DateFace date={l.date} />}
-        title={l.held ? l.covered : `No session${l.covered ? `: ${l.covered}` : ''}`} meta={[session ? fmtDay(l.date) : l.kind === 'week' ? `Week of ${fmtDate(l.date)}` : periodText('month', l.date), session && l.start && l.end && `${l.start}–${l.end}`].filter(Boolean).join(', ')}
-        ring={l.held && of ? { pct: Math.round((came / of) * 100), text: `${came}/${of}`, label: `${came} of ${of} present` } : undefined} figure={l.held && !of && came ? came : undefined} line={l.held ? (of || came ? (of ? 'came to the class' : came === 1 ? 'student' : 'students') : memberName(l.trainerId)) : undefined} sub={of ? (away.length ? `Absent: ${away.join(', ')}` : 'Nobody was absent') : undefined}
-        foot={`By ${memberName(l.trainerId)}`} actions={edits && <CardButton onClick={() => onEdit(l)} aria-label={`Edit the report of ${fmtDate(l.date)}`}><Pencil size={13} aria-hidden="true" /> Edit</CardButton>}>
-        {(l.activities || l.next) && <div className="space-y-1 text-sm">{l.activities && <p className="text-zinc-300">{l.activities}</p>}{l.next && <p className="text-zinc-500">Next: {l.next}</p>}</div>}
-        <div className="relative z-[2] empty:hidden"><Photos owner={{ logId: l.id }} bare /></div>
-      </Card>
+    <li className="flex items-start gap-4 py-4">
+      {session ? <DateLeaf date={l.date} tone={l.held ? 'var(--color-leaf)' : undefined} /> : <span className="flex w-20 shrink-0 flex-col rounded-md bg-zinc-800 px-1.5 py-2 text-center text-xs text-zinc-300"><span className="font-semibold text-zinc-100">{l.kind === 'week' ? 'Week' : 'Month'}</span>{l.kind === 'week' ? fmtDate(l.date) : periodText('month', l.date)}</span>}
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="font-medium text-zinc-100">{l.held ? l.covered : `No session${l.covered ? `: ${l.covered}` : ''}`}</p>
+          {(l.trainerId === me || can('schools')) && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => onEdit(l)} aria-label={`Edit the report of ${fmtDate(l.date)}`}><Pencil size={13} aria-hidden="true" /> Edit</button>}
+        </div>
+        {l.activities && <p className="mt-1 text-zinc-300">{l.activities}</p>}
+        {l.next && <p className="mt-1 text-zinc-500">Next: {l.next}</p>}
+        <p className="mt-1.5 text-xs text-zinc-500">{[memberName(l.trainerId), session && l.start && l.end && `${l.start}–${l.end}`, l.held && (of ? `${came} of ${of} present` : came ? many(came, 'student') : ''), away.length > 0 && `absent: ${away.join(', ')}`].filter(Boolean).join(', ')}</p>
+        <div className="mt-2 empty:hidden"><Photos owner={{ logId: l.id }} bare /></div>
+      </div>
     </li>
   )
 }
@@ -209,13 +258,24 @@ function Roster({ g, logs, mayEdit }) {
   const [text, setText] = useState(null)
   const [problem, setProblem] = useState('')
   const held = logs.filter((l) => Object.keys(l.attendance || {}).length)
+  const sheet = held.slice(0, 8).reverse() // the last eight sessions, oldest first
   const all = [...new Set([...g.students, ...held.flatMap((l) => Object.keys(l.attendance))])]
   const save = async (e) => { e.preventDefault(); if (await update('schoolGroups', g.id, { students: names(text) })) setText(null); else setProblem('That did not save. Try again.') }
   return (
     <section className="panel p-5">
-      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">Students ({g.students.length})</h2>{mayEdit && text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
+      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">{all.length ? 'Attendance' : 'Students'} <span className="text-base text-zinc-500">{g.students.length}</span></h2>{mayEdit && text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
       {text !== null ? <form onSubmit={save} className="mt-3 space-y-2"><label className="label" htmlFor="ro-names">One name per line</label><textarea id="ro-names" rows={10} className="input" value={text} onChange={(e) => setText(e.target.value)} />{problem && <Problem>{problem}</Problem>}<div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setText(null)}>Cancel</button><button type="submit" className="btn-primary">Save list</button></div></form>
-        : all.length ? <ul className="mt-2 divide-y divide-zinc-800 text-sm">{all.map((n) => { const there = held.filter((l) => n in l.attendance); return <li key={n} className="flex items-center justify-between gap-3 py-2"><span className="text-zinc-200">{n}{!g.students.includes(n) && <span className="text-zinc-500">, left</span>}</span><span className="text-xs tabular-nums text-zinc-500">{there.length ? `${there.filter((l) => l.attendance[n] === 'Present').length} of ${there.length} sessions` : 'No sessions yet'}</span></li> })}</ul>
+        : all.length ? (
+          <div tabIndex={0} role="region" aria-label="Attendance sheet" className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-zinc-700/70 text-xs text-zinc-500"><th scope="col" className="py-2 pr-4 text-left font-normal">Student</th>{sheet.map((l) => <th key={l.id} scope="col" className="whitespace-nowrap px-2 py-2 text-center font-normal">{fmtDate(l.date)}</th>)}<th scope="col" className="py-2 pl-4 text-right font-normal">Came</th></tr></thead>
+              <tbody className="divide-y divide-zinc-700/50">{all.map((n) => { const there = held.filter((l) => n in l.attendance); return (
+                <tr key={n}><th scope="row" className="whitespace-nowrap py-2 pr-4 text-left font-medium text-zinc-200">{n}{!g.students.includes(n) && <span className="font-normal text-zinc-500">, left</span>}</th>
+                  {sheet.map((l) => { const v = l.attendance[n]; return <td key={l.id} className="px-2 py-2 text-center">{v === 'Present' ? <span role="img" aria-label="Present" className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"><Check size={14} /></span> : v ? <span role="img" aria-label="Absent" className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/10 text-rose-400"><X size={14} /></span> : <span className="text-zinc-500">–</span>}</td> })}
+                  <td className="whitespace-nowrap py-2 pl-4 text-right text-xs tabular-nums text-zinc-400">{there.length ? `${there.filter((l) => l.attendance[n] === 'Present').length} of ${there.length}` : 'No sessions yet'}</td></tr>) })}</tbody>
+            </table>
+          </div>
+        )
           : <p className="mt-2 text-sm text-zinc-500">Add the names once, then tick them off after each session.</p>}
     </section>
   )
@@ -247,11 +307,15 @@ export function SchoolDetail() {
           {(runs || mine) && !previewing && <button className="btn-primary" onClick={start}><CalendarPlus size={16} /> {activity ? 'Add session report' : `Add ${g.reportEvery === 'week' ? 'weekly' : 'monthly'} report`}</button>}
         </div>} />
       <Facts items={facts}>{g.note && <p className="mt-4 whitespace-pre-wrap text-sm text-zinc-300">{g.note}</p>}</Facts>
-      <Section title={activity ? 'Sessions' : 'Weekly and monthly reports'} count={logs.length} />
-      {logs.length ? <Cards>{logs.map((l) => <Report key={l.id} l={l} onEdit={setOpenLog} />)}</Cards> : <EmptyState text={(runs || mine) ? 'No reports yet. Add the first one with the green button at the top.' : 'No reports yet.'} />}
-      <div className={`mt-8 grid items-start gap-5 ${activity ? 'lg:grid-cols-2' : ''}`}>
+      <div className="mt-5 space-y-5">
         {activity && <Roster g={g} logs={logs} mayEdit={runs || mine} />}
-        <Materials owner={{ groupId: g.id }} mayAdd={(runs || mine) && !previewing} />
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">{activity ? 'Sessions' : 'Weekly and monthly reports'} <span className="text-base text-zinc-500">{logs.length}</span></h2>
+            {logs.length ? <ul className="divide-y divide-zinc-800">{logs.map((l) => <Report key={l.id} l={l} onEdit={setOpenLog} />)}</ul> : <p className="mt-2 text-sm text-zinc-500">No reports yet.</p>}
+          </section>
+          <Materials owner={{ groupId: g.id }} mayAdd={(runs || mine) && !previewing} />
+        </div>
       </div>
       {editing && <GroupForm group={g} kind={g.kind} onClose={() => setEditing(false)} />}
       {(openLog || day) && (runs || mine || openLog) && <LogForm key={openLog?.id || day} group={g} log={openLog || there || null} date={day} onClose={() => { setOpenLog(null); setAddDate('') }} />}

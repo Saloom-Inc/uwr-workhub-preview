@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Plus, Trash2, ArrowRightLeft, Sparkles, CalendarDays, Printer } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, ArrowRightLeft, Sparkles, CalendarDays, Printer } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
-import { Avatar, EmptyState, Modal, PageHeader, People } from '../components/ui'
-import { Card, Cards, DateFace, SceneCover, Section } from '../components/ui/card'
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
+import { Avatar, DateLeaf, EmptyState, Modal, PageHeader, People, Ring } from '../components/ui'
 import { TEAMS, ACTION_STATUSES } from '../data/constants'
 import { teamsOf } from '../data/teams'
 import { today, mondayOf, addDaysIso, fmtDate, DAY_NAMES } from '../data/dates'
@@ -121,6 +119,7 @@ export function useMyMeetingActions() {
 
 export default function Meetings() {
   const { meetings, teamActions, update, memberName } = useStore()
+  const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const mine = useMyMeetingActions()
   const t0 = today()
@@ -151,21 +150,31 @@ export default function Meetings() {
         ) : <p className="px-5 pb-5 pt-2 text-sm text-zinc-500">Nothing open for you this week.</p>}
       </section>
 
-      <Section title="All meetings" count={rows.length} />
-      {rows.length ? (
-        <Cards>
-          {rows.map((m) => {
-            const acts = teamActions.filter((a) => a.meetingId === m.id), done = acts.filter((a) => a.status === 'Done').length
-            return (
-              <li key={m.id} className="anim-item">
-                <Card to={`/meetings/${m.id}`} cover={<SceneCover page="/meetings" name={m.title} />} badge={<AxBadge label={m.date === t0 ? 'Today' : m.notes ? 'Minutes written' : 'No minutes yet'} variant={m.date === t0 ? 'success' : 'neutral'} />} face={<DateFace date={m.date} />}
-                  title={m.title} meta={m.teams.join(', ')} ring={{ pct: acts.length ? Math.round((done / acts.length) * 100) : 0, text: `${done}/${acts.length}`, label: `${done} of ${acts.length} actions done` }} line={acts.length ? `${done} of ${acts.length} actions done` : 'No actions yet'} sub={fmtDate(m.date)}
-                  foot={m.attendees.length ? <People names={m.attendees.map(memberName)} max={5} /> : 'Nobody added yet'} />
-              </li>
-            )
-          })}
-        </Cards>
-      ) : <EmptyState text={`No meetings yet. Start the first one with New meeting, for example the ${SERIES[0].title} on Monday.`} />}
+      <section className="anim-item panel">
+        <h2 className="px-5 pb-1 pt-4 font-display text-base font-bold tracking-tight text-zinc-100">All meetings</h2>
+        {rows.length ? (
+          <ul className="divide-y divide-zinc-700/70">
+            {rows.map((m) => {
+              const acts = teamActions.filter((a) => a.meetingId === m.id)
+              const done = acts.filter((a) => a.status === 'Done').length
+              return (
+                <li key={m.id}>
+                  <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
+                    <DateLeaf date={m.date} tone={m.date === t0 ? 'var(--color-leaf)' : undefined} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-lg font-bold tracking-tight text-zinc-100">{m.title}</span>
+                      <span className="block truncate text-sm text-zinc-500">{m.teams.join(', ')}{m.notes ? '' : ', no minutes yet'}</span>
+                    </span>
+                    <span className="hidden sm:block"><People names={m.attendees.map(memberName)} max={4} /></span>
+                    {acts.length ? <Ring pct={Math.round((done / acts.length) * 100)} size={48} label={`${done} of ${acts.length} actions done`}>{done}/{acts.length}</Ring> : <span className="w-12 text-center text-xs text-zinc-500">No actions</span>}
+                    <ChevronRight size={16} className="text-zinc-500" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : <div className="p-5"><EmptyState text={`No meetings yet. Start the first one with New meeting, for example the ${SERIES[0].title} on Monday.`} /></div>}
+      </section>
 
       <Modal open={creating} title="New meeting" onClose={() => setCreating(false)} width={560}>
         <NewMeeting onClose={() => setCreating(false)} />

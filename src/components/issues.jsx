@@ -3,8 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User, CornerDownRight, ListTree } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge } from './ui'
-import { Card, Cards, Face, SceneCover, ViewToggle, useView } from './ui/card'
-import ProjectCover from './ProjectCover'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES, TYPE_STYLE } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
 
@@ -116,23 +114,10 @@ const COLS = [
   { key: 'due', label: 'Due', get: (t) => t.due || '9999' },
 ]
 
-function IssueCard({ t, onOpen }) {
-  const { projects, tasks, issueKey, memberName } = useStore()
-  const p = projects.find((x) => x.id === t.projectId), due = dueLabel(t.due, t.status === 'Done')
-  const all = tasks.filter((x) => x.projectId === t.projectId && !['Epic', 'Subtask'].includes(x.type))
-  const subs = subtasksOf(tasks, t.id), done = subs.filter((x) => x.status === 'Done').length
-  return (
-    <Card onClick={onOpen} cover={p ? <ProjectCover p={p} pct={all.length ? Math.round((all.filter((x) => x.status === 'Done').length / all.length) * 100) : 0} /> : <SceneCover page="/issues" />} badge={t.status} face={t.assigneeId ? <Avatar name={memberName(t.assigneeId)} size="h-12 w-12" /> : <Face icon={User} />}
-      title={t.title} meta={[issueKey(t), p?.name].filter(Boolean).join(', ')} ring={subs.length ? { pct: Math.round((done / subs.length) * 100), text: `${done}/${subs.length}`, label: `${done} of ${subs.length} subtasks done` } : undefined} figure={subs.length ? undefined : <TypeIcon type={t.type} size={22} />}
-      line={t.assigneeId ? memberName(t.assigneeId) : 'Not assigned yet'} sub={subs.length ? `${done} of ${subs.length} subtasks done` : t.type} foot={<span className={due.tone}>{due.text}</span>} actions={<Badge value={t.priority} kind="priority" />} />
-  )
-}
-
 export function IssueList({ issues, showProject = false }) {
   const store = useStore()
   const { issueKey, memberName, projects } = store
   const open = useOpenIssue()
-  const [view, setView] = useView('issues')
   const [sort, setSort] = useState({ key: 'due', dir: 1 })
   const rows = useMemo(() => {
     const col = COLS.find((c) => c.key === sort.key)
@@ -151,9 +136,8 @@ export function IssueList({ issues, showProject = false }) {
     return out
   }, [issues, sort, store])
   if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
-  return (<>
-    <div className="mb-5 flex items-center"><p className="text-sm text-zinc-500" role="status">{issues.length} {issues.length === 1 ? 'issue' : 'issues'}</p><ViewToggle view={view} setView={setView} /></div>
-    {view === 'cards' ? <Cards>{rows.map(({ t }) => <li key={t.id} className="anim-item"><IssueCard t={t} onOpen={() => open(t.id)} /></li>)}</Cards> : <div className="panel overflow-x-auto">
+  return (
+    <div className="panel overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-white/10 text-left text-xs text-zinc-500">
@@ -188,6 +172,6 @@ export function IssueList({ issues, showProject = false }) {
           })}
         </tbody>
       </table>
-    </div>}
-  </>)
+    </div>
+  )
 }

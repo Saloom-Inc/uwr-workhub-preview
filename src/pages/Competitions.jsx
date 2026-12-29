@@ -4,11 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Banknote, CalendarClock, CalendarDays, ExternalLink, MapPin, Pencil, Plus, Printer, UserPlus, UserRound, UsersRound } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
-import { Card, CardButton, Cards, DateFace, Face, Facts, SceneCover, Section, ViewToggle, useView } from '../components/ui/card'
+import { Facts } from '../components/ui/card'
+import { pageArt } from '../components/PageArt'
 import { AddEntrants } from '../components/Competing'
 import { ENTRY_STATUSES, closing, inOrder, isOver, phaseOf } from '../data/competitions'
 import { isTrainer } from '../data/training'
-import { fmtDay } from '../data/dates'
+import { daysFromToday, fmtDate, fmtDay } from '../data/dates'
+
+const PodiumArt = pageArt('/competitions').Art
 
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const useCoaches = () => useStore().members.filter((m) => isTrainer(m) || ['ops', 'admin'].includes(m.access) || (m.alsoTeams || []).includes('Competitions')).map((m) => ({ value: m.id, label: m.name }))
@@ -38,20 +41,36 @@ export default function Competitions() {
         action={runs && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add competition</button>} />
       <div className="mb-5"><Pills label="When" value={show} onChange={setShow} options={[['coming', 'Coming up'], ['past', 'Finished']]} /></div>
       {!list.length ? <EmptyState text={show === 'past' ? 'No finished competitions yet.' : runs ? 'No competitions yet. Press Add competition, for example FTC or WRO.' : 'No competitions coming up.'} /> : (
-        <Cards>
+        <ul className="space-y-5">
           {list.map((c) => {
             const inIt = entries.filter((e) => e.competitionId === c.id && e.status !== 'Withdrawn'), waiting = inIt.filter((e) => e.status === 'To register').length
             const teams = compTeams.filter((t) => t.competitionId === c.id), close = closing(c, waiting), done = inIt.length - waiting
+            const days = daysFromToday(c.eventDate), over = isOver(c), won = teams.filter((t) => t.result)
             return (
-              <li key={c.id} className="anim-item">
-                <Card to={`/competitions/${c.id}`} cover={<SceneCover page="/competitions" name={c.name} />} badge={phaseOf(c)} face={<DateFace date={c.eventDate} />}
-                  title={c.name} meta={[c.season, c.location].filter(Boolean).join(', ') || 'Place not set yet'}
-                  ring={{ pct: inIt.length ? Math.round((done / inIt.length) * 100) : 0, label: `${done} of ${inIt.length} students registered`, text: `${done}/${inIt.length}` }} line={`${many(inIt.length, 'student')}, ${many(teams.length, 'team')}`} sub={c.coachId ? `Head coach ${memberName(c.coachId)}` : 'No head coach yet'}
-                  foot={<><CalendarClock size={15} aria-hidden="true" /><span className={close?.tone}>{close?.text || (c.eventDate ? fmtDay(c.eventDate) : 'No date yet')}</span></>} />
+              <li key={c.id} className="cover-host anim-item lift panel relative grid overflow-hidden md:grid-cols-[15rem_minmax(0,1fr)]">
+                <div className={`relative flex min-h-36 flex-col justify-center overflow-hidden px-6 py-5 text-snow ${over ? 'bg-board' : 'bg-brick'}`}>
+                  <svg aria-hidden="true" viewBox="70 0 330 200" preserveAspectRatio="xMaxYMax meet" className="absolute inset-y-0 right-0 h-full w-3/5 opacity-40"><PodiumArt /></svg>
+                  <span className="relative font-display text-6xl font-bold leading-none tracking-tight tabular-nums">{!c.eventDate ? '?' : over ? fmtDate(c.eventDate).split(' ').at(-1) : Math.max(0, days)}</span>
+                  <span className="relative mt-1 text-sm font-medium">{!c.eventDate ? 'No date yet' : over ? new Date(`${c.eventDate}T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : days <= 0 ? 'On now' : days === 1 ? 'day to go' : 'days to go'}</span>
+                </div>
+                <div className="flex min-w-0 flex-col gap-4 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0"><h2><Link to={`/competitions/${c.id}`} className="card-open font-display text-2xl font-bold leading-tight tracking-tight text-zinc-100">{c.name}</Link></h2>
+                      <p className="mt-1 text-sm text-zinc-500">{[c.season, c.eventDate && fmtDay(c.eventDate), c.location, c.coachId && `coach ${memberName(c.coachId)}`].filter(Boolean).join(', ')}</p></div>
+                    <Badge value={phaseOf(c)} />
+                  </div>
+                  {over ? <p className="text-sm text-zinc-300">{won.length ? won.map((t) => `${t.name}: ${t.result}`).join(', ') : `${many(inIt.length, 'student')} took part. No result added.`}</p> : (
+                    <div className="mt-auto grid items-end gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <div><p className="flex justify-between gap-3 text-sm"><span className="font-medium text-zinc-200">{inIt.length ? `${done} of ${inIt.length} students registered` : 'No students added yet'}</span>{close && <span className={close.tone}>{close.text}</span>}</p>
+                        <span aria-hidden="true" className="mt-2 block h-2.5 overflow-hidden rounded-full bg-zinc-700"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${inIt.length ? (done / inIt.length) * 100 : 0}%` }} /></span></div>
+                      <p className="text-sm text-zinc-300">{teams.length ? `Teams: ${teams.map((t) => t.name).join(', ')}` : 'No teams yet'}</p>
+                    </div>
+                  )}
+                </div>
               </li>
             )
           })}
-        </Cards>
+        </ul>
       )}
       <Modal open={adding} title="Add competition" onClose={() => setAdding(false)}>
         <RecordForm fields={fields(coaches)} submitLabel="Add competition" onSubmit={async (d) => { const c = await add('competitions', d); if (c) navigate(`/competitions/${c.id}`) }} />
@@ -77,38 +96,20 @@ function EntryRow({ e, teams, mayEdit, mayMove }) {
   )
 }
 
-/** One student in the competition: what is still missing before they are registered. */
-function EntryCard({ e, teams, mayEdit, mayMove }) {
-  const { students, update, remove, can } = useStore()
-  const s = students.find((x) => x.id === e.studentId)
-  if (!s) return null
-  const steps = [['consent', 'Parent consent', !!e.consent], ['feePaid', 'Fee paid', !!e.feePaid], ['', 'Registration', !['To register', 'Withdrawn'].includes(e.status)]]
-  const done = steps.filter(([, , ok]) => ok).length, left = steps.filter(([, , ok]) => !ok).map(([, l]) => l.toLowerCase())
-  const team = teams.find((t) => t.id === e.teamId)
+/** One team as a checklist: who is in it, and what each student still needs. */
+function TeamSheet({ team, title, list, teams, mayEdit, mayMove, onEdit }) {
+  const { memberName } = useStore()
+  const ready = list.filter((e) => e.consent && e.feePaid && !['To register', 'Withdrawn'].includes(e.status)).length
   return (
-    <li className="anim-item">
-      <Card to={`/students/${s.id}`} cover={<SceneCover page="/competitions" name={team?.name || s.name} />} badge={e.status} face={<Avatar name={s.name} size="h-12 w-12" />}
-        title={s.name} meta={[s.grade, s.school].filter(Boolean).join(', ') || 'No school added'} ring={{ pct: Math.round((done / 3) * 100), text: `${done}/3`, label: `${done} of 3 steps done` }} line={team ? team.name : 'No team yet'} sub={left.length ? `Still needed: ${left.join(', ')}` : 'Everything is ready'}
-        actions={can('competitions') && e.status === 'Withdrawn' && <CardButton onClick={() => remove('entries', e.id)} aria-label={`Remove ${s.name}`}>Remove</CardButton>}>
-        <div className="relative z-[2] mt-auto space-y-2.5 border-t border-zinc-700/70 pt-3">
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {steps.slice(0, 2).map(([k, l, ok]) => <label key={k} className="flex min-h-6 items-center gap-2 text-xs text-zinc-300"><input type="checkbox" className="h-4 w-4 accent-brand-500" disabled={!mayEdit} checked={ok} onChange={(x) => update('entries', e.id, { [k]: x.target.checked })} aria-label={`${l}, ${s.name}`} />{l}</label>)}
-          </div>
-          {(mayMove || mayEdit) && <div className="grid grid-cols-2 gap-2">
-            {mayMove && <select aria-label={`Team of ${s.name}`} className="input h-8 py-0 text-xs" value={e.teamId || ''} onChange={(x) => update('entries', e.id, { teamId: x.target.value })}><option value="">No team yet</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
-            {mayEdit && <select aria-label={`Registration of ${s.name}`} className="input h-8 py-0 text-xs" value={e.status} onChange={(x) => update('entries', e.id, { status: x.target.value })}>{ENTRY_STATUSES.map((v) => <option key={v}>{v}</option>)}</select>}
-          </div>}
-        </div>
-      </Card>
-    </li>
-  )
-}
-
-function Group({ title, sub, list, teams }) {
-  return (
-    <section className="panel p-5">
-      <h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">{title}</h2>{sub && <p className="text-sm text-zinc-500">{sub}</p>}
-      {list.length ? <ul className="mt-2 divide-y divide-zinc-700/70">{list.map((e) => <EntryRow key={e.id} e={e} teams={teams} />)}</ul> : <p className="mt-3 text-sm text-zinc-500">No students yet.</p>}
+    <section className="anim-item panel overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-zinc-700/70 bg-zinc-800/60 px-5 py-3.5">
+        {team?.coachId && <Avatar name={memberName(team.coachId)} size="h-10 w-10" />}
+        <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold leading-tight tracking-tight text-zinc-100">{title}</h2>
+          {team && <p className="text-sm text-zinc-500">{[team.number && `Team ${team.number}`, team.coachId ? `coach ${memberName(team.coachId)}` : 'no coach yet', team.result && `result: ${team.result}`].filter(Boolean).join(', ')}</p>}</div>
+        {list.length > 0 && title !== 'Withdrawn' && <span className={`text-sm font-medium ${ready === list.length ? 'text-emerald-400' : 'text-zinc-300'}`}>{ready} of {list.length} ready</span>}
+        {onEdit && <button className="btn-ghost h-8 px-3 text-xs print:hidden" onClick={onEdit} aria-label={`Edit team ${title}`}><Pencil size={14} /> Edit team</button>}
+      </div>
+      {list.length ? <ul className="divide-y divide-zinc-700/70 px-5 py-1">{list.map((e) => <EntryRow key={e.id} e={e} teams={teams} mayEdit={mayEdit} mayMove={mayMove} />)}</ul> : <p className="px-5 py-4 text-sm text-zinc-500">{mayMove ? 'No students yet. Press Add students, then choose this team.' : 'You see the students of your own teams here.'}</p>}
     </section>
   )
 }
@@ -119,8 +120,6 @@ export function CompetitionDetail() {
   const runs = can('competitions')
   const [mode, setMode] = useState('')
   const [team, setTeam] = useState(null)
-  const [show, setShow] = useState('')
-  const [view, setView] = useView('entries')
   const coaches = useCoaches(), navigate = useNavigate()
   const c = competitions.find((x) => x.id === id)
   if (!c) return <p className="text-zinc-400">This competition was removed. <Link to="/competitions" className="text-brand-400 underline underline-offset-4">Back to competitions</Link></p>
@@ -128,8 +127,6 @@ export function CompetitionDetail() {
   const inIt = mine.filter((e) => e.status !== 'Withdrawn'), waiting = inIt.filter((e) => e.status === 'To register').length, close = closing(c, waiting)
   const loose = inIt.filter((e) => !teams.some((t) => t.id === e.teamId)), out = mine.filter((e) => e.status === 'Withdrawn')
   const may = (t) => runs || c.coachId === me || t?.coachId === me
-  const mayRow = (e) => may(teams.find((t) => t.id === e.teamId))
-  const picked = show === 'out' ? out : show === 'none' ? loose : inIt.filter((e) => !show || e.teamId === show)
   const facts = [[CalendarDays, 'Event', c.eventDate && `${fmtDay(c.eventDate)}${c.endDate && c.endDate !== c.eventDate ? ` to ${fmtDay(c.endDate)}` : ''}`], [MapPin, 'Place', c.location], [UserRound, 'Head coach', c.coachId && memberName(c.coachId)], [CalendarClock, 'Register by', c.registerBy && fmtDay(c.registerBy)], [Banknote, 'Fee', c.fee]].filter(([, , v]) => v)
   return (
     <>
@@ -145,38 +142,10 @@ export function CompetitionDetail() {
         {/^https?:\/\//i.test(c.link) && <a href={c.link} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-brand-400 underline underline-offset-4">Competition website <ExternalLink size={14} aria-hidden="true" /></a>}
       </Facts>
 
-      {teams.length > 0 && <div className="print:hidden">
-        <Section title="Teams" count={teams.length} />
-        <Cards>
-          {teams.map((t) => {
-            const list = inIt.filter((e) => e.teamId === t.id), done = list.filter((e) => e.status !== 'To register').length
-            return (
-              <li key={t.id} className="anim-item">
-                <Card onClick={() => { setShow(t.id); document.getElementById('cp-students')?.scrollIntoView({ block: 'start' }) }} cover={<SceneCover page="/competitions" name={t.name} />} badge={t.result || undefined} face={t.coachId ? <Avatar name={memberName(t.coachId)} size="h-12 w-12" /> : <Face icon={UsersRound} />}
-                  title={t.name} meta={t.number ? `Team ${t.number}` : 'No team number yet'} ring={{ pct: list.length ? Math.round((done / list.length) * 100) : 0, label: `${done} of ${list.length} students registered`, text: `${done}/${list.length}` }}
-                  line={many(list.length, 'student')} sub={t.coachId ? `Coach ${memberName(t.coachId)}` : 'No coach yet'} foot={list.length ? 'Open the students' : 'No students yet'}
-                  actions={runs && <CardButton onClick={() => setTeam(t)} aria-label={`Edit team ${t.name}`}><Pencil size={14} /> Edit team</CardButton>} />
-              </li>
-            )
-          })}
-        </Cards>
-      </div>}
-
-      <div id="cp-students" className="scroll-mt-20 print:hidden">
-        <Section title="Students" count={inIt.length}>
-          {(teams.length > 0 || out.length > 0) && <Pills label="Team" value={show} onChange={setShow} options={[['', 'All', inIt.length], ...teams.map((t) => [t.id, t.name, inIt.filter((e) => e.teamId === t.id).length]), ...(loose.length && teams.length ? [['none', 'No team yet', loose.length]] : []), ...(out.length ? [['out', 'Withdrawn', out.length]] : [])]} />}
-          {picked.length > 0 && <ViewToggle view={view} setView={setView} />}
-        </Section>
-        {!picked.length ? <EmptyState text={runs ? 'No students here yet. Press Add students.' : 'No students here yet. You see the students of your own teams.'} />
-          : view === 'table' ? <ul className="panel divide-y divide-zinc-700/70 px-5 py-2">{picked.map((e) => <EntryRow key={e.id} e={e} teams={teams} mayEdit={mayRow(e)} mayMove={may()} />)}</ul>
-            : <Cards>{picked.map((e) => <EntryCard key={e.id} e={e} teams={teams} mayEdit={mayRow(e)} mayMove={may()} />)}</Cards>}
-      </div>
-
-      {/* The printed list keeps its teams, whatever is picked on screen. */}
-      <div className="hidden space-y-5 print:block">
-        {teams.map((t) => <Group key={t.id} title={t.name} teams={teams} list={inIt.filter((e) => e.teamId === t.id)} sub={[t.number && `team ${t.number}`, t.coachId && `coach ${memberName(t.coachId)}`, t.result && `result: ${t.result}`].filter(Boolean).join(', ')} />)}
-        {loose.length > 0 && <Group title={teams.length ? 'No team yet' : 'Students'} list={loose} teams={teams} />}
-        {out.length > 0 && <Group title="Withdrawn" list={out} teams={teams} />}
+      <div className="mt-5 space-y-5">
+        {teams.map((t) => <TeamSheet key={t.id} team={t} title={t.name} teams={teams} mayEdit={may(t)} mayMove={may()} list={inIt.filter((e) => e.teamId === t.id)} onEdit={runs ? () => setTeam(t) : undefined} />)}
+        {(loose.length > 0 || (!teams.length && runs)) && <TeamSheet title={teams.length ? 'No team yet' : 'Students'} list={loose} teams={teams} mayEdit={may()} mayMove={may()} />}
+        {out.length > 0 && <TeamSheet title="Withdrawn" list={out} teams={teams} mayEdit={may()} mayMove={may()} />}
       </div>
       <Modal open={mode === 'edit'} title="Edit competition" onClose={() => setMode('')}>
         <RecordForm fields={fields(coaches)} initial={c} onSubmit={async (d) => { if (await update('competitions', id, d)) setMode('') }}

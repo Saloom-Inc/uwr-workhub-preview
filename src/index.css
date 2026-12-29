@@ -42,6 +42,7 @@
   --color-violet-300: var(--color-text-purple); --color-violet-400: var(--color-icon-purple);
   --color-orange-400: #9c4400;
   /* Circuit material */
+  --color-brick: #c23a22;           /* competitions; white text is 5.4:1 */
   --color-board: #0b3a2a;           /* solder mask: sidebar, Today board, login */
   --color-board-2: #0f4a36;
   --color-board-type: #f0faf3;

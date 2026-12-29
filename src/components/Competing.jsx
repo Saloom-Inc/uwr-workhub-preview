@@ -1,10 +1,9 @@
 // Students in competitions: add them, and the list on a student's own page.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus } from 'lucide-react'
-import { Card, CardButton, Cards, DateFace, SceneCover } from './ui/card'
+import { Plus, Trophy } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Modal } from './ui'
+import { Badge, Modal } from './ui'
 import { StudentPicker } from './YearPlans'
 import { ENTRY_STATUSES, inOrder, isOver } from '../data/competitions'
 import { fmtDay } from '../data/dates'
@@ -41,21 +40,22 @@ export function StudentCompetitions({ studentId }) {
   const open = inOrder(competitions).filter((c) => !isOver(c) && !mine.some((e) => e.competitionId === c.id))
   if (!mine.length && !runs) return null
   return (
-    <section>
-      <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-bold tracking-tight">Competitions</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setAdding(true)}><Plus size={14} /> Add to a competition</button>}</div>
+    <section className="panel p-5">
+      <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Competitions</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setAdding(true)}><Plus size={14} /> Add to a competition</button>}</div>
       {!mine.length ? <p className="text-sm text-zinc-500">Not in a competition.</p> : (
-        <Cards wide>
+        <ul className="divide-y divide-zinc-700/70">
           {mine.map((e) => {
             const c = competitions.find((x) => x.id === e.competitionId), team = compTeams.find((t) => t.id === e.teamId)
             return c && (
-              <li key={e.id}>
-                <Card to={`/competitions/${c.id}`} cover={<SceneCover page="/competitions" name={c.name} />} badge={e.status} face={<DateFace date={c.eventDate} />} title={c.name} meta={[team ? `Team ${team.name}` : 'No team yet', team?.result].filter(Boolean).join(', ')} foot={c.eventDate ? fmtDay(c.eventDate) : 'No date yet'}
-                  actions={runs && <><select aria-label={`Registration for ${c.name}`} className="input h-8 w-32 py-0 text-xs" value={e.status} onChange={(x) => update('entries', e.id, { status: x.target.value })}>{ENTRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                    {e.status === 'Withdrawn' && <CardButton onClick={() => remove('entries', e.id)} aria-label={`Remove from ${c.name}`}>Remove</CardButton>}</>} />
+              <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+                <Trophy size={18} className="text-zinc-500" aria-hidden="true" />
+                <span className="min-w-0 flex-1"><Link to={`/competitions/${c.id}`} className="inline-block min-h-6 font-medium text-zinc-200 hover:underline">{c.name}</Link><span className="block text-xs text-zinc-500">{[c.eventDate && fmtDay(c.eventDate), team ? `team ${team.name}` : 'no team yet', team?.result].filter(Boolean).join(', ')}</span></span>
+                {runs ? <select aria-label={`Registration for ${c.name}`} className="input h-8 w-36 py-0 text-xs" value={e.status} onChange={(x) => update('entries', e.id, { status: x.target.value })}>{ENTRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> : <Badge value={e.status} />}
+                {runs && e.status === 'Withdrawn' && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => remove('entries', e.id)} aria-label={`Remove from ${c.name}`}>Remove</button>}
               </li>
             )
           })}
-        </Cards>
+        </ul>
       )}
       {adding && (
         <Modal open title="Add to a competition" onClose={() => setAdding(false)}>

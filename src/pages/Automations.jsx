@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { CalendarDays, CircleCheckBig, FileText, PhoneCall, Plus, Play, Pencil, Trash2, Zap } from 'lucide-react'
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
+import { ArrowRightLeft, Bell, CalendarDays, CircleCheckBig, FileText, PhoneCall, Plus, Play, Pencil, Trash2, UserRoundCheck, MessageSquareText, Zap } from 'lucide-react'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { PageHeader, Modal, EmptyState } from '../components/ui'
-import { Card, CardButton, Cards, Face, SceneCover, Section } from '../components/ui/card'
+import { CardButton } from '../components/ui/card'
 import { TRIGGERS, ACTIONS, PEOPLE, ANYONE, PLACEHOLDERS, STATUS_OPTIONS, ISSUE_TYPES, describe, blankRule } from '../data/automations'
 import { LEAD_STATUSES } from '../data/constants'
 
@@ -19,20 +18,31 @@ const ago = (iso) => {
 }
 
 /** What kind of thing sets the rule off, as a coloured tile. */
-const KIND = { task: [CircleCheckBig, '#8ccbf5', '/issues'], lead: [PhoneCall, '#ffcf45', '/sales'], session: [CalendarDays, '#8fe0b8', '/sessions'], person: [FileText, '#c3b3f5', '/daily'] }
+const KIND = { task: [CircleCheckBig, '#8ccbf5'], lead: [PhoneCall, '#ffcf45'], session: [CalendarDays, '#8fe0b8'], person: [FileText, '#c3b3f5'] }
 
-function RuleCard({ rule, onEdit }) {
+const DO = { notify: Bell, close_subtasks: CircleCheckBig, set_status: ArrowRightLeft, assign: UserRoundCheck, comment: MessageSquareText, create_task: Plus }
+function RuleRow({ rule, onEdit }) {
   const { update, remove, memberName, projects } = useStore()
   const projectName = (id) => projects.find((p) => p.id === id)?.name ?? 'a project'
   const { when, then } = describe(rule, { memberName, projectName })
-  const timed = TRIGGERS[rule.trigger]?.timed
-  const [Icon, ground, page] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, '#ffab7a', '/automations']
+  const [Icon, ground] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, '#ffab7a']
+  const Do = DO[rule.action] || Zap
   return (
-    <li className="anim-item">
-      <Card onClick={() => onEdit(rule)} cover={<SceneCover page={page} />} badge={<AxBadge label={rule.enabled ? 'On' : 'Off'} variant={rule.enabled ? 'success' : 'neutral'} />} face={<Face icon={Icon} tone={ground} />}
-        title={rule.name || `${when}, ${then}`} meta={`${when}, ${then}`} figure={rule.runCount || 0} line={rule.runCount === 1 ? 'time run' : 'times run'} sub={[rule.runCount ? `Last ${ago(rule.lastRunAt)}` : 'Not run yet', timed && 'checked every 15 minutes'].filter(Boolean).join(', ')}
-        foot={<span className="relative z-[2]"><Switch label={`${rule.name || 'Automation'}, on or off`} isLabelHidden value={!!rule.enabled} onChange={(v) => update('automations', rule.id, { enabled: v })} /></span>}
-        actions={<><CardButton onClick={() => onEdit(rule)} aria-label={`Edit ${rule.name}`}><Pencil size={14} /> Edit</CardButton>{!rule.preset && <CardButton onClick={() => remove('automations', rule.id)} aria-label={`Delete ${rule.name}`}><Trash2 size={14} /></CardButton>}</>} />
+    <li className="anim-item grid items-center gap-x-5 gap-y-3 px-5 py-4 lg:grid-cols-[3rem_minmax(0,1fr)_auto]">
+      <Switch label={`${rule.name || 'Automation'}, on or off`} isLabelHidden value={!!rule.enabled} onChange={(v) => update('automations', rule.id, { enabled: v })} />
+      <div className="min-w-0">
+        <p className="font-medium text-zinc-100">{rule.name || `${when}, ${then}`}</p>
+        <div className={`mt-2 flex flex-col gap-1 text-sm sm:flex-row sm:items-stretch ${rule.enabled ? '' : 'grayscale'}`}>
+          <p className="flex flex-1 items-center gap-2.5 rounded-md px-3 py-2 text-on-sun" style={{ background: ground }}><Icon size={17} aria-hidden="true" className="shrink-0" />{when}</p>
+          <span aria-hidden="true" className="mx-auto h-3 w-1 bg-zinc-600 sm:my-auto sm:h-1 sm:w-6" />
+          <p className="flex flex-1 items-center gap-2.5 rounded-md bg-zinc-800 px-3 py-2 text-zinc-200"><Do size={17} aria-hidden="true" className="shrink-0" />{then}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3 lg:justify-end">
+        <p className="text-xs text-zinc-500 lg:text-right">{rule.runCount ? <>Ran {rule.runCount} {rule.runCount === 1 ? 'time' : 'times'}<span className="block">last {ago(rule.lastRunAt)}</span></> : 'Not run yet'}</p>
+        <CardButton onClick={() => onEdit(rule)} aria-label={`Edit ${rule.name}`}><Pencil size={14} /> Edit</CardButton>
+        {!rule.preset && <CardButton onClick={() => remove('automations', rule.id)} aria-label={`Delete ${rule.name}`}><Trash2 size={14} /></CardButton>}
+      </div>
     </li>
   )
 }
@@ -151,8 +161,6 @@ export default function Automations() {
   const [editing, setEditing] = useState(null)
   const [running, setRunning] = useState(false)
   const [note, setNote] = useState('')
-  const ready = automations.filter((a) => a.preset)
-  const own = automations.filter((a) => !a.preset).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
   const on = automations.filter((a) => a.enabled).length
 
   const runNow = async () => {
@@ -174,10 +182,13 @@ export default function Automations() {
         )} />
       {note && <p className="mb-4 text-sm text-zinc-400" role="status">{note}</p>}
 
-      <Section title="Ready-made" count={ready.length} />
-      {ready.length ? <Cards>{ready.map((r) => <RuleCard key={r.id} rule={r} onEdit={setEditing} />)}</Cards> : <EmptyState text="The ready-made rules appear here once the automations update is set up on the database." />}
-      <Section title="Your own" count={own.length} />
-      {own.length ? <Cards>{own.map((r) => <RuleCard key={r.id} rule={r} onEdit={setEditing} />)}</Cards> : <EmptyState text="No rules of your own yet. Try: when a Bug is created, assign it to someone." />}
+      {[['Switched on', automations.filter((a) => a.enabled)], ['Switched off', automations.filter((a) => !a.enabled)]].map(([title, list]) => list.length > 0 && (
+        <section key={title} className="mb-6">
+          <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{title}<span className="ml-2 text-base text-zinc-500">{list.length}</span></h2>
+          <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{[...list].sort((a, b) => !!b.preset - !!a.preset).map((r) => <RuleRow key={r.id} rule={r} onEdit={setEditing} />)}</ul>
+        </section>
+      ))}
+      {!automations.length && <EmptyState text="The ready-made rules appear here once the automations update is set up on the database." />}
 
       {editing && <Builder rule={editing} onClose={() => setEditing(null)} />}
     </>

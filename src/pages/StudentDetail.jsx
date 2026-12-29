@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Pencil, Plus, CalendarPlus, FileText, Phone, Mail, School, MessageSquareText, FolderOpen } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
-import { Card, CardButton, Cards, SceneCover } from '../components/ui/card'
+import { Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { Photos } from '../components/Media'
@@ -68,26 +67,32 @@ export default function StudentDetail() {
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
-          <section>
-            <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-bold tracking-tight">Courses</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
+          <section className="panel p-5">
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Courses</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
             {!courses.length && runs && <p className="text-sm text-zinc-500">Add a course first on the Courses page.</p>}
-            <Cards wide>
+            <div className="space-y-3">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
                 const c = courses.find((x) => x.id === e.courseId), h = courseHours(e, sessions, c)
                 return (
-                  <li key={e.id}>
-                    <Card to={c && `/courses/${c.id}`} cover={c ? <CourseCover course={c} className="h-28 rounded-t-lg" /> : <SceneCover page="/courses" />} badge={e.status} face={<Avatar name={memberName(e.trainerId)} size="h-12 w-12" />}
-                      title={c?.name || 'Course'} meta={[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}
-                      ring={{ pct: p.pct, label: `${p.pct}% done` }} line={`${p.done} of ${p.planned} classes done`} sub={`${p.upcoming} booked ahead${p.missed ? `, ${p.missed} missed` : ''}${h.total > 0 ? `, ${h.done} of ${h.total} hours` : ''}`}
-                      actions={runs && <><CardButton onClick={() => setEnrol(e)} aria-label={`Edit ${c?.name || 'course'}`}>Edit</CardButton>{e.status === 'Active' && <CardButton onClick={() => setBooking(e.id)} aria-label={`Book ${c?.name || 'course'}`}>Book</CardButton>}</>}>
+                  <div key={e.id} className="cover-host overflow-hidden rounded-lg bg-zinc-800/60 sm:flex">
+                    {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
+                    <div className="min-w-0 flex-1 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p></div>
+                        <div className="flex items-center gap-1"><Badge value={e.status} />
+                          {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
+                          {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                        </div>
+                      </div>
                       <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
-                    </Card>
-                  </li>
+                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}{h.total > 0 && `. ${h.done} of ${h.total} hours`}</p>
+                    </div>
+                  </div>
                 )
               })}
-            </Cards>
-            {!ens.length && <p className="text-sm text-zinc-500">Not enrolled in a course yet.</p>}
+              {!ens.length && <p className="text-sm text-zinc-500">Not enrolled in a course yet.</p>}
+            </div>
           </section>
 
           <StudentPlan studentId={id} />

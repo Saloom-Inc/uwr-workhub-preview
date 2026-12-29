@@ -18,7 +18,7 @@ const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/p
   '/marketing', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
   '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/projects/p1', '/workshops?check=look',
-  '/sales?tab=actions', '/marketing?tab=content', '/marketing?tab=activities', '/marketing?tab=website', '/projects/p1?view=list', '/issues?check=table', '/sales?tab=leads&check=table', '/competitions/cp1?check=table', '/marketing?tab=campaigns&check=table', '/content?view=pipeline&check=table']
+  '/sales?tab=actions', '/marketing?tab=content', '/marketing?tab=activities', '/marketing?tab=website', '/projects/p1?view=list', '/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
 const STATES = {
@@ -28,7 +28,7 @@ const STATES = {
   '/sessions?check=approve': async (page) => { await page.getByRole('button', { name: /^Next week/ }).click() },
   // The trainer's own trial has ended: the report asks for itself.
   '/?check=trial': async (page) => { await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('uwr-workhub-v7')); d.trials.find((t) => t.id === 'tx2').trainerId = 'm1'; localStorage.setItem('uwr-workhub-v7', JSON.stringify(d)) }); await page.reload(); await page.getByText('The trial has ended').waitFor(); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('uwr-workhub-v7')); d.trials.find((t) => t.id === 'tx2').trainerId = 'm6'; localStorage.setItem('uwr-workhub-v7', JSON.stringify(d)) }) },
-  ...Object.fromEntries(['/issues?check=table', '/sales?tab=leads&check=table', '/competitions/cp1?check=table', '/marketing?tab=campaigns&check=table', '/content?view=pipeline&check=table'].map((u) => [u, async (page) => { await page.getByRole('group', { name: 'Show as' }).getByRole('button').nth(1).click(); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wh-view-')).forEach((k) => localStorage.removeItem(k))) }])),
+  ...Object.fromEntries(['/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table'].map((u) => [u, async (page) => { await page.getByRole('group', { name: 'Show as' }).getByRole('button').nth(1).click(); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wh-show-')).forEach((k) => localStorage.removeItem(k))) }])),
   '/workshops?check=look': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm5')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.locator('main li button').first().click(); await page.getByRole('dialog').waitFor() },
   '/year-long?check=start': async (page) => { await page.getByRole('button', { name: /^Start next course/ }).first().click(); await page.getByRole('dialog').waitFor() },
   '/year-long?check=new': async (page) => { await page.getByRole('button', { name: 'New plan' }).click(); for (const c of ['c1', 'c2']) await page.locator('#co-add').selectOption(c) },
@@ -101,7 +101,7 @@ async function keyboard() {
   const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.id || document.activeElement.innerText || document.activeElement.tagName)
   await go('/issues')
   await step('skip link jumps to the page', async () => { await press('Tab'); await press('Enter'); return await focused() === 'main' })
-  await step('an issue card opens from the keyboard', async () => { await page.locator('main .card-open').first().focus(); await press('Enter'); const ok = !!await page.locator('[role=dialog]').count(); await press('Escape'); await page.getByRole('button', { name: 'Table' }).click(); return ok })
+  await step('a class can be booked from the Students list', async () => { await go('/students'); await page.getByRole('button', { name: /^Book a class for/ }).first().focus(); await press('Enter'); const ok = !!await page.locator('dialog[open]').count(); await press('Escape'); await go('/issues'); return ok })
   await step('an issue row opens, holds focus and gives it back', async () => {
     const row = page.locator('tbody button').first(); const title = await row.innerText()
     await row.focus(); await press('Enter')
@@ -117,13 +117,13 @@ async function keyboard() {
     return /Search or jump/.test(await focused())
   })
   for (const [path, name] of [['/sales?tab=leads', 'lead'], ['/workshops', 'workshop'], ['/marketing?tab=campaigns', 'campaign']]) {
-    await step(`${name} row opens`, async () => { await go(path); await page.locator('main .card-open').first().focus(); await press('Enter'); return !!await page.locator('dialog[open]').count() })
+    await step(`${name} row opens`, async () => { await go(path); await page.locator('main tbody button, main li .card-open, main li > button').first().focus(); await press('Enter'); return !!await page.locator('dialog[open]').count() })
   }
-  await step('issue counts filter the list and Students switches to a table', async () => {
+  await step('issue counts filter the list and Students switches to cards', async () => {
     await go('/issues'); const before = await page.locator('main tbody tr').count()
     await page.getByRole('group', { name: 'Status' }).getByRole('button').nth(3).focus(); await press('Enter'); const after = await page.locator('main tbody tr').count()
-    await go('/students'); await page.getByRole('button', { name: 'Table' }).focus(); await press('Enter')
-    return after > 0 && after < before && await page.locator('main tbody a, main tbody button').count() > 0
+    await go('/students'); await page.getByRole('button', { name: 'Cards' }).focus(); await press('Enter')
+    return after > 0 && after < before && await page.locator('main .cover-host .card-open').count() > 0
   })
   for (const [path, name] of [['/students', 'Import from Excel'], ['/projects', 'New project']]) {
     await step(`${name} opens, passes the checks and gives focus back`, async () => {

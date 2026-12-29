@@ -3,7 +3,7 @@
 // The database holds names and links only. Google still decides who can open each file.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ChevronRight, ExternalLink, FileText, Folder, FolderPlus, Loader2, RefreshCw, Search, Unplug } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ExternalLink, Folder, FolderPlus, Loader2, RefreshCw, Search, Unplug } from 'lucide-react'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { connectGoogle, contentCall, takeGoogleResult } from '../data/google'
@@ -14,7 +14,6 @@ import CourseCover, { coverGround, coverInk } from './CourseCover'
 import { FileArt, FolderArt, fileKind, shelfGround } from './FileArt'
 import { useOpenParam } from './useOpenParam'
 import { EmptyState, Modal, Pills } from './ui'
-import { Card, Face } from './ui/card'
 
 const PAGE = 48
 const VIEW_KEY = 'wh-content-view'
@@ -23,7 +22,7 @@ const EASE = [0.16, 1, 0.3, 1]
 const some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
 
-/** Google's own viewer. It needs the reader to be signed in to Google with access to the file. */
+/** Google's own small viewer. It needs the reader to be signed in to Google with access to the file. */
 const viewer = (f) => {
   const own = f.mime.match(/google-apps\.(document|spreadsheet|presentation)$/)?.[1]
   const id = f.url.match(/open\?id=([\w-]+)/)?.[1] ?? f.id
@@ -61,19 +60,29 @@ const Item = ({ i, children }) => (
     {children}
   </motion.li>
 )
-const GRID = 'mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
+const CARD = 'cover-host panel flex h-full w-full flex-col text-left transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]'
+const GRID = 'mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
 
 function FolderCover({ f, ix, className, align }) {
   const kind = ix.kindOf(f)
   return kind ? <CourseCover course={f} kind={kind.key} className={className} align={align} /> : <FolderArt name={f.name} className={className} />
 }
 
-function FolderCard({ f, ix, where, onOpen }) {
+function FolderCard({ f, ix, small, where, onOpen }) {
   const session = f.name.match(/^(?:session|lesson|class|day|week)\s*(\d+)/i)?.[1]
   const inside = ix.folders(f.id).length
   return (
-    <Card onClick={() => onOpen(f.id)} cover={<FolderCover f={f} ix={ix} className="h-28 rounded-t-lg" />} face={<Face icon={session ? undefined : Folder}>{session && <span className="font-display text-xl font-bold">{session}</span>}</Face>}
-      title={f.name} meta={where || undefined} figure={ix.count(f.id)} line={ix.count(f.id) === 1 ? 'file inside' : 'files inside'} sub={inside > 0 ? `In ${some(inside, 'folder')}` : 'No folders inside'} />
+    <button className={CARD} onClick={() => onOpen(f.id)}>
+      <span className="relative block w-full">
+        <FolderCover f={f} ix={ix} className={`${small ? 'h-20' : 'h-24'} rounded-t-lg`} />
+        {session && <span aria-hidden="true" className="absolute bottom-3 left-3 flex h-11 min-w-11 items-center justify-center rounded-md bg-zinc-900 px-2 font-display text-xl font-bold text-zinc-100">{session}</span>}
+      </span>
+      <span className="flex w-full flex-1 flex-col gap-1 p-4">
+        <span className="break-words font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{f.name}</span>
+        {where && <span className="text-sm text-zinc-500">{where}</span>}
+        <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-zinc-400"><Folder size={13} aria-hidden="true" />{[some(ix.count(f.id), 'file'), inside > 0 && some(inside, 'folder')].filter(Boolean).join(', ')}</span>
+      </span>
+    </button>
   )
 }
 
@@ -82,8 +91,17 @@ const DriveLink = ({ f, children, className }) => <a href={f.url} target="_blank
 
 function FileCard({ f, where, onOpen }) {
   return (
-    <Card onClick={() => onOpen(f)} cover={<FileArt mime={f.mime} className="h-28 w-full rounded-t-lg" />} face={<Face icon={FileText} />} title={f.name} meta={where || undefined} foot={<span className="text-xs">{fileMeta(f)}</span>}
-      actions={<DriveLink f={f} className="btn-ghost h-8 border border-white/10 px-3 text-xs">Open in Drive</DriveLink>} />
+    <div className={`${CARD} relative`}>
+      <button className="flex flex-1 flex-col rounded-lg text-left" onClick={() => onOpen(f)}>
+        <FileArt mime={f.mime} className="h-24 w-full rounded-t-lg" />
+        <span className="flex w-full flex-1 flex-col gap-1 p-4 pr-14">
+          <span className="line-clamp-3 break-words font-medium leading-snug text-zinc-100">{f.name}</span>
+          <span className="text-xs text-zinc-500">{fileMeta(f)}</span>
+          {where && <span className="text-xs text-zinc-500">{where}</span>}
+        </span>
+      </button>
+      <DriveLink f={f} className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100" />
+    </div>
   )
 }
 
@@ -229,7 +247,7 @@ export default function ContentLibrary() {
     const folders = ix.folders(here.id), files = ix.files(here.id)
     return (
       <>
-        {folders.length > 0 && <Folders id={here.id}>{folders.map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} onOpen={go} /></Item>)}</Folders>}
+        {folders.length > 0 && <Folders id={here.id}>{folders.map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small={folders.length > 6} onOpen={go} /></Item>)}</Folders>}
         <Files key={here.id} files={files} title={folders.length ? 'Files in this folder' : 'Files'} view={view} setView={setView} onOpen={setOpen} />
         {!folders.length && !files.length && <EmptyState text="This folder is empty." />}
       </>
@@ -240,7 +258,7 @@ export default function ContentLibrary() {
     return (
       <>
         <p role="status" className="mb-4 text-sm text-zinc-400">{hits.length ? `${[folders.length && some(folders.length, 'folder'), files.length && some(files.length, 'file')].filter(Boolean).join(' and ')} with “${q.trim()}”` : ''}</p>
-        {folders.length > 0 && <Folders id="find">{folders.slice(0, 12).map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} where={whereIs(f)} onOpen={go} /></Item>)}</Folders>}
+        {folders.length > 0 && <Folders id="find">{folders.slice(0, 12).map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small where={whereIs(f)} onOpen={go} /></Item>)}</Folders>}
         <Files files={files} title="Files" view={view} setView={setView} where={whereIs} onOpen={setOpen} />
         {!hits.length && <EmptyState text="No files match. Try fewer or shorter words." />}
       </>

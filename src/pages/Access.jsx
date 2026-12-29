@@ -1,14 +1,12 @@
 // The owner's page for who does what in each area: five options, the same everywhere. Every change is enforced by the database.
 import { useState } from 'react'
-import { Eye, ShieldCheck, UserRoundCheck } from 'lucide-react'
+import { ArrowRight, Eye, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Modal, PageHeader, People, Pills } from '../components/ui'
-import { Card, CardButton, Cards, Face, SceneCover } from '../components/ui/card'
 import { useOpenParam } from '../components/useOpenParam'
 import { AREAS, LEVELS, areaOf, levelMeans, levelName, levelOf, mayWork, usualLevel, withLevel } from '../data/areas'
 import { ACCESS_LABEL } from './Team'
 
-const SCENE = { yearlong: '/year-long', classes: '/students' }
 const first = (m) => m.name.split(' ')[0]
 const job = (m) => (m.isOwner ? 'Owner' : ACCESS_LABEL[m.access] || 'Member')
 /** Names in a sentence: Ali, Liya and Sara. */
@@ -174,20 +172,26 @@ export default function Access() {
       <PageHeader title="Access" subtitle="Who is in charge of each part of WorkHub, and who can see it. Only you can change this." />
       <div className="mb-5"><Pills label="Show" value={view === 'people' ? 'people' : 'areas'} onChange={(v) => setView(v === 'people' ? v : '')} options={[['areas', 'By area'], ['people', 'By person']]} /></div>
       {view !== 'people' ? (
-        <Cards>
+        <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
           {AREAS.map(({ key, label, icon: Icon }) => {
             const others = members.filter((m) => m.access !== 'admin'), at = (l) => others.filter((m) => levelOf(m, key) === l), lead = at('manage')
             const rest = [[at('work').length, 'work here'], [at('view').length, 'can view'], [at('own').length, 'see only their own']].filter(([n]) => n).map(([n, t]) => `${n} ${t.replace(/^work/, n === 1 ? 'works' : 'work').replace(/^see/, n === 1 ? 'sees' : 'see')}`)
-            const inside = others.filter((m) => levelOf(m, key) !== 'none').length
             return (
-              <li key={key} className="anim-item">
-                <Card as="h2" onClick={() => setOpen(key)} cover={<SceneCover page={SCENE[key] || `/${key}`} />} face={<Face icon={Icon} />} title={label} meta={lead.length ? `In charge: ${list(lead.map(first))}` : 'In charge: only the admins'}
-                  figure={inside} line={inside === 1 ? 'person can open it' : 'people can open it'} sub={rest.length ? list(rest) : 'Nobody else can see it'}
-                  foot={lead.length ? <People names={lead.map((m) => m.name)} max={5} /> : 'No one in charge yet'} actions={<CardButton onClick={() => setOpen(key)} aria-label={`Change ${label}`}>Change</CardButton>} />
+              <li key={key}>
+                <button type="button" onClick={() => setOpen(key)} className="group flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-left hover:bg-white/[0.04]">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-200"><Icon size={20} /></span>
+                  <span className="w-48 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{label}</span>
+                  <span className="flex min-w-56 flex-1 items-center gap-3">
+                    {lead.length > 0 && <span aria-hidden="true"><People names={lead.map((m) => m.name)} max={4} /></span>}
+                    <span className="text-sm"><span className="block font-medium text-zinc-100">{lead.length ? list(lead.map(first)) : 'Only the admins'}</span>
+                      <span className="block text-zinc-500">{rest.length ? list(rest) : 'Nobody else can see it'}</span></span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-400">Change <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></span>
+                </button>
               </li>
             )
           })}
-        </Cards>
+        </ul>
       ) : (
         <section className="panel overflow-hidden">
           <div tabIndex={0} role="region" aria-label="Access by person" className="overflow-x-auto">

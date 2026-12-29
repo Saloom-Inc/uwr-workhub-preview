@@ -1,5 +1,4 @@
-// The one card WorkHub uses everywhere: drawn cover, status on the cover, round face on its edge, name, line of detail, ring or number, and a footer.
-// Lists of things use <Cards> and <Card>. Don't build another card on a page.
+// Shared parts for records. A cover card is for things you browse. Work lists, calendars, paths and checklists get a layout that fits what they hold.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Pills, Ring } from './index'
@@ -72,14 +71,14 @@ export function Card({ to, onClick, cover, badge, face, title, meta, ring, figur
 /** Small button for a card's footer. */
 export const CardButton = ({ strong, className = '', ...p }) => <button type="button" className={`${strong ? 'btn-primary' : 'btn-ghost border border-white/10'} h-8 px-3 text-xs ${className}`} {...p} />
 
-/** Cards or table, remembered per page on this device. */
+/** Which of two or more ways to show a list, remembered per page on this device. The first option is the usual one. */
 // eslint-disable-next-line react-refresh/only-export-components
-export function useView(key) {
-  const name = `wh-view-${key}`
-  const [view, set] = useState(() => (localStorage.getItem(name) === 'table' ? 'table' : 'cards'))
+export function useView(key, options) {
+  const name = `wh-show-${key}`
+  const [view, set] = useState(() => { const v = localStorage.getItem(name); return options.some(([k]) => k === v) ? v : options[0][0] })
   return [view, (v) => { localStorage.setItem(name, v); set(v) }]
 }
-export const ViewToggle = ({ view, setView }) => <span className="ml-auto print:hidden"><Pills label="Show as" value={view} onChange={setView} options={[['cards', 'Cards'], ['table', 'Table']]} /></span>
+export const ViewToggle = ({ view, setView, options }) => <span className="ml-auto print:hidden"><Pills label="Show as" value={view} onChange={setView} options={options} /></span>
 
 /** Key facts in one strip at the top of a record. items: [[Icon, label, value]] */
 export const Facts = ({ items, children }) => (

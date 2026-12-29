@@ -5,10 +5,7 @@ import { ClipboardCheck, Clapperboard, ExternalLink, FileText, Library, Notebook
 import { useStore } from '../data/store'
 import ContentLibrary from '../components/ContentLibrary'
 import Board from '../components/Board'
-import { Avatar, EmptyState, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
-import { Card, Cards, Face, SceneCover, useView } from '../components/ui/card'
-import CourseCover from '../components/CourseCover'
-import { kindOfName } from '../data/courseArt'
+import { Avatar, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { CONTENT_STAGES, CONTENT_TYPES } from '../data/constants'
 import { dueLabel } from '../data/dates'
 
@@ -39,7 +36,6 @@ export default function Content() {
   const editing = adding ? 'new' : content.find((c) => c.id === openId && canEdit(c)) || null
   const setEditing = (c) => { setAdding(c === 'new'); if (c !== 'new') setOpenId(c?.id || '') }
   const [type, setType] = useState('All')
-  const [look, setLook] = useView('pipeline')
   const items = content.filter((c) => type === 'All' || c.type === type)
 
   // An open folder has its own banner, like a course page does.
@@ -54,19 +50,8 @@ export default function Content() {
       />
       <div className="mb-5"><Pills label="Show" value={view} onChange={setView} options={[['files', 'Library'], ['pipeline', 'In the making']]} /></div>
       {view === 'files' ? <ContentLibrary /> : (<>
-      <div className="mb-5 flex flex-wrap items-center gap-3"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /><span className="ml-auto"><Pills label="Show as" value={look} onChange={setLook} options={[['cards', 'Cards'], ['table', 'Board']]} /></span></div>
-      {look === 'cards' ? (!items.length ? <EmptyState text="Nothing in the making." /> : <Cards>
-        {[...items].sort((a, b) => CONTENT_STAGES.indexOf(a.stage) - CONTENT_STAGES.indexOf(b.stage)).map((c) => {
-          const due = dueLabel(c.due, c.stage === 'Published'), step = CONTENT_STAGES.indexOf(c.stage) + 1, [Icon, tone] = TYPE[c.type] || TYPE.Curriculum
-          return (
-            <li key={c.id} className="anim-item">
-              <Card onClick={canEdit(c) ? () => setEditing(c) : undefined} cover={kindOfName(c.title) ? <CourseCover course={{ name: c.title }} className="h-28 rounded-t-lg" /> : <SceneCover page="/content" />} badge={c.stage} face={<Face icon={Icon} tone={tone} />} title={c.title} meta={c.type}
-                ring={{ pct: (step / CONTENT_STAGES.length) * 100, text: `${step}/${CONTENT_STAGES.length}`, label: `Stage ${step} of ${CONTENT_STAGES.length}` }} line={`By ${memberName(c.ownerId)}`} sub={c.reviewerId ? `Reviewed by ${memberName(c.reviewerId)}` : 'No reviewer yet'} foot={<span className={due.tone}>{due.text}</span>}
-                actions={c.link && <a href={c.link} target="_blank" rel="noreferrer" className="btn-ghost h-8 border border-white/10 px-3 text-xs" aria-label={`Open file: ${c.title}`}><ExternalLink size={13} aria-hidden="true" /> Open file</a>} />
-            </li>
-          )
-        })}
-      </Cards>) : <Board
+      <div className="mb-5"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /></div>
+      <Board
         columns={CONTENT_STAGES}
         items={items}
         groupBy="stage"
@@ -74,9 +59,9 @@ export default function Content() {
         onMove={(id, stage) => { const c = content.find((x) => x.id === id); if (c && canEdit(c)) update('content', id, { stage }) }}
         renderCard={(c) => {
           const due = dueLabel(c.due, c.stage === 'Published')
-          const Tag = canEdit(c) ? 'button' : 'div'
+          const Card = canEdit(c) ? 'button' : 'div'
           return (
-            <Tag className="w-full text-left" onClick={canEdit(c) ? () => setEditing(c) : undefined}>
+            <Card className="w-full text-left" onClick={canEdit(c) ? () => setEditing(c) : undefined}>
               <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
               <p className="mt-2 font-medium leading-snug">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
@@ -89,10 +74,10 @@ export default function Content() {
                   <span className={`text-[11px] ${due.tone}`}>{due.text}</span>
                 </span>
               </div>
-            </Tag>
+            </Card>
           )
         }}
-      />}
+      />
       </>)}
       <Modal open={!!editing} title={editing === 'new' ? 'New content item' : 'Edit content item'} onClose={() => setEditing(null)}>
         <RecordForm

@@ -5,9 +5,6 @@ import { useOpenParam } from '../components/useOpenParam'
 import { PhoneCall, Users, Target, FileText, ListChecks, LayoutGrid, Inbox, CheckCircle2, Banknote, AlertTriangle, Clock, MessageCircle, Search } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
-import { SceneCover } from '../components/ui/card'
-import CourseCover from '../components/CourseCover'
-import { kindOfName } from '../data/courseArt'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions, useRights } from '../components/growth'
 import { LEAD_STATUSES, LEAD_SOURCES, REASONS_LOST, OPEN_LEAD } from '../data/constants'
 import { LeadTrial, RequestTrial } from '../components/TrialDialogs'
@@ -233,9 +230,6 @@ function LeadLog({ onTrial, moveLead, saveLead }) {
   return (
     <CrudTable collection="leads" title="Lead log" hint="Every enquiry, one row each. Keep it up to date daily: it drives every number." addLabel="New enquiry"
       before={(l, close) => <LeadTrial lead={l} onRequest={() => { close(); onTrial(l) }} />}
-      card={(l) => { const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0, name = pName(l.programId), path = [...OPEN_LEAD, 'Paid'], step = path.indexOf(l.status === 'Active' ? 'Paid' : l.status) + 1; return { cover: kindOfName(name) ? <CourseCover course={{ name }} className="h-28 rounded-t-lg" /> : <SceneCover page="/sales" name={name} />, badge: l.status, face: <Avatar name={l.parentName} size="h-12 w-12" />, title: l.parentName, meta: [l.studentName, l.grade].filter(Boolean).join(', ') || 'No child added',
-        ring: { pct: Math.round((step / path.length) * 100), text: step ? `${step}/${path.length}` : '–', label: step ? `Step ${step} of ${path.length}` : l.status }, line: name === '–' ? 'No program' : name, sub: `${l.source}, enquired ${fmtDate(l.enquiryDate)}${l.fee ? `, ${aed(l.fee)}` : ''}`, foot: <span className={late ? 'font-medium text-rose-400' : isOpen(l) && !l.nextFollowUp ? 'font-medium text-amber-400' : ''}>{isOpen(l) ? (l.nextFollowUp ? `Follow up ${fmtDate(l.nextFollowUp)}` : 'No follow-up date') : l.status === 'Lost' ? l.reasonLost || 'Add the reason' : 'Closed'}</span>,
-        actions: <select aria-label={`Status of ${l.parentName}`} disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-32 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> } }}
       rows={rows} fields={fields} fromForm={fromLeadForm} onSave={saveLead}
       defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', nextFollowUp: t0 }}
       extra={<>

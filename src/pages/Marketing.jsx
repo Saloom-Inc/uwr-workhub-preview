@@ -4,14 +4,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck } from 'lucide-react'
 import { useStore } from '../data/store'
-import { PageHeader, Badge, Avatar } from '../components/ui'
-import { CardButton, DateFace, SceneCover } from '../components/ui/card'
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
-import CourseCover from '../components/CourseCover'
-import { kindOfName } from '../data/courseArt'
+import { PageHeader, Badge, DateLeaf } from '../components/ui'
+import { CardButton } from '../components/ui/card'
+import { PathLine } from '../components/Tracks'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
 import { MKT_CHANNELS, MKT_CONTENT_TYPES, MKT_CONTENT_STATUSES, WEB_CHANGES, WEB_STATUSES, ACTIVITY_TYPES, STAGE_STATUSES, LEAD_SOURCES } from '../data/constants'
-import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
+import { DAY_NAMES, today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { aed, isEnrolled, leadStats, monthStart, nextMonth, targetRows, weekRange } from '../data/growth'
 
 const TABS = [
@@ -108,6 +106,39 @@ function Overview() {
   )
 }
 
+const CHANNEL_TINT = (c = '') => `var(--color-tint-${([...c].reduce((n, x) => (n * 31 + x.charCodeAt(0)) >>> 0, 7) % 8) + 1})`
+/** Posts on the day they go out, week by week, with a count against the 4 a week we aim for. */
+function PostCalendar({ rows, open }) {
+  const t0 = today(), now = mondayOf(t0)
+  const weeks = [...new Set([now, addDaysIso(now, 7), ...rows.map((r) => mondayOf(r.date))])].sort()
+  return (
+    <div className="space-y-6">
+      {weeks.map((w) => {
+        const inWeek = rows.filter((r) => mondayOf(r.date) === w)
+        return (
+          <section key={w} className="anim-item">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-display text-lg font-bold tracking-tight">{w === now ? 'This week' : w === addDaysIso(now, 7) ? 'Next week' : `Week of ${fmtDate(w)}`}</h3><p className={`text-sm ${inWeek.length < 4 && w >= now ? 'font-medium text-amber-400' : 'text-zinc-500'}`}>{inWeek.length} of 4 posts planned</p></div>
+            <ol className="panel grid divide-y divide-zinc-700/70 overflow-hidden lg:grid-cols-7 lg:divide-x lg:divide-y-0">
+              {DAY_NAMES.map((name, i) => {
+                const d = addDaysIso(w, i), posts = inWeek.filter((r) => r.date === d)
+                return (
+                  <li key={d} className={`${posts.length ? '' : 'hidden lg:block'} min-w-0 p-3 lg:min-h-36 ${d === t0 ? 'bg-sun/20' : ''}`}>
+                    <p className="mb-2 flex items-baseline gap-1.5 text-xs text-zinc-500"><span>{name}</span><span className="font-display text-base font-bold text-zinc-100">{Number(d.slice(8))}</span>{d === t0 && <span>today</span>}</p>
+                    <ul className="space-y-2">{posts.map((r) => (
+                      <li key={r.id}><button type="button" onClick={() => open(r)} className="block w-full rounded-md bg-zinc-800 p-2 text-left text-xs transition-colors hover:bg-zinc-700">
+                        <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium text-on-sun" style={{ background: CHANNEL_TINT(r.channel) }}>{r.channel}</span>
+                        <span className="my-1 block break-words text-sm font-medium leading-snug text-zinc-100">{r.topic}</span><span className="block text-zinc-400">{r.status}{r.enquiries ? `, ${r.enquiries} enquiries` : ''}</span></button></li>))}</ul>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 function ContentCalendar() {
   const { mktContent, programs, memberName } = useStore()
   const { programOpts, memberOpts } = useOptions()
@@ -117,7 +148,7 @@ function ContentCalendar() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="mktContent" title="Content calendar" hint="Every post, ad, flyer and school email, planned 2 weeks ahead. At least 4 posts a week; one shows real students." addLabel="Plan content"
-      card={(r) => ({ cover: kindOfName(r.topic) ? <CourseCover course={{ name: r.topic }} className="h-28 rounded-t-lg" /> : <SceneCover page="/marketing" name={r.channel} />, badge: r.status, face: <DateFace date={r.date} />, title: r.topic, meta: [r.channel, r.contentType].filter(Boolean).join(', '), figure: r.enquiries || 0, line: Number(r.enquiries) === 1 ? 'enquiry from it' : 'enquiries from it', sub: r.programId ? pName(r.programId) : 'No program', foot: r.ownerId ? <><Avatar name={memberName(r.ownerId)} size="h-6 w-6" />{memberName(r.ownerId)}</> : 'No owner yet' })}
+      picture={{ label: 'Calendar', show: (list, open) => <PostCalendar rows={list} open={open} /> }}
       rows={rows} defaults={{ date: addDaysIso(t0, 7), channel: 'Instagram', contentType: 'Post', status: 'Idea' }}
       extra={<select aria-label="Dates shown" value={range} onChange={(e) => setRange(e.target.value)} className="input h-9 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
       fields={[
@@ -151,9 +182,15 @@ function Campaigns() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="campaigns" title="Campaigns" hint="One per key moment, briefed 4 weeks before. Enquiries and paid students count from leads tagged with the campaign." addLabel="New campaign"
-      card={(c) => { const k = campaignStats(c, leads); return { cover: <SceneCover page="/marketing" name={c.name} />, badge: c.approved ? 'Approved' : <AxBadge label="Awaiting approval" variant="warning" />, face: <DateFace date={c.startDate} />, title: c.name, meta: [c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', '),
-        ring: { pct: c.budget ? Math.min(100, Math.round((c.spent / c.budget) * 100)) : 0, label: `${aed(c.spent)} of ${aed(c.budget)} spent` }, line: <span className={c.spent > c.budget ? 'text-rose-400' : ''}>{aed(c.spent)} of {aed(c.budget)} spent</span>, sub: `${k.enquiries} enquiries, ${k.enrolled} paid`, foot: k.cpe == null ? 'No enquiries yet' : `${aed(k.cpe)} per enquiry`,
-        actions: !c.approved && isOps && mayEdit('campaigns') && <CardButton onClick={() => update('campaigns', c.id, { approved: true })} aria-label={`Approve ${c.name}`}>Approve</CardButton> } }}
+      picture={{ label: 'Budget and results', show: (list, open) => (
+        <ul className="grid gap-5 lg:grid-cols-2">{list.map((c) => { const k = campaignStats(c, leads), over = c.spent > c.budget; return (
+          <li key={c.id} className="anim-item lift panel relative flex flex-col gap-5 p-5">
+            <div className="flex items-start justify-between gap-3"><div><h3><button type="button" onClick={() => open(c)} className="card-open text-left font-display text-xl font-bold leading-snug tracking-tight text-zinc-100">{c.name}</button></h3><p className="text-sm text-zinc-500">{[c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', ')}</p></div>
+              {c.approved ? <Badge value="Approved" /> : isOps && mayEdit('campaigns') ? <CardButton strong className="relative z-[2]" onClick={() => update('campaigns', c.id, { approved: true })} aria-label={`Approve ${c.name}`}>Approve</CardButton> : <span className="text-xs font-medium text-amber-400">Awaiting Mukhtar</span>}</div>
+            <div><p className="flex justify-between gap-3 text-sm"><span className={`font-medium ${over ? 'text-rose-400' : 'text-zinc-200'}`}>{aed(c.spent)} spent</span><span className="text-zinc-500">of {aed(c.budget)}</span></p><span aria-hidden="true" className="mt-2 block h-3 overflow-hidden rounded-full bg-zinc-700"><span className={`block h-full rounded-full ${over ? 'bg-rose-500' : 'bg-sun'}`} style={{ width: `${c.budget ? Math.min(100, (c.spent / c.budget) * 100) : 0}%` }} /></span></div>
+            <dl className="mt-auto grid grid-cols-2 gap-3 border-t border-zinc-700/70 pt-4 sm:grid-cols-4">{[['Enquiries', k.enquiries], ['Became paid', k.enrolled], ['Per enquiry', k.cpe == null ? '–' : aed(k.cpe)], ['Per paid student', k.cpen == null ? '–' : aed(k.cpen)]].map(([l, v]) => <div key={l} className="flex flex-col-reverse justify-end"><dt className="text-xs text-zinc-500">{l}</dt><dd className="figure text-xl text-zinc-100">{v}</dd></div>)}</dl>
+          </li>) })}</ul>
+      ) }}
       rows={[...campaigns].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))} defaults={{ startDate: addDaysIso(today(), 28) }}
       fromForm={(d) => ({ ...d, budget: Number(d.budget) || 0, spent: Number(d.spent) || 0 })}
       fields={[
@@ -188,8 +225,15 @@ function Activities() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="activities" title="Challenges & activities" hint="Before: promote and drive sign-ups. During: live updates and photos (with consent). After: results within 48 hours, website, thank-yous." addLabel="Add activity"
-      card={(a) => { const steps = [['before', a.beforeStatus], ['during', a.duringStatus], ['after', a.afterStatus]], done = steps.filter(([, s]) => s === 'Done').length, next = steps.find(([, s]) => s !== 'Done'); return { cover: <SceneCover page={/compet|challenge/i.test(a.type) ? '/competitions' : '/marketing'} name={a.name} />, badge: next ? next[1] : 'Done', face: <DateFace date={a.startDate} />, title: a.name, meta: [a.type, a.programId && pName(a.programId)].filter(Boolean).join(', '),
-        ring: { pct: Math.round((done / 3) * 100), text: `${done}/3`, label: `${done} of 3 stages done` }, line: next ? `Now: ${next[0]} the event` : 'All stages done', sub: `${a.enquiries || 0} enquiries, ${a.enrolled || 0} paid`, foot: a.ownerId ? <><Avatar name={memberName(a.ownerId)} size="h-6 w-6" />{memberName(a.ownerId)}</> : 'No owner yet' } }}
+      picture={{ label: 'Stages', show: (list, open) => (
+        <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{list.map((a) => (
+          <li key={a.id} className="anim-item relative grid gap-x-6 gap-y-4 p-5 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_6rem]">
+            <div className="flex min-w-0 items-start gap-4">{a.startDate ? <DateLeaf date={a.startDate} /> : <span className="flex w-14 shrink-0 items-center justify-center rounded-md bg-zinc-800 py-5 text-xs text-zinc-400">No date</span>}
+              <div className="min-w-0"><h3><button type="button" onClick={() => open(a)} className="card-open text-left font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{a.name}</button></h3><p className="text-sm text-zinc-500">{[a.type, a.programId && pName(a.programId), a.ownerId && memberName(a.ownerId)].filter(Boolean).join(', ')}</p></div></div>
+            <PathLine label={`Stages of ${a.name}`} steps={[['Before', 'Promote it', a.beforeStatus], ['During', 'Live updates', a.duringStatus], ['After', 'Results and thank-yous', a.afterStatus]].map(([k, t, st], i, all) => ({ key: k, title: `${k}: ${t.toLowerCase()}`, note: st, state: st === 'Done' ? 'done' : st === 'In progress' ? 'now' : all.slice(0, i).every((x) => x[2] === 'Done') ? 'next' : 'later' }))} />
+            <p className="text-sm text-zinc-500 lg:text-right"><span className="figure block text-xl text-zinc-100">{a.enquiries || 0}</span>enquiries, {a.enrolled || 0} paid</p>
+          </li>))}</ul>
+      ) }}
       rows={[...activities].sort((a, b) => (a.startDate || '9').localeCompare(b.startDate || '9'))} defaults={{ type: 'Event', beforeStatus: 'Not started', duringStatus: 'Not started', afterStatus: 'Not started' }}
       fields={[
         { name: 'name', label: 'Activity', required: true, full: true },
@@ -225,7 +269,6 @@ function Website() {
     <div className="grid gap-6 xl:grid-cols-3">
       <div className="xl:col-span-2">
         <CrudTable collection="websiteLog" title="Website log" hint="Every change, plus the monthly health check. One person approves before it goes live; fee or policy changes go to Mukhtar first." addLabel="Log a change"
-          wide card={(w) => ({ cover: <SceneCover page="/integrations" />, badge: w.status, face: <DateFace date={w.date} />, title: w.page, meta: w.what || w.changeType, foot: w.doneBy ? <><Avatar name={memberName(w.doneBy)} size="h-6 w-6" />{memberName(w.doneBy)}</> : 'Nobody set', actions: <span className="text-xs">{w.approvedBy ? `Approved by ${memberName(w.approvedBy)}` : <span className="text-amber-400">Needs approval</span>}</span> })}
           rows={[...websiteLog].sort((a, b) => b.date.localeCompare(a.date))} defaults={{ date: today(), changeType: 'Update', status: 'Planned' }}
           fields={[
             { name: 'page', label: 'Page / section', required: true },
