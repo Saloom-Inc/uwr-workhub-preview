@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { forgetKey } from '../data/assistant'
 import { captureGoogleToken } from '../data/google'
 import { Loader2 } from 'lucide-react'
 import { supabase } from '../data/supabase'
@@ -127,7 +128,7 @@ export default function AuthGate({ children }) {
     return <div className="flex h-full items-center justify-center text-zinc-500"><Loader2 className="animate-spin" /></div>
   }
   if (!session) return <Login />
-  const logout = <button onClick={() => { setStatus(null); supabase.auth.signOut() }} className="btn-ghost mt-4 w-full justify-center">Log out</button>
+  const logout = <button onClick={() => { setStatus(null); logout() }} className="btn-ghost mt-4 w-full justify-center">Log out</button>
   if (msg) return <Shell><p className="text-sm text-rose-400">{msg}</p>{logout}</Shell>
   if (!status.member && !status.has_admin) return <Setup email={session.user.email} onDone={check} />
   if (!status.member) {
@@ -137,4 +138,4 @@ export default function AuthGate({ children }) {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const logout = () => supabase?.auth.signOut()
+export const logout = () => { forgetKey(); return supabase?.auth.signOut() }

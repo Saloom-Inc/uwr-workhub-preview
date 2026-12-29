@@ -15,6 +15,7 @@ Work management for the Operations and Technical teams at Unique World Robotics:
 
 | Page | What it does |
 | --- | --- |
+| Ask, Claude tab | For Sales and Marketing. Claude reads leads, costs, campaigns and posts and prepares changes that the person saves. Free by copy and paste with their own Claude, or direct with their own API key (paid per use, kept in the browser). `src/data/assistant.js`, `npm run test:claude` |
 | Issues | Every issue across projects with search, filters (person, type, status, priority, project), "Only my issues" and sortable columns |
 | Timeline | Roadmap of all projects; expand to see epics and issues; drag bars to reschedule |
 | Dashboard | Stats, work due in the next 7 days, upcoming training, team workload, content pipeline |

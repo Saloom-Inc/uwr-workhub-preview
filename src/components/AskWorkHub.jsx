@@ -1,8 +1,9 @@
 // The helper on every page: people ask how to do something and get the steps, with links. The answers come from guideList.js, found by data/ask.js.
-// No AI service is behind it, because Mukhtar wants no paid AI.
+// No AI service is behind these answers, because Mukhtar wants no paid AI. Sales and Marketing also get a Claude tab (ClaudeChat.jsx): free by copy and paste, or with a person's own API key.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { RotateCcw, SendHorizontal, X } from 'lucide-react'
+import ClaudeChat, { useClaude } from './ClaudeChat'
 import Robot from './Robot'
 import { useStore } from '../data/store'
 import { areaOf } from '../data/areas'
@@ -50,14 +51,16 @@ const Choices = ({ titles, onAsk }) => <ul className="flex flex-col items-start 
 
 // It sits above the badge that Netlify puts in the bottom right corner of the live site.
 export default function AskWorkHub() {
-  const { myself, previewing } = useStore()
+  const { myself, previewing, inGrowth } = useStore()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [chat, setChat] = useState([])
   const [text, setText] = useState('')
+  const [tab, setTab] = useState('guide')
+  const claude = useClaude(), withClaude = inGrowth && tab === 'claude'
   const opener = useRef(null), input = useRef(null), end = useRef(null)
 
-  useEffect(() => { if (open) input.current?.focus() }, [open])
+  useEffect(() => { if (open) input.current?.focus() }, [open, tab])
   // Show the start of the newest answer, under its question.
   useEffect(() => { end.current?.scrollIntoView({ block: 'start' }) }, [chat])
 
@@ -68,7 +71,7 @@ export default function AskWorkHub() {
     setChat([...chat, { q, ...answerTo(q, `/${pathname.split('/')[1]}`, myself) }]); setText('')
     input.current?.focus()
   }
-  const clear = () => { setChat([]); input.current?.focus() }
+  const clear = () => { if (withClaude) claude.clear(); else { setChat([]); input.current?.focus() } }
   // On a phone the panel covers the page, so a link closes it. On a wider screen it stays, so the steps can be followed.
   const onGo = () => { if (window.innerWidth < 640) setOpen(false) }
   const starters = STARTERS.map((t) => GUIDES.find((g) => g.title === t)).filter((g) => g && canFollow(g, myself) && canSee(NAV_ITEMS.find((n) => n.to === g.to.split('?')[0]), myself)).slice(0, 5)
@@ -84,9 +87,15 @@ export default function AskWorkHub() {
           <header className="flex items-center gap-2 bg-board px-4 py-3 text-board-type">
             <Robot size={32} />
             <h2 className="flex-1 font-display text-lg font-bold tracking-tight text-inherit">Ask WorkHub</h2>
-            {chat.length > 0 && <button type="button" onClick={clear} aria-label="Start again" className="rounded-md p-2 hover:bg-white/10"><RotateCcw size={16} /></button>}
+            {(withClaude ? claude.items : chat).length > 0 && <button type="button" onClick={clear} aria-label="Start again" className="rounded-md p-2 hover:bg-white/10"><RotateCcw size={16} /></button>}
             <button type="button" onClick={close} aria-label="Close Ask WorkHub" className="rounded-md p-2 hover:bg-white/10"><X size={18} /></button>
           </header>
+          {inGrowth && (
+            <div role="group" aria-label="Who answers" className="flex gap-1 border-b border-zinc-700/70 p-2">
+              {[['guide', 'How WorkHub works'], ['claude', 'Claude']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`h-9 flex-1 rounded-full px-3 text-sm font-medium transition-colors ${tab === k ? 'bg-brand-500/15 text-zinc-100' : 'text-zinc-300 hover:bg-white/5'}`}>{label}</button>)}
+            </div>
+          )}
+          {withClaude ? <ClaudeChat claude={claude} Answer={Answer} onGo={onGo} /> : <>
           <div className="flex-1 overflow-y-auto p-4 text-sm leading-relaxed text-zinc-200" tabIndex={0} role="region" aria-label="Questions and answers">
             <p>What do you want to do? Write it in your own words and I’ll show you the steps.</p>
             {!chat.length && starters.length > 0 && <div className="mt-3"><Choices titles={starters.map((g) => g.title)} onAsk={ask} /></div>}
@@ -107,6 +116,7 @@ export default function AskWorkHub() {
             </div>
             <p className="mt-2 text-xs text-zinc-500">It knows how WorkHub works. It can’t look up your classes or students.{previewing ? ' You are previewing someone else.' : ''}</p>
           </form>
+          </>}
         </section>
       )}
     </div>
