@@ -1,4 +1,6 @@
-# UWR WorkHub
+# UWR WorkHub (preview)
+
+> Review copy of [Saloom-Inc/uwr_workhub](https://github.com/Saloom-Inc/uwr_workhub). The Netlify site built from it uses sample data only. `netlify.toml` sets `VITE_DEMO=1`; without it the app connects to the live uwr-leave project, so keep that line here and leave it out when these changes go to the main repo.
 
 Work management for the Operations and Technical teams at Unique World Robotics: projects, training sessions, content development, team workload and a shared calendar.
 

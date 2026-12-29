@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Preview copy: sample data in the browser, no connection to the live uwr-leave database.
+  VITE_DEMO = "1"
 
 # Single-page app: send every route to index.html
 [[redirects]]
@@ -14,6 +16,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
