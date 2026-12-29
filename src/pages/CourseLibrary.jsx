@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Search, Pencil, Copy, Printer, FileText, ExternalLink, Plus, ArrowLeft, Check, Trash2, EyeOff, MoreVertical, Users, MapPin, Clock, CalendarPlus } from 'lucide-react'
+import { Search, Pencil, Copy, Printer, FileText, ExternalLink, Plus, ArrowLeft, Check, Trash2, EyeOff, MoreVertical, Users, MapPin, Clock, CalendarPlus, Blocks, Bot, Box, BrainCircuit, CodeXml, Cpu, GraduationCap, Smartphone } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { Avatar, PageHeader, Modal, Pills, RecordForm, EmptyState } from '../components/ui'
+import { Card, Cards, Face } from '../components/ui/card'
 import CourseCover, { coverGround, coverInk } from '../components/CourseCover'
 import { LEVELS, courseKind } from '../data/courseArt'
 import { enrolmentProgress } from '../data/training'
@@ -133,6 +134,8 @@ function DeleteCourse({ course, onClose, onDeleted }) {
   )
 }
 
+const KIND_ICON = { bricks: Bot, circuit: Cpu, code: CodeXml, blocks: Blocks, solid: Box, app: Smartphone, ai: BrainCircuit }
+
 function CardMenu({ course, onEdit, onDelete }) {
   const [open, setOpen] = useState(false)
   const box = useRef(null)
@@ -146,10 +149,10 @@ function CardMenu({ course, onEdit, onDelete }) {
   }, [open])
   const item = 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm'
   return (
-    <div ref={box} className="absolute right-3 top-3 z-20">
-      <button aria-label={`Options for ${course.name}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105"><MoreVertical size={16} /></button>
+    <div ref={box} className="relative">
+      <button aria-label={`Options for ${course.name}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-ghost h-8 w-8 justify-center p-0"><MoreVertical size={16} /></button>
       {open && (
-        <div className="anim-pop panel absolute right-0 top-11 w-44 p-1.5 shadow-xl">
+        <div className="anim-pop panel absolute bottom-10 right-0 w-44 p-1.5 shadow-xl">
           <button className={`${item} text-zinc-200 hover:bg-white/[0.06]`} onClick={() => { setOpen(false); onEdit() }}><Pencil size={14} /> Edit</button>
           {onDelete && <button className={`${item} text-rose-300 hover:bg-rose-500/10`} onClick={() => { setOpen(false); onDelete() }}><Trash2 size={14} /> Delete</button>}
         </div>
@@ -159,30 +162,12 @@ function CardMenu({ course, onEdit, onDelete }) {
 }
 
 function CourseCard({ course: c, students = 0, runs, onEdit, onDelete }) {
-  const gaps = missing(c)
+  const gaps = missing(c), kind = courseKind(c)
   return (
-    <div className="cover-host panel group relative flex h-full flex-col transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]">
-      {runs && <CardMenu course={c} onEdit={onEdit} onDelete={onDelete} />}
-      <Link to={`/courses/${c.id}`} className="flex flex-1 flex-col rounded-lg">
-        <span className="relative block">
-          <CourseCover course={c} className="h-40 rounded-t-lg" />
-          {c.published === false && <span className="absolute bottom-3 left-3 rounded-full bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300">Draft</span>}
-        </span>
-        <span className="flex flex-1 flex-col gap-3 p-4">
-          <span>
-            <h2 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{c.name}</h2>
-            <span className="mt-1 block text-sm text-zinc-500">{[courseKind(c).label, c.level].filter(Boolean).join(', ')}</span>
-          </span>
-          <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
-            {c.format && <span className="flex min-w-0 items-center gap-1.5"><MapPin size={13} className="shrink-0" aria-hidden="true" /><span className="line-clamp-1">{c.format}</span></span>}
-            {students > 0 && <span className="flex items-center gap-1.5"><Users size={13} aria-hidden="true" />{students} {students === 1 ? 'student' : 'students'}</span>}
-          </span>
-          <span className="mt-auto border-t border-zinc-700/70 pt-3 text-sm">
-            {c.price ? <strong className="font-semibold text-zinc-100">{c.price}</strong> : <span className="text-zinc-500">{runs ? `Still needs ${gaps.join(', ')}` : 'Ask the office for the price'}</span>}
-          </span>
-        </span>
-      </Link>
-    </div>
+    <Card as="h2" to={`/courses/${c.id}`} cover={<CourseCover course={c} className="h-28 rounded-t-lg" />} badge={c.published === false ? 'Draft' : c.level || undefined} face={<Face icon={KIND_ICON[kind.key] || GraduationCap} tone={`var(--color-tint-${(Object.keys(KIND_ICON).indexOf(kind.key) % 8) + 1})`} />}
+      title={c.name} meta={kind.label} figure={students} line={students === 1 ? 'student learning now' : 'students learning now'} sub={c.format || 'Place and time not added'}
+      foot={c.price ? <strong className="font-semibold text-zinc-100">{c.price}</strong> : runs ? `Still needs ${gaps.join(', ')}` : 'Ask the office for the price'}
+      actions={runs && <CardMenu course={c} onEdit={onEdit} onDelete={onDelete} />} />
   )
 }
 
@@ -215,17 +200,17 @@ export default function CourseLibrary() {
     <>
       <PageHeader title="Courses" subtitle={runs && drafts ? `${visible.length} courses. ${drafts} ${drafts === 1 ? 'is a draft' : 'are drafts'} that Sales can’t see yet.` : 'Who each course is for, what children learn, the price and the files to send.'}
         action={runs ? <Button variant="primary" label="New course" icon={<Plus size={16} />} onClick={() => edit('new')} /> : null} />
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search courses</span>
           <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-          <input aria-label="Search courses" className="input h-10 rounded-full pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input aria-label="Search courses" className="input h-9 pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {levels.length > 1 && <Pills label="Level" value={level} onChange={setLevel} options={[['', 'All', visible.length], ...levels.map((l) => [l, l, visible.filter((c) => levelOf(c) === l).length])]} />}
         {visible.some(isOnline) && <Pills label="Where" value={mode} onChange={setMode} options={[['', 'Anywhere'], ['online', 'Online'], ['person', 'In person']]} />}
         {usedPrograms.length > 1 && <>
           <label className="sr-only" htmlFor="cl-program">Program</label>
-          <select id="cl-program" className="input h-10 w-auto rounded-full" value={program} onChange={(e) => setProgram(e.target.value)}>
+          <select id="cl-program" className="input h-9 w-auto" value={program} onChange={(e) => setProgram(e.target.value)}>
             <option value="">All programs</option>
             {usedPrograms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
@@ -234,7 +219,7 @@ export default function CourseLibrary() {
 
       {!list.length && <EmptyState text={visible.length ? 'No course matches that. Try another level or word.' : runs ? 'No courses yet. Add your first course so sales can use it on calls.' : 'No courses to show yet. Ask an admin to add them.'} />}
 
-      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <Cards>
         <AnimatePresence mode="popLayout" initial={false}>
           {list.map((c) => (
             <motion.li key={c.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
@@ -242,7 +227,7 @@ export default function CourseLibrary() {
             </motion.li>
           ))}
         </AnimatePresence>
-      </ul>
+      </Cards>
       {modal}
       {deleting && <DeleteCourse course={deleting} onClose={() => setDeleting(null)} onDeleted={() => setDeleting(null)} />}
     </>

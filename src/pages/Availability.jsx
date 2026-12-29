@@ -1,8 +1,8 @@
 // Trainers mark when they are free each week; ops admins see everyone's week and find a free trainer.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Copy, Eraser, Save, Search, Check, CalendarRange, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Eraser, Save, Search, Check } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, PageHeader } from '../components/ui'
+import { Avatar, PageHeader, Pills } from '../components/ui'
 import { mondayOf, addDaysIso, DAY_NAMES, toMin, toHm, fmtDate } from '../data/dates'
 
 const FROM = 7 * 60, TO = 21 * 60, STEP = 30
@@ -197,13 +197,9 @@ export default function Availability() {
         subtitle={all ? 'Trainers mark when they’re free each week. Find who can take a session.' : 'Mark when you’re free each week so operations can schedule your sessions.'}
         action={<WeekNav week={week} setWeek={setWeek} />}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
         {all && (
-          <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
-            {[['team', 'Team week', Users], ['mine', runs ? 'Edit a week' : 'My week', CalendarRange]].map(([k, label, Icon]) => (
-              <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${tab === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={14} />{label}</button>
-            ))}
-          </div>
+          <Pills label="Show" value={tab} onChange={setTab} options={[['team', 'Team week'], ['mine', runs ? 'Edit a week' : 'My week']]} />
         )}
         {runs && tab === 'mine' && (
           <select aria-label="Person" className="input h-9 w-56" value={who || ''} onChange={(e) => setWho(e.target.value)}>

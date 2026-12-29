@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck } from 'lucide-react'
 import { useStore } from '../data/store'
-import { PageHeader, Badge } from '../components/ui'
+import { PageHeader, Badge, Avatar } from '../components/ui'
+import { CardButton, DateFace, SceneCover } from '../components/ui/card'
+import { Badge as AxBadge } from '@astryxdesign/core/Badge'
+import CourseCover from '../components/CourseCover'
+import { kindOfName } from '../data/courseArt'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
 import { MKT_CHANNELS, MKT_CONTENT_TYPES, MKT_CONTENT_STATUSES, WEB_CHANGES, WEB_STATUSES, ACTIVITY_TYPES, STAGE_STATUSES, LEAD_SOURCES } from '../data/constants'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
@@ -113,6 +117,7 @@ function ContentCalendar() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="mktContent" title="Content calendar" hint="Every post, ad, flyer and school email, planned 2 weeks ahead. At least 4 posts a week; one shows real students." addLabel="Plan content"
+      card={(r) => ({ cover: kindOfName(r.topic) ? <CourseCover course={{ name: r.topic }} className="h-28 rounded-t-lg" /> : <SceneCover page="/marketing" name={r.channel} />, badge: r.status, face: <DateFace date={r.date} />, title: r.topic, meta: [r.channel, r.contentType].filter(Boolean).join(', '), figure: r.enquiries || 0, line: Number(r.enquiries) === 1 ? 'enquiry from it' : 'enquiries from it', sub: r.programId ? pName(r.programId) : 'No program', foot: r.ownerId ? <><Avatar name={memberName(r.ownerId)} size="h-6 w-6" />{memberName(r.ownerId)}</> : 'No owner yet' })}
       rows={rows} defaults={{ date: addDaysIso(t0, 7), channel: 'Instagram', contentType: 'Post', status: 'Idea' }}
       extra={<select aria-label="Dates shown" value={range} onChange={(e) => setRange(e.target.value)} className="input h-9 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
       fields={[
@@ -146,6 +151,9 @@ function Campaigns() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="campaigns" title="Campaigns" hint="One per key moment, briefed 4 weeks before. Enquiries and paid students count from leads tagged with the campaign." addLabel="New campaign"
+      card={(c) => { const k = campaignStats(c, leads); return { cover: <SceneCover page="/marketing" name={c.name} />, badge: c.approved ? 'Approved' : <AxBadge label="Awaiting approval" variant="warning" />, face: <DateFace date={c.startDate} />, title: c.name, meta: [c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', '),
+        ring: { pct: c.budget ? Math.min(100, Math.round((c.spent / c.budget) * 100)) : 0, label: `${aed(c.spent)} of ${aed(c.budget)} spent` }, line: <span className={c.spent > c.budget ? 'text-rose-400' : ''}>{aed(c.spent)} of {aed(c.budget)} spent</span>, sub: `${k.enquiries} enquiries, ${k.enrolled} paid`, foot: k.cpe == null ? 'No enquiries yet' : `${aed(k.cpe)} per enquiry`,
+        actions: !c.approved && isOps && mayEdit('campaigns') && <CardButton onClick={() => update('campaigns', c.id, { approved: true })} aria-label={`Approve ${c.name}`}>Approve</CardButton> } }}
       rows={[...campaigns].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))} defaults={{ startDate: addDaysIso(today(), 28) }}
       fromForm={(d) => ({ ...d, budget: Number(d.budget) || 0, spent: Number(d.spent) || 0 })}
       fields={[
@@ -180,6 +188,8 @@ function Activities() {
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
     <CrudTable collection="activities" title="Challenges & activities" hint="Before: promote and drive sign-ups. During: live updates and photos (with consent). After: results within 48 hours, website, thank-yous." addLabel="Add activity"
+      card={(a) => { const steps = [['before', a.beforeStatus], ['during', a.duringStatus], ['after', a.afterStatus]], done = steps.filter(([, s]) => s === 'Done').length, next = steps.find(([, s]) => s !== 'Done'); return { cover: <SceneCover page={/compet|challenge/i.test(a.type) ? '/competitions' : '/marketing'} name={a.name} />, badge: next ? next[1] : 'Done', face: <DateFace date={a.startDate} />, title: a.name, meta: [a.type, a.programId && pName(a.programId)].filter(Boolean).join(', '),
+        ring: { pct: Math.round((done / 3) * 100), text: `${done}/3`, label: `${done} of 3 stages done` }, line: next ? `Now: ${next[0]} the event` : 'All stages done', sub: `${a.enquiries || 0} enquiries, ${a.enrolled || 0} paid`, foot: a.ownerId ? <><Avatar name={memberName(a.ownerId)} size="h-6 w-6" />{memberName(a.ownerId)}</> : 'No owner yet' } }}
       rows={[...activities].sort((a, b) => (a.startDate || '9').localeCompare(b.startDate || '9'))} defaults={{ type: 'Event', beforeStatus: 'Not started', duringStatus: 'Not started', afterStatus: 'Not started' }}
       fields={[
         { name: 'name', label: 'Activity', required: true, full: true },
@@ -215,6 +225,7 @@ function Website() {
     <div className="grid gap-6 xl:grid-cols-3">
       <div className="xl:col-span-2">
         <CrudTable collection="websiteLog" title="Website log" hint="Every change, plus the monthly health check. One person approves before it goes live; fee or policy changes go to Mukhtar first." addLabel="Log a change"
+          wide card={(w) => ({ cover: <SceneCover page="/integrations" />, badge: w.status, face: <DateFace date={w.date} />, title: w.page, meta: w.what || w.changeType, foot: w.doneBy ? <><Avatar name={memberName(w.doneBy)} size="h-6 w-6" />{memberName(w.doneBy)}</> : 'Nobody set', actions: <span className="text-xs">{w.approvedBy ? `Approved by ${memberName(w.approvedBy)}` : <span className="text-amber-400">Needs approval</span>}</span> })}
           rows={[...websiteLog].sort((a, b) => b.date.localeCompare(a.date))} defaults={{ date: today(), changeType: 'Update', status: 'Planned' }}
           fields={[
             { name: 'page', label: 'Page / section', required: true },

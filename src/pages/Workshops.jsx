@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useOpenParam } from '../components/useOpenParam'
-import { Plus } from 'lucide-react'
+import { CalendarClock, Plus } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, DateLeaf, Modal, PageHeader, Pills, RecordForm, EmptyState } from '../components/ui'
+import { Modal, PageHeader, Pills, RecordForm, EmptyState } from '../components/ui'
+import { Card, Cards, DateFace } from '../components/ui/card'
+import CourseCover from '../components/CourseCover'
 import { TRAINING_MODES, TRAINING_STATUSES } from '../data/constants'
 import { daysFromToday, fmtDay } from '../data/dates'
 
@@ -18,8 +20,6 @@ const fields = (members) => [
   { name: 'participants', label: 'Participants', type: 'number' },
   { name: 'notes', label: 'Notes and feedback', type: 'textarea' },
 ]
-
-const MODE_TONE = { 'On-site': 'var(--color-leaf)', Online: '#245bcc', Hybrid: '#7a4bd0' }
 
 function Facts({ t, trainer }) {
   const rows = [['Status', t.status], ['Date', [fmtDay(t.date), t.time].filter(Boolean).join(' at ')], ['Length', t.durationHrs && `${t.durationHrs} hours`], ['Mode', t.mode], ['Place', t.location], ['Trainer', trainer], ['Participants', t.participants], ['Notes', t.notes]].filter(([, v]) => v)
@@ -53,21 +53,15 @@ export default function Workshops() {
       />
       <div className="mb-5"><Pills label="When" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Past', 'Past']]} /></div>
       {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} workshops.`} /> : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <Cards>
           {list.map((t) => (
             <li key={t.id} className="anim-item">
-              <button type="button" onClick={() => setEditing(t)} className="panel lift flex h-full w-full items-center gap-4 p-4 text-left">
-                <DateLeaf date={t.date} tone={MODE_TONE[t.mode]} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2"><span className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{t.title}</span><Badge value={t.status} /></span>
-                  <span className="mt-1 block text-sm text-zinc-500">{[t.time, `${t.durationHrs} hours`, t.mode, t.location].filter(Boolean).join(', ')}</span>
-                  <span className="mt-3 flex items-center gap-2 text-sm text-zinc-300"><Avatar name={memberName(t.trainerId)} size="h-6 w-6" />{memberName(t.trainerId)}</span>
-                </span>
-                <span className="shrink-0 text-center"><span className="figure block text-3xl text-zinc-100">{t.participants || 0}</span><span className="text-xs text-zinc-500">learners</span></span>
-              </button>
+              <Card onClick={() => setEditing(t)} cover={<CourseCover course={{ name: t.title }} className="h-28 rounded-t-lg" />} badge={t.status} face={<DateFace date={t.date} />}
+                title={t.title} meta={[t.location, t.mode].filter(Boolean).join(', ')} figure={t.participants || 0} line={Number(t.participants) === 1 ? 'learner' : 'learners'} sub={`With ${memberName(t.trainerId)}`}
+                foot={<><CalendarClock size={15} aria-hidden="true" />{[fmtDay(t.date), t.time, t.durationHrs && `${t.durationHrs} hours`].filter(Boolean).join(', ')}</>} />
             </li>
           ))}
-        </ul>
+        </Cards>
       )}
       <Modal open={!!editing} title={editing === 'new' ? 'Schedule workshop' : mayEdit ? 'Edit workshop' : editing?.title || ''} onClose={() => setEditing(null)}>
         {editing && !mayEdit ? <Facts t={editing} trainer={memberName(editing.trainerId)} /> : <RecordForm

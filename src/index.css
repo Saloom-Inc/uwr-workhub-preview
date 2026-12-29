@@ -170,6 +170,11 @@ html.still .circuit-pulse { display: none; }
 .cover-host .circuit-pulse { animation-play-state: paused; opacity: 0; }
 .cover-host:is(:hover, :focus-within) .circuit-pulse { animation-play-state: running; opacity: 1; animation-duration: 2.2s; }
 
+/* The name on a card opens it from anywhere on the card; buttons inside sit above it. */
+.card-open::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-lg); }
+.card-open:focus-visible { outline: none; }
+.card-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
 /* The tray in a page banner keeps its buttons on their own surface, whatever colour the banner is. */
 .banner-tray .btn-primary, .banner-tray .btn-ghost { flex-shrink: 0; }
 

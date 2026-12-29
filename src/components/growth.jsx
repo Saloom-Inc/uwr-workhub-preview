@@ -1,11 +1,10 @@
 // Building blocks shared by the Sales and Marketing pages.
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, ChevronLeft, ChevronRight, Send, Check, MessageSquareText } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight, Send, Check, ListChecks, MessageSquareText } from 'lucide-react'
 import { useStore } from '../data/store'
-import { TabList, Tab } from '@astryxdesign/core/TabList'
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
-import { Badge, Modal, RecordForm, EmptyState, Avatar } from './ui'
+import { Badge, Modal, RecordForm, EmptyState, Avatar, Pills } from './ui'
+import { Card, Cards, Face, SceneCover, ViewToggle, useView } from './ui/card'
 import { ACTION_STATUSES } from '../data/constants'
 import { fmtDate, addDaysIso, today } from '../data/dates'
 import { monthLabel, nextMonth, prevMonth, targetRows, thisWeek } from '../data/growth'
@@ -17,22 +16,11 @@ export function useTab(tabs) {
   return [tab, (k) => setParams(k === tabs[0].key ? {} : { tab: k })]
 }
 
-export function Tabs({ tabs, tab, setTab }) {
-  return (
-    <div className="mb-6">
-      <TabList value={tab} onChange={setTab} hasDivider>
-        {tabs.map(({ key, label, icon: Icon, count }) => (
-          <Tab key={key} value={key} label={label} icon={Icon ? <Icon size={15} /> : undefined}
-            endContent={count ? <AxBadge label={String(count)} variant="error" /> : undefined} />
-        ))}
-      </TabList>
-    </div>
-  )
-}
+export const Tabs = ({ tabs, tab, setTab }) => <div className="mb-5"><Pills label="Section" value={tab} onChange={setTab} options={tabs.map(({ key, label, count }) => [key, label, count || undefined])} /></div>
 
 const CHIP = { 'text-brand-400': '#8fe0b8', 'text-emerald-400': '#8fe0b8', 'text-rose-400': '#ffab7a', 'text-amber-400': '#ffcf45', 'text-violet-400': '#c3b3f5', 'text-sky-400': '#8ccbf5' }
 /** A number worth knowing, with its icon on a coloured tile. */
-export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to }) {
+export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to, onClick, pressed }) {
   const body = (<>
     <span className="flex items-start justify-between gap-2">
       <span className="text-sm text-zinc-400">{label}</span>
@@ -42,6 +30,7 @@ export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to }) {
     {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
   </>)
   const cls = 'anim-item lift panel block h-full p-4'
+  if (onClick) return <button type="button" aria-pressed={pressed} onClick={onClick} className={`${cls} w-full text-left ${pressed ? 'ring-2 ring-brand-500' : ''}`}>{body}</button>
   return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
@@ -68,11 +57,12 @@ export function useRights(collection, fields = []) {
 
 /**
  * A table of records with add / edit in a modal.
- * columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
+ * card(r): props of <Card> for the cards view. columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
  */
-export function CrudTable({ collection, rows, columns, fields: allFields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave }) {
+export function CrudTable({ collection, rows, columns, fields: allFields, title, hint, addLabel = 'Add', card, defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave, wide }) {
   const { add, update, remove } = useStore()
   const [editing, setEditing] = useState(null)
+  const [view, setView] = useView(collection)
   const { edits, deletes, fields, defaults: mine } = useRights(collection, allFields)
   const locked = !!editing && editing !== 'new' && !edits(editing)
   const save = (d) => {
@@ -82,13 +72,13 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
     setEditing(null)
   }
   return (
-    <section className="anim-item panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
-        <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>{hint && <p className="text-xs text-zinc-500">{hint}</p>}</div>
-        <div className="flex items-center gap-2">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}</div>
-      </div>
-      {rows.length === 0 ? <div className="p-5 pt-0"><EmptyState text={empty} /></div> : (
-        <div className="overflow-x-auto">
+    <section>
+      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
+      <div className="mb-5 mt-4 flex flex-wrap items-center gap-3">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}<ViewToggle view={view} setView={setView} /></div>
+      {rows.length === 0 ? <EmptyState text={empty} /> : view === 'cards' ? (
+        <Cards wide={wide}>{rows.map((r) => <li key={r.id} className="anim-item"><Card onClick={() => setEditing(r)} {...card(r)} /></li>)}</Cards>
+      ) : (
+        <div className="panel overflow-x-auto pt-3">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-3 pb-2 font-medium first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
             <tbody>
@@ -196,6 +186,8 @@ export function ActionsPanel({ team }) {
   const t0 = today()
   return (
     <CrudTable collection="teamActions" title="Actions" hint="Agreed in the Monday review. Go through last week's at the start of every meeting." addLabel="Add action"
+      card={(r) => ({ cover: <SceneCover page="/issues" />, badge: r.status, face: r.ownerId ? <Avatar name={memberName(r.ownerId)} size="h-12 w-12" /> : <Face icon={ListChecks} />, title: r.action, meta: r.ownerId ? memberName(r.ownerId) : 'No owner yet', foot: <span className={r.due && r.due < t0 && !['Done', 'Missed'].includes(r.status) ? 'font-medium text-rose-400' : ''}>{r.due ? `Due ${fmtDate(r.due)}` : 'No date'}</span>,
+        actions: <select aria-label={`Status of ${r.action}`} disabled={!mayEdit('teamActions', r)} value={r.status} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> })}
       rows={rows} defaults={{ team, weekOf: thisWeek(), status: 'Not started' }} fromForm={(d) => ({ ...d, team })}
       fields={[
         { name: 'action', label: 'Action', required: true, full: true },
