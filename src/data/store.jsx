@@ -6,13 +6,14 @@ import { isHead, teamsOf } from './teams'
 import { levelOf, maySee, mayWork } from './areas'
 import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
+import { demoRequestEffects } from './requests'
 import { askLists } from './asks'
 import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -25,6 +26,7 @@ const loadLocal = () => {
       if (!saved.trials) saved.trials = seedData().trials
       if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
       if (!saved.asks) saved.asks = seedData().asks
+      if (!saved.requests) saved.requests = seedData().requests
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
@@ -99,8 +101,9 @@ export function StoreProvider({ children }) {
           record.fromId = meRef.current
           next.notifications = [...prev.notifications, { id: uid(), memberId: record.memberId, title: `New to-do from ${prev.members.find((m) => m.id === record.fromId)?.name}: ${record.title}`, body: '', link: '/daily', automationId: '', createdAt: record.createdAt }]
         }
+        if (collection === 'requests') record.memberId = meRef.current
         next[collection] = [...prev[collection], record]
-        return next
+        return collection === 'requests' ? demoRequestEffects(next, record, null, uid) : next
       })
       return record
     }
@@ -123,7 +126,8 @@ export function StoreProvider({ children }) {
           .map((f) => ({ id: uid(), taskId: id, actorId: meRef.current, field: FIELD_NAME[f] || f, oldValue: f === 'description' ? null : old[f], newValue: f === 'description' ? null : patch[f], createdAt: at }))
         next.activity = [...prev.activity, ...logs]
       }
-      // The live database does this with triggers (supabase/v25_trials.sql).
+      // The live database does this with triggers (supabase/v25_trials.sql, v32_requests.sql).
+      if (!live && collection === 'requests') return demoRequestEffects(next, next.requests.find((r) => r.id === id), prev.requests.find((r) => r.id === id), uid)
       return !live && ['trials', 'leads'].includes(collection) ? demoTrialEffects(next, collection, prev[collection].find((r) => r.id === id), uid) : next
     })
     if (!live) return true
@@ -293,6 +297,7 @@ export function StoreProvider({ children }) {
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
       todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
       asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)),
+      requests: db.requests.filter((r) => r.memberId === me),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
       leads: leadRows, targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),

@@ -1,6 +1,7 @@
 import { teamsOf } from './teams'
+import { mayRequest } from './requests'
 import { AREAS, levelOf, mayWork } from './areas'
-import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound } from 'lucide-react'
+import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus } from 'lucide-react'
 
 // Sidebar sections.
 export const SECTIONS = [
@@ -32,6 +33,7 @@ export const SECTIONS = [
   { title: 'Organisation', items: [
     { to: '/team', label: 'Team', icon: Users },
     { to: '/access', label: 'Access', icon: KeyRound, owner: true },
+    { to: '/requests', label: 'Requests', icon: MessageSquarePlus, heads: true },
     { to: '/automations', label: 'Automations', icon: Zap, roles: ['ops', 'admin'] },
     { to: '/integrations', label: 'Integrations', icon: Plug },
     { to: '/mission', label: 'Mission Control', icon: Rocket, roles: ['ops', 'admin'] },
@@ -51,6 +53,7 @@ export const GROWTH_TEAMS = ['Sales', 'Marketing']
 /** Whether a page is open to someone (the same rule for the sidebar, the search palette and page guards). Takes a row of members. */
 export const canSee = (n, m) => {
   if (n.area) return levelOf(m, n.area) !== 'none'
+  if (n.heads) return mayRequest(m)
   if (n.owner) return !!m?.isOwner
   // Student records: whoever teaches, or registers students for a year plan or a competition.
   if (n.students) return levelOf(m, 'classes') !== 'none' || levelOf(m, 'yearlong') !== 'none' || mayWork(levelOf(m, 'competitions'))
@@ -68,11 +71,11 @@ export const pinnedFor = (who) => {
   if (who.myAccess === 'admin') return pins
   // Someone who also works for Sales or Marketing, or was put in charge of an area, gets that page up front too.
   const also = AREAS.filter((a) => mayWork(who.myself?.areas?.[a.key]) || (GROWTH_TEAMS.map((t) => t.toLowerCase()).includes(a.key) && who.myTeams?.includes(a.label))).map((a) => a.to).filter((p) => !pins.includes(p))
-  return [...pins.slice(0, 2), ...also, ...pins.slice(2)]
+  return [...pins.slice(0, 2), ...also, ...pins.slice(2), ...(mayRequest(who.myself) ? ['/requests'] : [])]
 }
 const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {
   if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/content', '/team']
-  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access']
+  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access', '/requests']
   if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/schools', '/availability'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.

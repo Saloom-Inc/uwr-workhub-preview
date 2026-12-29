@@ -34,6 +34,7 @@ export const TABLES = {
   entries: { table: 'wh_competition_entries', fields: { competitionId: 'competition_id', studentId: 'student_id', teamId: 'team_id', status: 'status', feePaid: 'fee_paid', consent: 'consent', note: 'note', createdAt: 'created_at' } },
   trainings: { table: 'wh_trainings', fields: { title: 'title', location: 'location', mode: 'mode', trainerId: 'trainer_id', date: 'date', time: 'time', durationHrs: 'duration_hrs', participants: 'participants', status: 'status', notes: 'notes' } },
   todoLists: { table: 'wh_todo_lists', fields: { memberId: 'member_id', title: 'title', lines: 'lines', createdAt: 'created_at' } },
+  requests: { table: 'wh_requests', fields: { memberId: 'member_id', kind: 'kind', area: 'area', level: 'level', title: 'title', detail: 'detail', status: 'status', answer: 'answer', decidedAt: 'decided_at', liveAt: 'live_at', createdAt: 'created_at' } },
   asks: { table: 'wh_asks', fields: { memberId: 'member_id', fromId: 'from_id', title: 'title', note: 'note', due: 'due', doneAt: 'done_at', createdAt: 'created_at' } },
   dailyReports: { table: 'wh_daily_reports', fields: { memberId: 'member_id', date: 'date', items: 'items', summary: 'summary', blockers: 'blockers', hours: 'hours', submittedAt: 'submitted_at', autoSent: 'auto_sent', managerNote: 'manager_note', reviewerId: 'reviewer_id', reviewedAt: 'reviewed_at', updatedAt: 'updated_at', createdAt: 'created_at' } },
   programs: { table: 'wh_programs', fields: { name: 'name', active: 'active', sort: 'sort' } },

@@ -17,11 +17,15 @@ const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/p
   '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
-  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/projects/p1', '/workshops?check=look',
+  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/projects/p1', '/workshops?check=look',
   '/sales?tab=actions', '/marketing?tab=content', '/marketing?tab=activities', '/marketing?tab=website', '/projects/p1?view=list', '/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
+const asContentHead = async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm4')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')) }
 const STATES = {
+  '/requests?check=approve': async (page) => { await page.getByRole('button', { name: /^Approve Comp/ }).click(); await page.getByRole('dialog').waitFor() },
+  '/requests?check=head': asContentHead,
+  '/requests?check=ask': async (page) => { await asContentHead(page); await page.getByRole('button', { name: 'New request' }).click(); await page.getByRole('button', { name: 'Access to a page' }).click() },
   '/schools/sg1?check=log': async (page) => { await page.getByRole('button', { name: 'Add session report' }).click(); await page.getByRole('checkbox', { name: 'Maya S.' }).uncheck() },
   '/schools?check=new': async (page) => { await page.getByRole('button', { name: 'Add activity' }).click(); await page.getByRole('dialog').waitFor() },
   '/schools/sg1?check=photo': async (page) => { await page.getByRole('button', { name: /^Open the photo/ }).first().click(); await page.getByRole('dialog').waitFor(); await page.getByRole('button', { name: 'Remove photo' }).click() },

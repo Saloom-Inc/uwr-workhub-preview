@@ -239,10 +239,16 @@ export function seedData() {
     { id: 'ak2', memberId: 'm6', fromId: 'm1', title: 'Send photos from the Python class to Marketing', note: '', due: day(-1), doneAt: '', createdAt: ago(50) },
     { id: 'ak3', memberId: 'm3', fromId: 'm1', title: 'Charge the competition robots', note: '', due: '', doneAt: ago(20), createdAt: ago(60) },
   ]
+  const requests = [
+    { id: 'rq1', memberId: 'm4', kind: 'feature', area: 'content', level: '', title: 'Tell me when a trainer opens a new worksheet', detail: 'I upload the worksheet, the trainer opens it, and I see a tick with the date.', status: 'New', answer: '', decidedAt: '', liveAt: '', createdAt: ago(3) },
+    { id: 'rq2', memberId: 'm4', kind: 'access', area: 'competitions', level: 'work', title: 'Competitions: Works here', detail: 'I write the engineering notebooks for both teams.', status: 'New', answer: '', decidedAt: '', liveAt: '', createdAt: ago(20) },
+    { id: 'rq3', memberId: 'm2', kind: 'feature', area: 'classes', level: '', title: 'Print the week’s classes on one page', detail: 'For the wall in the centre.', status: 'Approved', answer: 'Good idea.', decidedAt: ago(24), liveAt: '', createdAt: ago(50) },
+    { id: 'rq4', memberId: 'm2', kind: 'feature', area: '', level: '', title: 'Dark mode', detail: '', status: 'Live', answer: '', decidedAt: ago(200), liveAt: ago(120), createdAt: ago(230) },
+  ]
   const automations = PRESETS.map((r, i) => ({ id: `au${i + 1}`, ...r, enabled: ['overdue_notify', 'done_close_subtasks', 'daily_missing', 'feedback_trainer', 'feedback_head'].includes(r.preset), createdBy: '', runCount: [6, 0, 3, 0, 0, 0, 4][i] ?? 0, lastRunAt: [0, 2, 6].includes(i) ? ago(i + 1) : '', createdAt: ago(48) }))
   const notifications = [
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

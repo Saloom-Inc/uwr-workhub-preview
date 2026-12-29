@@ -163,7 +163,14 @@ const Schools = () => (<>
   <Bot x={92} y={128} size={66} head={C.tomato} ink={C.white} to={[4, -10, -4]} hat={C.pine} /><Bot x={322} y={128} size={66} head={C.leaf} ink={C.white} to={[-4, -10, 4]} delay={60} hat={C.pine} />
 </>)
 
+const Requests = () => (<>
+  <Part x={-8} y={-6} r={-3}><rect x="70" y="34" width="150" height="82" rx="18" fill={C.white} /><path d="M100 112v28l30-28z" fill={C.white} /><path d="M145 56v38M126 75h38" stroke={C.leaf} strokeWidth="9" strokeLinecap="round" /></Part>
+  <Part x={8} y={-8} r={3} delay={60}><rect x="262" y="24" width="140" height="78" rx="18" fill={C.sun} /><path d="M372 98v26l-30-26z" fill={C.sun} /><path d="M310 64l16 16 30-34" fill="none" stroke={C.pine} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" /></Part>
+  <Bot x={172} y={102} size={104} head={C.tomato} ink={C.white} to={[0, -8, -3]} /><Bot x={296} y={122} size={84} head={C.pine} ink={C.sun} to={[0, -8, 4]} delay={50} />
+</>)
+
 const ART = {
+  '/requests': [C.peach, Requests],
   '/access': [C.plum, Access],
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],
   '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/schools': [C.sky, Schools], '/competitions': [C.brick, Competitions],
