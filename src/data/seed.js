@@ -242,6 +242,7 @@ export function seedData() {
   const requests = [
     { id: 'rq1', memberId: 'm4', kind: 'feature', area: 'content', level: '', title: 'Tell me when a trainer opens a new worksheet', detail: 'I upload the worksheet, the trainer opens it, and I see a tick with the date.', status: 'New', answer: '', decidedAt: '', liveAt: '', createdAt: ago(3) },
     { id: 'rq2', memberId: 'm4', kind: 'access', area: 'competitions', level: 'work', title: 'Competitions: Works here', detail: 'I write the engineering notebooks for both teams.', status: 'New', answer: '', decidedAt: '', liveAt: '', createdAt: ago(20) },
+    { id: 'rq5', memberId: 'm2', kind: 'feature', area: '', level: '', title: 'Export all tasks to Excel', detail: 'I send the list to the schools.', status: 'New', answer: '', decidedAt: '', liveAt: '', createdAt: ago(6) },
     { id: 'rq3', memberId: 'm2', kind: 'feature', area: 'classes', level: '', title: 'Print the week’s classes on one page', detail: 'For the wall in the centre.', status: 'Approved', answer: 'Good idea.', decidedAt: ago(24), liveAt: '', createdAt: ago(50) },
     { id: 'rq4', memberId: 'm2', kind: 'feature', area: '', level: '', title: 'Dark mode', detail: '', status: 'Live', answer: '', decidedAt: ago(200), liveAt: ago(120), createdAt: ago(230) },
   ]

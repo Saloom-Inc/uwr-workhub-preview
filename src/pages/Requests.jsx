@@ -1,9 +1,11 @@
 // Heads ask for access or for something new in WorkHub. The owner decides here; an approved access request works at once.
 import { useState } from 'react'
-import { Check, KeyRound, Pencil, Plus, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Check, KeyRound, Lightbulb, Pencil, Plus, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { useStore } from '../data/store'
 import { AREAS, areaOf, levelMeans, levelName, levelOf } from '../data/areas'
 import { accessTitle, higherLevels } from '../data/requests'
+import { canFollow, findGuides, guideText } from '../data/guide'
 import { fmtDate } from '../data/dates'
 import { Avatar, EmptyState, Modal, PageHeader, Pills } from '../components/ui'
 import { CardButton } from '../components/ui/card'
@@ -13,6 +15,44 @@ const day = (iso) => (iso ? fmtDate(iso.slice(0, 10)) : '')
 /** Levels that open every student record. */
 const opensRecords = (r) => r.kind === 'access' && areaOf(r.area)?.records && (['work', 'manage'].includes(r.level) || (r.level === 'view' && r.area !== 'competitions'))
 
+const Steps = ({ g }) => <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-zinc-200">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+const BOX = 'rounded-lg bg-sun/20 p-3.5'
+
+/** While a head writes: what WorkHub already does that looks like it, with the steps. */
+function AlreadyThere({ guides, onAccess, onClose }) {
+  const { myself } = useStore()
+  return (
+    <div role="status">{guides.length > 0 && <div className={BOX}>
+      <p className="flex items-center gap-2 text-sm font-semibold text-zinc-100"><Lightbulb size={16} aria-hidden="true" className="shrink-0" /> WorkHub may already do this</p>
+      {guides.map((g, i) => (
+        <details key={g.title} open={i === 0} className="mt-2 border-t border-zinc-600/60 pt-2">
+          <summary className="min-h-6 cursor-pointer text-sm font-medium text-zinc-100">{g.title}</summary>
+          <Steps g={g} />
+          {canFollow(g, myself) ? <Link to={g.to} onClick={onClose} aria-label={`Open it: ${g.title}`} className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-brand-400 underline underline-offset-4">Open it <ArrowRight size={14} aria-hidden="true" /></Link>
+            : g.area && higherLevels(myself, g.area).length ? <button type="button" onClick={() => onAccess(g)} className="mt-2 min-h-6 text-sm font-medium text-brand-400 underline underline-offset-4">You need access to {areaOf(g.area).label}. Ask for it</button>
+              : <p className="mt-2 text-sm text-zinc-300">Your job in WorkHub doesn’t open this page.</p>}
+        </details>))}
+    </div>}</div>
+  )
+}
+
+/** For the owner: the same on a request, and one press answers it with the steps. */
+function OwnerHint({ request: r }) {
+  const { members, update, previewing } = useStore()
+  const who = members.find((m) => m.id === r.memberId), first = who?.name.split(' ')[0] || 'They'
+  const guides = r.kind === 'feature' ? findGuides(r.title, r.detail) : []
+  if (!guides.length) return null
+  return (
+    <details className={BOX}>
+      <summary className="min-h-6 cursor-pointer text-sm font-semibold text-zinc-100">WorkHub may already do this</summary>
+      {guides.map((g) => (
+        <div key={g.title} className="mt-2 border-t border-zinc-600/60 pt-2"><p className="text-sm font-medium text-zinc-100">{g.title}</p><Steps g={g} />
+          {!canFollow(g, who) && <p className="mt-2 text-sm text-zinc-300">{first} can’t open this yet{g.area ? `: it needs access to ${areaOf(g.area).label}` : ''}.</p>}
+          <CardButton className="mt-2" disabled={!!previewing} aria-label={`Send ${first} the steps: ${g.title}`} onClick={() => update('requests', r.id, { status: 'Live', answer: guideText(g, who) })}>Send {first} the steps</CardButton></div>))}
+    </details>
+  )
+}
+
 function RequestForm({ request: r, onClose }) {
   const { add, update, myself, error } = useStore()
   const areas = AREAS.filter((a) => higherLevels(myself, a.key).length)
@@ -20,6 +60,7 @@ function RequestForm({ request: r, onClose }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const access = f.kind === 'access'
+  const guides = access ? [] : findGuides(f.title, f.detail)
   const levels = f.area ? higherLevels(myself, f.area) : []
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = async (e) => {
@@ -41,11 +82,12 @@ function RequestForm({ request: r, onClose }) {
             {f.level && <p className="mt-1.5 text-sm text-zinc-400">{levelMeans(f.area, f.level)}</p>}</div>
         </>) : (<>
           <div><label className="label" htmlFor="rq-title">What should WorkHub do</label><input id="rq-title" required maxLength={200} className="input" value={f.title} onChange={set('title')} placeholder="e.g. Export the lead log to Excel" /></div>
+          <AlreadyThere guides={guides} onClose={onClose} onAccess={(g) => setF({ ...f, kind: 'access', area: g.area, level: g.need, detail: f.detail || `I need it to: ${f.title}` })} />
           <div><label className="label" htmlFor="rq-where">Which page (optional)</label><select id="rq-where" className="input" value={f.area} onChange={set('area')}><option value="">A new page, or not sure</option>{AREAS.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}</select></div>
         </>)}
         <div><label className="label" htmlFor="rq-detail">{access ? 'Why you need it' : 'Who will use it, and what should happen'}</label><textarea id="rq-detail" required rows={4} maxLength={3000} className="input" value={f.detail} onChange={set('detail')} placeholder={access ? '' : 'Step by step: I open…, I press…, then I see…'} /></div>
         {failed && <p role="alert" className="text-sm font-medium text-rose-400">{error || 'That did not send. Try again.'}</p>}
-        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending' : r ? 'Save' : 'Send request'}</button></div>
+        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending' : r ? 'Save' : guides.length ? 'It’s something else, send' : 'Send request'}</button></div>
       </form>
     </Modal>
   )
@@ -100,6 +142,7 @@ function OwnerView({ list }) {
           <div className="flex items-center gap-3 text-sm"><Avatar name={memberName(r.memberId)} size="h-9 w-9" /><span className="min-w-0 flex-1"><span className="block font-medium text-zinc-100">{memberName(r.memberId)}</span><span className="block text-xs text-zinc-500">{day(r.createdAt)}</span></span><span className="text-xs text-zinc-400"><About r={r} /></span></div>
           <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h3>
           {r.detail && <p className="whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}
+          <OwnerHint request={r} />
           <div className="flex gap-2"><button type="button" className="btn-primary" disabled={!!previewing} aria-label={`Approve ${r.title}`} onClick={() => setDeciding([r, true])}><Check size={16} aria-hidden="true" /> Approve</button><button type="button" className="btn-ghost" disabled={!!previewing} aria-label={`Decline ${r.title}`} onClick={() => setDeciding([r, false])}><X size={16} aria-hidden="true" /> Decline</button></div>
         </li>))}</ul> : <EmptyState text="Nothing to decide. New requests from your heads show up here and in your alerts." />}
     </section>
@@ -129,7 +172,7 @@ function MyRequests({ list, onEdit }) {
       <li key={r.id} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
           {r.status === 'New' && <div className="mt-3 flex gap-2"><CardButton aria-label={`Change ${r.title}`} onClick={() => onEdit(r)}><Pencil size={14} aria-hidden="true" /> Change</CardButton><CardButton aria-label={`Withdraw ${r.title}`} onClick={() => remove('requests', r.id)}><Trash2 size={14} aria-hidden="true" /> Withdraw</CardButton></div>}</div>
-        <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-3 rounded-md bg-zinc-800 px-3 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>
+        <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-3 whitespace-pre-line break-words rounded-md bg-zinc-800 px-3 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>
       </li>))}</ul>
   )
 }
