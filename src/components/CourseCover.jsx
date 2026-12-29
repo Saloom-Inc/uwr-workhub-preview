@@ -7,9 +7,9 @@ const C = { sun: '#ffcf45', tomato: '#ea5338', blue: '#2f6fed', sky: '#8ccbf5', 
 const GROUND = { blocks: C.sun, bricks: '#c23a22', circuit: C.leaf, code: C.night, app: C.sky, ai: C.lilac, solid: C.peach }
 /** Text on a cover: dark ink on light grounds, white on dark ones. */
 // eslint-disable-next-line react-refresh/only-export-components
-export const coverInk = (c) => (['circuit', 'code', 'bricks'].includes(courseKind(c).key) ? C.white : '#10231b')
+export const coverInk = (c, kind = courseKind(c).key) => (['circuit', 'code', 'bricks'].includes(kind) ? C.white : '#10231b')
 // eslint-disable-next-line react-refresh/only-export-components
-export const coverGround = (c) => GROUND[courseKind(c).key]
+export const coverGround = (c, kind = courseKind(c).key) => GROUND[kind]
 
 const seeded = (text) => {
   let n = [...String(text)].reduce((a, ch) => Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261)
@@ -144,8 +144,9 @@ function Solid({ r }) {
 
 const ART = { blocks: Blocks, bricks: Bricks, circuit: CircuitArt, code: Code, app: AppArt, ai: Net, solid: Solid }
 
-export default function CourseCover({ course, className = '', align = 'xMidYMid' }) {
-  const { key } = courseKind(course)
+/** `kind` overrides the guess, for a folder that belongs to a course. */
+export default function CourseCover({ course, kind, className = '', align = 'xMidYMid' }) {
+  const key = kind || courseKind(course).key
   const Art = ART[key]
   return (
     <div aria-hidden="true" className={`overflow-hidden ${className}`} style={{ background: GROUND[key] }}>

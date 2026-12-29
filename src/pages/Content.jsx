@@ -38,6 +38,9 @@ export default function Content() {
   const [type, setType] = useState('All')
   const items = content.filter((c) => type === 'All' || c.type === type)
 
+  // An open folder has its own banner, like a course page does.
+  if (view === 'files' && params.get('folder')) return <ContentLibrary />
+
   return (
     <>
       <PageHeader

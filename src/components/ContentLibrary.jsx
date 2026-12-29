@@ -1,21 +1,26 @@
 // The content library: browse and search the teaching files kept in Google Drive, without leaving WorkHub.
+// It looks and moves like the Courses page: course folders are cards with a drawn cover, files are cards with a picture of their kind.
 // The database holds names and links only. Google still decides who can open each file.
-import { useCallback, useEffect, useState } from 'react'
-import { ChevronRight, ExternalLink, File, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderPlus, Loader2, Presentation, RefreshCw, Search, Unplug } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ArrowLeft, ChevronRight, ExternalLink, Folder, FolderPlus, Loader2, RefreshCw, Search, Unplug } from 'lucide-react'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { connectGoogle, contentCall, takeGoogleResult } from '../data/google'
 import { fmtDate } from '../data/dates'
 import { DEMO_FILES, DEMO_SOURCES } from '../data/demoContent'
-import { EmptyState, Modal } from './ui'
+import { LEVELS, kindOfName } from '../data/courseArt'
+import CourseCover, { coverGround, coverInk } from './CourseCover'
+import { FileArt, FolderArt, fileKind, shelfGround } from './FileArt'
+import { useOpenParam } from './useOpenParam'
+import { EmptyState, Modal, Pills } from './ui'
 
-const KINDS = [
-  [/presentation|powerpoint/, Presentation, '#ffcf45', 'Slides'], [/spreadsheet|excel|csv/, FileSpreadsheet, '#8fe0b8', 'Sheet'],
-  [/^video/, FileVideo, '#ffab7a', 'Video'], [/^image/, FileImage, '#f8c6dc', 'Picture'],
-  [/pdf/, FileText, '#ffab7a', 'PDF'], [/document|word|^text/, FileText, '#8ccbf5', 'Document'], [/folder/, Folder, '#c3b3f5', 'Folder'],
-]
-const kindOf = (mime) => KINDS.find(([re]) => re.test(mime)) ?? [null, File, '#c3b3f5', 'File']
-const LIMIT = 200
+const PAGE = 48
+const VIEW_KEY = 'wh-content-view'
+const NONE = []
+const EASE = [0.16, 1, 0.3, 1]
+const some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
 
 /** Google's own small viewer. It needs the reader to be signed in to Google with access to the file. */
 const viewer = (f) => {
@@ -24,36 +29,145 @@ const viewer = (f) => {
   return own ? `https://docs.google.com/${own === 'spreadsheet' ? 'spreadsheets' : own}/d/${id}/preview` : `https://drive.google.com/file/d/${id}/preview`
 }
 
-async function listFiles({ live, sourceId, parentId, find }) {
-  if (!live) {
-    const rows = DEMO_FILES.filter((f) => (find ? !f.is_folder && f.name.toLowerCase().includes(find.toLowerCase()) : f.source_id === sourceId && f.parent_id === parentId))
-    return { rows }
+/** Every name in the library, a thousand at a time, so moving between folders is instant. */
+async function loadFiles() {
+  const all = []
+  for (;;) {
+    const { data, error } = await supabase.from('wh_content_files').select('source_id,id,parent_id,name,mime,url,is_folder,modified_at').order('source_id').order('id').range(all.length, all.length + 999)
+    if (error) return { rows: all, error: error.message }
+    all.push(...data)
+    if (data.length < 1000) return { rows: all }
   }
-  let q = supabase.from('wh_content_files').select('*').order('is_folder', { ascending: false }).order('name').limit(LIMIT)
-  q = find ? q.ilike('name', `%${find.replace(/[\\%_]/g, '\\$&')}%`) : q.eq('source_id', sourceId).eq('parent_id', parentId)
-  const { data, error } = await q
-  return { rows: data ?? [], error: error?.message }
 }
+
+/** Who sits in what, the trail above each folder, and how many files are inside at any depth. */
+function indexFiles(rows, sources) {
+  const kids = new Map(), byId = new Map(), count = new Map()
+  sources.forEach((s) => byId.set(s.folder_id, { id: s.folder_id, name: s.name, is_folder: true, source: s }))
+  rows.forEach((f) => { byId.set(f.id, f); if (!kids.has(f.parent_id)) kids.set(f.parent_id, []); kids.get(f.parent_id).push(f) })
+  kids.forEach((list) => list.sort(byName))
+  // A top folder that is also inside another one keeps its own trail short.
+  const trail = (f) => { const out = []; for (let x = f; x && out.length < 30; x = x.source ? null : byId.get(x.parent_id)) out.unshift(x); return out }
+  rows.forEach((f) => { if (!f.is_folder) trail(f).slice(0, -1).forEach((x) => count.set(x.id, (count.get(x.id) || 0) + 1)) })
+  /** The course a folder belongs to decides its cover, so "Session 1" looks like the course around it. */
+  const kindOf = (f) => { for (const x of trail(f).reverse()) { const k = kindOfName(x.name); if (k) return k } return null }
+  return { byId, trail, kindOf, files: (id) => (kids.get(id) || NONE).filter((f) => !f.is_folder), folders: (id) => (kids.get(id) || NONE).filter((f) => f.is_folder), count: (id) => count.get(id) || 0 }
+}
+
+/** Cards slide to their new place when the list is filtered, and come in one after another when a folder opens. */
+const Item = ({ i, children }) => (
+  <motion.li layout initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.34, ease: EASE, delay: Math.min(i, 10) * 0.03 } }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.18 } }} transition={{ duration: 0.3, ease: EASE }}>
+    {children}
+  </motion.li>
+)
+const CARD = 'cover-host panel flex h-full w-full flex-col text-left transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]'
+const GRID = 'mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
+
+function FolderCover({ f, ix, className, align }) {
+  const kind = ix.kindOf(f)
+  return kind ? <CourseCover course={f} kind={kind.key} className={className} align={align} /> : <FolderArt name={f.name} className={className} />
+}
+
+function FolderCard({ f, ix, small, where, onOpen }) {
+  const session = f.name.match(/^(?:session|lesson|class|day|week)\s*(\d+)/i)?.[1]
+  const inside = ix.folders(f.id).length
+  return (
+    <button className={CARD} onClick={() => onOpen(f.id)}>
+      <span className="relative block w-full">
+        <FolderCover f={f} ix={ix} className={`${small ? 'h-28' : 'h-40'} rounded-t-lg`} />
+        {session && <span aria-hidden="true" className="absolute bottom-3 left-3 flex h-11 min-w-11 items-center justify-center rounded-md bg-zinc-900 px-2 font-display text-xl font-bold text-zinc-100">{session}</span>}
+      </span>
+      <span className="flex w-full flex-1 flex-col gap-1 p-4">
+        <span className="break-words font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{f.name}</span>
+        {where && <span className="text-sm text-zinc-500">{where}</span>}
+        <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-zinc-400"><Folder size={13} aria-hidden="true" />{[some(ix.count(f.id), 'file'), inside > 0 && some(inside, 'folder')].filter(Boolean).join(', ')}</span>
+      </span>
+    </button>
+  )
+}
+
+const fileMeta = (f) => [fileKind(f.mime).label, f.modified_at && `changed ${fmtDate(String(f.modified_at).slice(0, 10))}`].filter(Boolean).join(', ')
+const DriveLink = ({ f, children, className }) => <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Open in Drive: ${f.name}`} className={className}><ExternalLink size={15} aria-hidden="true" />{children}</a>
+
+function FileCard({ f, where, onOpen }) {
+  return (
+    <div className={`${CARD} relative`}>
+      <button className="flex flex-1 flex-col rounded-lg text-left" onClick={() => onOpen(f)}>
+        <FileArt mime={f.mime} className="h-32 w-full rounded-t-lg" />
+        <span className="flex w-full flex-1 flex-col gap-1 p-4 pr-14">
+          <span className="line-clamp-3 break-words font-medium leading-snug text-zinc-100">{f.name}</span>
+          <span className="text-xs text-zinc-500">{fileMeta(f)}</span>
+          {where && <span className="text-xs text-zinc-500">{where}</span>}
+        </span>
+      </button>
+      <DriveLink f={f} className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100" />
+    </div>
+  )
+}
+
+function FileRow({ f, where, onOpen }) {
+  return (
+    <div className="cover-host flex items-center gap-3 px-4 py-3">
+      <FileArt mime={f.mime} className="h-11 w-16 shrink-0 rounded-md" />
+      <button className="min-w-0 flex-1 rounded text-left hover:underline" onClick={() => onOpen(f)}>
+        <span className="block break-words font-medium leading-snug text-zinc-100">{f.name}</span>
+        <span className="block text-xs text-zinc-500">{[fileMeta(f), where].filter(Boolean).join(', ')}</span>
+      </button>
+      <DriveLink f={f} className="btn-ghost shrink-0"><span className="hidden sm:inline">Open in Drive</span></DriveLink>
+    </div>
+  )
+}
+
+/** Files as cards or rows, with a filter by kind once there are enough of them to need one. */
+function Files({ files, title, view, setView, where, onOpen }) {
+  const [kind, setKind] = useState('')
+  const [shown, setShown] = useState(PAGE)
+  const kinds = [...new Set(files.map((f) => fileKind(f.mime).label))].sort()
+  const picked = kinds.includes(kind) ? kind : ''
+  const list = files.filter((f) => !picked || fileKind(f.mime).label === picked)
+  if (!files.length) return null
+  return (
+    <section>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
+        <div className="flex max-w-full flex-wrap items-center gap-3">
+        {files.length > 6 && kinds.length > 1 && <Pills label="Kind of file" value={picked} onChange={setKind} options={[['', 'All', files.length], ...kinds.map((k) => [k, k, files.filter((f) => fileKind(f.mime).label === k).length])]} />}
+        <Pills label="Show files as" value={view} onChange={setView} options={[['cards', 'Cards'], ['list', 'List']]} />
+        </div>
+      </div>
+      {view === 'list' ? <ul className="panel mb-6 divide-y divide-zinc-700/70">{list.slice(0, shown).map((f) => <li key={f.id}><FileRow f={f} where={where?.(f)} onOpen={onOpen} /></li>)}</ul> : (
+        <ul className={GRID}><AnimatePresence mode="popLayout">{list.slice(0, shown).map((f, i) => <Item key={f.id} i={i}><FileCard f={f} where={where?.(f)} onOpen={onOpen} /></Item>)}</AnimatePresence></ul>
+      )}
+      {list.length > shown && <button className="btn-ghost mb-8" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, list.length - shown)} more of {list.length}</button>}
+    </section>
+  )
+}
+
+const Loading = () => <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Loading the library</p>
+const Folders = ({ id, children }) => <ul key={id} className={GRID}><AnimatePresence mode="popLayout">{children}</AnimatePresence></ul>
 
 export default function ContentLibrary() {
   const { live, isContent, members, me, previewing } = useStore()
   const [sources, setSources] = useState(live ? null : DEMO_SOURCES)
-  const [path, setPath] = useState([]) // [{ source, id, name }]
+  const [rows, setRows] = useState(live ? null : DEMO_FILES)
+  const [folderId, setFolderId] = useOpenParam('folder')
   const [q, setQ] = useState('')
-  const [found, setFound] = useState({ key: '', rows: [] })
+  const [group, setGroup] = useOpenParam('level')
+  const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'cards')
+  const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v) }
   const [open, setOpen] = useState(null)
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
-  const [turn, setTurn] = useState(0)
   const manage = isContent && !previewing
 
-  const loadSources = useCallback(async () => {
+  const load = useCallback(async () => {
     if (!live) return
-    const { data } = await supabase.from('wh_content_sources').select('*').order('created_at')
-    setSources(data ?? [])
+    const [{ data }, files] = await Promise.all([supabase.from('wh_content_sources').select('*').order('created_at'), loadFiles()])
+    setSources(data ?? []); setRows(files.rows)
+    if (files.error) setNote('Some files could not be loaded. Refresh the page to try again.')
   }, [live])
-  useEffect(() => { loadSources() }, [loadSources]) // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { load() }, [load]) // eslint-disable-line react-hooks/set-state-in-effect
 
   // Back from Google: say what happened and carry on with the folder link.
   useEffect(() => {
@@ -69,22 +183,11 @@ export default function ContentLibrary() {
     return () => window.removeEventListener('wh-google', onResult)
   }, [live])
 
-  // With one shared folder, open it straight away.
-  const at = path.length ? path : sources?.length === 1 ? [{ source: sources[0], id: sources[0].folder_id, name: sources[0].name }] : []
-  const here = at[at.length - 1]
-  const find = q.trim().length > 1 ? q.trim() : ''
-  const key = find ? `find ${find}` : here ? `${here.source.id} ${here.id}` : ''
-  const sourceId = here?.source.id, parentId = here?.id
+  const ix = useMemo(() => indexFiles(rows ?? NONE, sources ?? NONE), [rows, sources])
 
-  useEffect(() => {
-    if (!key) return undefined
-    let current = true
-    const t = setTimeout(async () => {
-      const r = await listFiles({ live, sourceId, parentId, find })
-      if (current) { setFound({ key, rows: r.rows }); if (r.error) setNote(r.error) }
-    }, find ? 250 : 0)
-    return () => { current = false; clearTimeout(t) }
-  }, [key, live, sourceId, parentId, find, turn])
+  // A link to a folder that is gone, or to the whole library, opens the library.
+  const lost = !!rows && !!sources && !!folderId && (!ix.byId.has(folderId) || (sources.length === 1 && !!ix.byId.get(folderId).source))
+  useEffect(() => { if (lost) setFolderId('') }, [lost]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The course sheets fill themselves from the overview files in the library.
   const fillCourses = async (first) => {
@@ -100,28 +203,101 @@ export default function ContentLibrary() {
     try {
       const r = await contentCall(job, { source_id: s.id })
       setNote(job === 'remove' ? `${s.name} is no longer listed here. The files are still in Google Drive.` : `Up to date: ${r.files} files.`)
-      if (job === 'remove') setPath([])
-      setTurn((n) => n + 1)
+      if (job === 'remove') setFolderId('')
+      await load()
       if (job === 'refresh') await fillCourses(`Up to date: ${r.files} files.`)
-    } catch (e) { setNote(e.message) }
-    await loadSources(); setBusy('')
+    } catch (e) { setNote(e.message); await load() }
+    setBusy('')
   }
+  const go = (id) => { setQ(''); setFolderId(id); window.scrollTo({ top: 0 }) }
 
-  if (!sources) return <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Loading the library</p>
-  const folders = found.key === key ? found.rows.filter((f) => f.is_folder) : []
-  const files = found.key === key ? found.rows.filter((f) => !f.is_folder) : []
+  if (!sources || !rows) return <Loading />
+  const only = sources.length === 1 ? sources[0] : null
+  const picked = ix.byId.get(folderId)
+  const here = picked && !(only && picked.source) ? picked : null
+  const trail = here ? ix.trail(here) : NONE
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const find = q.trim().length > 1
+  const whereIs = (f) => ix.trail(f).slice(only ? 1 : 0, -1).map((x) => x.name).join(', ')
+  // Every word must be in the name or the folders above it, so "scratch assessment" works.
+  const hits = find ? rows.filter((f) => { const own = f.name.toLowerCase(), all = `${own} ${whereIs(f).toLowerCase()}`; return words.some((w) => own.includes(w)) && words.every((w) => all.includes(w)) }).sort(byName) : NONE
+
+  // The course folders of every level together, like the Courses page, with the levels as tabs.
+  const top = only ? ix.folders(only.folder_id) : NONE
+  const rank = (f) => { const n = LEVELS.findIndex((l) => f.name.startsWith(l)); return n < 0 ? 9 : n }
+  const groups = top.filter((f) => ix.folders(f.id).length).sort((x, y) => rank(x) - rank(y) || byName(x, y))
+  const on = groups.find((g) => g.id === group)
+  const label = (g) => g.name.replace(/ courses$/i, '')
+  const allCards = groups.reduce((n, g) => n + ix.folders(g.id).length, top.length - groups.length)
+  const tabs = !here && !find && groups.length > 1
+
+  const home = () => {
+    if (!only) return <Folders id="sources">{sources.map((s, i) => <Item key={s.id} i={i}><FolderCard f={ix.byId.get(s.folder_id)} ix={ix} onOpen={go} /></Item>)}</Folders>
+    const cards = [...groups.filter((g) => !on || g === on).flatMap((g) => ix.folders(g.id).map((f) => [f, g])), ...(on ? NONE : top.filter((f) => !groups.includes(f)).map((f) => [f, null]))]
+    const loose = [...(on ? NONE : ix.files(only.folder_id)), ...groups.filter((g) => !on || g === on).flatMap((g) => ix.files(g.id))]
+    return (
+      <>
+        {cards.length > 0 && <Folders id="home">{cards.map(([f, g], i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} where={[ix.kindOf(f)?.label, g && label(g)].filter(Boolean).join(', ')} onOpen={go} /></Item>)}</Folders>}
+        <Files key={group} files={loose} title={cards.length ? 'Other files' : 'Files'} view={view} setView={setView} onOpen={setOpen} />
+        {!cards.length && !loose.length && <EmptyState text="This folder is empty." />}
+      </>
+    )
+  }
+  const inside = () => {
+    const folders = ix.folders(here.id), files = ix.files(here.id)
+    return (
+      <>
+        {folders.length > 0 && <Folders id={here.id}>{folders.map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small={folders.length > 6} onOpen={go} /></Item>)}</Folders>}
+        <Files key={here.id} files={files} title={folders.length ? 'Files in this folder' : 'Files'} view={view} setView={setView} onOpen={setOpen} />
+        {!folders.length && !files.length && <EmptyState text="This folder is empty." />}
+      </>
+    )
+  }
+  const results = () => {
+    const folders = hits.filter((f) => f.is_folder), files = hits.filter((f) => !f.is_folder)
+    return (
+      <>
+        <p role="status" className="mb-4 text-sm text-zinc-400">{hits.length ? `${[folders.length && some(folders.length, 'folder'), files.length && some(files.length, 'file')].filter(Boolean).join(' and ')} with “${q.trim()}”` : ''}</p>
+        {folders.length > 0 && <Folders id="find">{folders.slice(0, 12).map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small where={whereIs(f)} onOpen={go} /></Item>)}</Folders>}
+        <Files files={files} title="Files" view={view} setView={setView} where={whereIs} onOpen={setOpen} />
+        {!hits.length && <EmptyState text="No files match. Try fewer or shorter words." />}
+      </>
+    )
+  }
+  const ground = here && (ix.kindOf(here) ? coverGround(here, ix.kindOf(here).key) : shelfGround(here.name))
+  const ink = here && (ix.kindOf(here) ? coverInk(here, ix.kindOf(here).key) : '#ffffff')
+  const source = here ? trail[0]?.source : only
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        {sources.length > 0 && (
-          <div className="relative w-full sm:w-80">
-            <Search size={15} aria-hidden="true" className="absolute left-3 top-3 text-zinc-500" />
-            <input aria-label="Search all files" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all files" className="input pl-9" />
+      {here && <>
+        <button className="btn-ghost -ml-3 mb-2" onClick={() => { setQ(''); if (trail.length > (only ? 2 : 1)) go(trail[trail.length - 2].id); else setFolderId('') }}><ArrowLeft size={15} aria-hidden="true" /> {trail.length > (only ? 2 : 1) ? trail[trail.length - 2].name : 'All content'}</button>
+        <header key={here.id} className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
+          <FolderCover f={here} ix={ix} align="xMaxYMid" className="h-32 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
+          <div className="relative flex flex-col justify-end px-6 py-6 sm:px-9 md:min-h-48 md:w-[58%]">
+            {ix.kindOf(here) && <p className="text-sm font-medium text-inherit">{ix.kindOf(here).label}</p>}
+            <h1 className="mt-1 break-words font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-4xl">{here.name}</h1>
+            <p className="mt-2 text-sm text-inherit">{[some(ix.count(here.id), 'file'), ix.folders(here.id).length > 0 && some(ix.folders(here.id).length, 'folder')].filter(Boolean).join(', ')}</p>
           </div>
-        )}
-        {manage && sources.length > 0 && <button className="btn-ghost" onClick={() => setAdding(true)}><FolderPlus size={16} /> Add Drive folder</button>}
-      </div>
+        </header>
+        {trail.length > 2 && <nav aria-label="Folder" className="mb-4 flex flex-wrap items-center gap-1 text-sm">
+          {trail.slice(only ? 1 : 0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button className="rounded px-1 py-1 text-zinc-400 hover:underline" onClick={() => go(p.id)}>{p.name}</button><ChevronRight size={14} aria-hidden="true" className="text-zinc-500" /></span>)}
+          <span aria-current="page" className="px-1 text-zinc-300">{here.name}</span>
+        </nav>}
+      </>}
+      {sources.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3">
+        <label className="relative min-w-52 flex-1 sm:max-w-xs">
+          <span className="sr-only">Search all files</span>
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+          <input aria-label="Search all files" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all files" className="input h-10 rounded-full pl-10" />
+        </label>
+        {tabs && <Pills label="Level" value={on?.id ?? ''} onChange={setGroup} options={[['', 'All', allCards], ...groups.map((g) => [g.id, label(g), ix.folders(g.id).length])]} />}
+        {!here && <span className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          {source && <SourceTools s={source} manage={manage && live} busy={busy} run={run} />}
+          {manage && <button className="btn-ghost" onClick={() => setAdding(true)}><FolderPlus size={16} aria-hidden="true" /> Add Drive folder</button>}
+        </span>}
+        {here && !only && source && <span className="lg:ml-auto"><SourceTools s={source} manage={manage && live} busy={busy} run={run} /></span>}
+      </div>}
       {note && <p role="status" className="mb-4 text-sm text-zinc-300">{note}</p>}
 
       {!sources.length ? (
@@ -133,57 +309,7 @@ export default function ContentLibrary() {
           </div>
           {manage && <button className="btn-primary" onClick={() => setAdding(true)}><FolderPlus size={16} /> Add Drive folder</button>}
         </div>
-      ) : !key ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {sources.map((s) => (
-            <li key={s.id}><button className="panel lift flex h-full w-full items-center gap-4 p-4 text-left" onClick={() => setPath([{ source: s, id: s.folder_id, name: s.name }])}>
-              <KindTile mime="folder" /><span className="min-w-0"><span className="block truncate font-display text-lg font-bold tracking-tight">{s.name}</span><span className="text-sm text-zinc-500">{s.files} files</span></span>
-            </button></li>
-          ))}
-        </ul>
-      ) : (
-        <>
-          {find ? <h2 className="mb-4 font-display text-xl font-bold tracking-tight">Files with “{find}”</h2> : (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <nav aria-label="Folder" className="flex min-w-0 flex-wrap items-center gap-1 text-sm">
-                {sources.length > 1 && <><button className="rounded px-1 text-zinc-400 hover:underline" onClick={() => setPath([])}>All folders</button><ChevronRight size={14} aria-hidden="true" className="text-zinc-500" /></>}
-                {at.map((p, i) => i === at.length - 1
-                  ? <h2 key={p.id} className="font-display text-xl font-bold tracking-tight">{p.name}</h2>
-                  : <span key={p.id} className="flex items-center gap-1"><button className="rounded px-1 text-zinc-400 hover:underline" onClick={() => setPath(at.slice(0, i + 1))}>{p.name}</button><ChevronRight size={14} aria-hidden="true" className="text-zinc-500" /></span>)}
-              </nav>
-              <SourceTools s={sources.find((x) => x.id === here.source.id) ?? here.source} manage={manage && live} busy={busy} run={run} />
-            </div>
-          )}
-          {folders.length > 0 && (
-            <ul className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {folders.map((f) => (
-                <li key={f.source_id + f.id}><button className="panel lift flex h-full w-full items-center gap-3 p-3 text-left" onClick={() => {
-                  const s = sources.find((x) => x.id === f.source_id)
-                  // From a search the folders above are not known, so start the trail at the shared folder.
-                  setPath(find ? [{ source: s, id: s.folder_id, name: s.name }, { source: s, id: f.id, name: f.name }] : [...at, { source: s, id: f.id, name: f.name }]); setQ('')
-                }}><KindTile mime="folder" /><span className="min-w-0 break-words font-medium leading-snug text-zinc-100">{f.name}</span></button></li>
-              ))}
-            </ul>
-          )}
-          {files.length > 0 && (
-            <ul className="panel divide-y divide-zinc-700/70">
-              {files.map((f) => (
-                <li key={f.source_id + f.id} className="flex items-center gap-3 px-4 py-3">
-                  <KindTile mime={f.mime} />
-                  <button className="min-w-0 flex-1 rounded text-left hover:underline" onClick={() => setOpen(f)}>
-                    <span className="block break-words font-medium leading-snug text-zinc-100">{f.name}</span>
-                    <span className="block text-xs text-zinc-500">{[kindOf(f.mime)[3], f.modified_at && `changed ${fmtDate(String(f.modified_at).slice(0, 10))}`].filter(Boolean).join(', ')}</span>
-                  </button>
-                  <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Open in Drive: ${f.name}`} className="btn-ghost shrink-0"><ExternalLink size={15} aria-hidden="true" /><span className="hidden sm:inline">Open in Drive</span></a>
-                </li>
-              ))}
-            </ul>
-          )}
-          {found.key !== key ? <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Loading</p>
-            : !found.rows.length ? <EmptyState text={find ? 'No files match.' : 'This folder is empty.'} />
-              : found.rows.length === LIMIT && <p className="mt-3 text-sm text-zinc-500">Showing the first {LIMIT}. Search by name to find the rest.</p>}
-        </>
-      )}
+      ) : find ? results() : here ? inside() : home()}
 
       <Modal open={!!open} title={open?.name ?? ''} onClose={() => setOpen(null)} width={960}>
         {open && <>
@@ -194,14 +320,9 @@ export default function ContentLibrary() {
           </div>
         </>}
       </Modal>
-      {adding && <AddFolder email={members.find((m) => m.id === me)?.email} live={live} onClose={() => setAdding(false)} onDone={(r) => { setAdding(false); const said = `${r.name} is in the library: ${r.files} files.`; setNote(said); setPath([]); setTurn((n) => n + 1); loadSources(); fillCourses(said) }} />}
+      {adding && <AddFolder email={members.find((m) => m.id === me)?.email} live={live} onClose={() => setAdding(false)} onDone={(r) => { setAdding(false); const said = `${r.name} is in the library: ${r.files} files.`; setNote(said); setFolderId(''); load(); fillCourses(said) }} />}
     </>
   )
-}
-
-function KindTile({ mime }) {
-  const [, Icon, ground] = kindOf(mime)
-  return <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: ground }}><Icon size={20} aria-hidden="true" /></span>
 }
 
 function SourceTools({ s, manage, busy, run }) {
