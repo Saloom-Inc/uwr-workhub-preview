@@ -191,8 +191,12 @@ async function readCourses(courseId?: string, me?: { id: string }) {
       let f = await open(id)
       if (f.mimeType === FOLDER) {
         const { files } = await get(g.token, `${DRIVE}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&pageSize=200&${ALL_DRIVES}&fields=files(${fields})`) as { files: DriveFile[] }
-        const docs = files.filter((x) => /presentation|document|pdf/.test(x.mimeType)), named = docs.filter((x) => /overview/i.test(x.name))
-        const pick = named.length === 1 ? named[0] : docs.length === 1 ? docs[0] : null
+        // Slides and documents first, a PDF only when there is nothing better.
+        const only = (re: RegExp) => {
+          const docs = files.filter((x) => re.test(x.mimeType)), named = docs.filter((x) => /overview/i.test(x.name))
+          return named.length === 1 ? named[0] : docs.length === 1 ? docs[0] : null
+        }
+        const pick = only(/presentation|document/) ?? only(/pdf/)
         if (!pick) throw new Say('The overview link opens a folder. Put the link of the overview file itself in the course sheet.')
         f = pick
       }
