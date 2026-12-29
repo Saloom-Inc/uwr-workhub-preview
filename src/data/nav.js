@@ -1,6 +1,6 @@
 import { teamsOf } from './teams'
 import { AREAS, levelOf } from './areas'
-import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound } from 'lucide-react'
+import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound } from 'lucide-react'
 
 // Sidebar sections.
 export const SECTIONS = [
@@ -22,6 +22,7 @@ export const SECTIONS = [
     { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
     { to: '/competitions', label: 'Competitions', icon: Trophy, area: 'competitions' },
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, area: 'classes' },
+    { to: '/schools', label: 'Schools', icon: Building2, area: 'schools' },
     { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
   ] },
   { title: 'Growth', items: [
@@ -70,14 +71,14 @@ export const pinnedFor = (who) => {
   return [...pins.slice(0, 2), ...also, ...pins.slice(2)]
 }
 const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {
-  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/year-long', '/competitions', '/courses', '/content', '/team']
-  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access']
-  if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/availability'] : [])]
+  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/content', '/team']
+  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access']
+  if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/schools', '/availability'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
-    return ['/', '/daily', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/availability'] : [])]
+    return ['/', '/daily', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/schools', '/availability'] : [])]
   }
-  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/competitions', '/availability', '/issues']
+  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/schools', '/competitions', '/availability', '/issues']
   return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 

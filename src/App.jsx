@@ -14,6 +14,7 @@ import ProjectDetail from './pages/ProjectDetail'
 import Workshops from './pages/Workshops'
 import YearLong from './pages/YearLong'
 import Competitions, { CompetitionDetail } from './pages/Competitions'
+import Schools, { SchoolDetail } from './pages/Schools'
 import Content from './pages/Content'
 import Team from './pages/Team'
 import Access from './pages/Access'
@@ -37,6 +38,7 @@ import PortfolioTimeline from './pages/Timeline'
 import IssueDrawer from './components/IssueDrawer'
 import CreateIssue, { openCreate } from './components/CreateIssue'
 import CommandPalette from './components/CommandPalette'
+import { TrialReportDue } from './components/TrialDialogs'
 import { useStore } from './data/store'
 import { logout } from './components/AuthGate'
 import Inbox from './components/Inbox'
@@ -52,6 +54,7 @@ const titleFor = (pathname, projects) => {
     return ['Projects', p?.name]
   }
   if (pathname.startsWith('/competitions/')) return ['Competitions', 'Competition']
+  if (pathname.startsWith('/schools/')) return ['Schools', 'School']
   if (pathname.startsWith('/students/')) return ['Students', pathname.endsWith('/report') ? 'Report' : 'Student']
   const hit = NAV.find((n) => (n.end ? pathname === n.to : (pathname === n.to || pathname.startsWith(n.to + '/'))))
   return [hit?.label ?? 'WorkHub']
@@ -192,7 +195,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.11</span>
+            <span>v5.0</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -248,6 +251,8 @@ export default function App() {
             <Route path="/year-long" element={<YearLong />} />
             <Route path="/competitions" element={<Competitions />} />
             <Route path="/competitions/:id" element={<CompetitionDetail />} />
+            <Route path="/schools" element={<Schools />} />
+            <Route path="/schools/:id" element={<SchoolDetail />} />
             {/* The old names, still in saved links and alerts. */}
             <Route path="/training" element={<Moved to="/workshops" />} />
             <Route path="/training-dashboard" element={<Moved to="/class-overview" />} />
@@ -275,6 +280,7 @@ export default function App() {
           </div>
         </main>
         <IssueDrawer />
+        {!loading && <TrialReportDue />}
         <CreateIssue />
         <CommandPalette />
         <Shortcuts />

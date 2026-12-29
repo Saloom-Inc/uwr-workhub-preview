@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { Repeat, Send } from 'lucide-react'
 import { Avatar, Modal } from './ui'
+import { Photos } from './Media'
 import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
 import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, rankTrainers, isTrainer } from '../data/training'
@@ -110,11 +111,14 @@ export function SessionFeedback({ session, onClose }) {
   const enrolment = enrolments.find((e) => e.id === session?.enrolmentId)
   const course = courses.find((c) => c.id === enrolment?.courseId)
   const [f, setF] = useState(() => ({ attendance: session?.attendance || 'Present', topics: session?.topics || '', ratings: session?.ratings || {}, feedback: session?.feedback || '', homework: session?.homework || '' }))
+  const [problem, setProblem] = useState('')
   if (!session) return null
   const absent = f.attendance === 'Absent'
   const save = async () => {
-    await update('sessions', session.id, { ...f, ratings: absent ? {} : f.ratings, status: absent ? 'Missed' : 'Completed' })
-    onClose()
+    // The parents' report is built from these words, so a class is not complete without them.
+    if (!absent && !f.feedback.trim()) { setProblem('Write the feedback for the report first.'); document.getElementById('se-feedback-for-the-report')?.focus(); return }
+    if (await update('sessions', session.id, { ...f, feedback: f.feedback.trim(), ratings: absent ? {} : f.ratings, status: absent ? 'Missed' : 'Completed' })) onClose()
+    else setProblem('That did not save. Try again.')
   }
   return (
     <Modal open title={`Session feedback, ${students.find((s) => s.id === session.studentId)?.name ?? ''}`} onClose={onClose}>
@@ -131,8 +135,10 @@ export function SessionFeedback({ session, onClose }) {
             ))}</div>
           </div>
         </>}
-        <div><label className="label" htmlFor="se-feedback-for-the-report">Feedback for the report</label><textarea id="se-feedback-for-the-report" rows={3} className="input" value={f.feedback} onChange={(e) => setF({ ...f, feedback: e.target.value })} placeholder={absent ? 'Reason, if known' : 'How did they do? What should they work on next?'} /></div>
+        <div><label className="label" htmlFor="se-feedback-for-the-report">Feedback for the report</label><textarea id="se-feedback-for-the-report" rows={3} required={!absent} aria-invalid={!!problem && !f.feedback.trim()} className="input" value={f.feedback} onChange={(e) => setF({ ...f, feedback: e.target.value })} placeholder={absent ? 'Reason, if known' : 'How did they do? What should they work on next?'} /></div>
         {!absent && <div><label className="label" htmlFor="se-homework-or-next-step-optional">Homework or next step (optional)</label><input id="se-homework-or-next-step-optional" className="input" value={f.homework} onChange={(e) => setF({ ...f, homework: e.target.value })} /></div>}
+        {!absent && <Photos owner={{ sessionId: session.id }} mayAdd note="Parents see these in the student’s report, so choose photos of this child only." />}
+        {problem && <p role="alert" className="text-sm font-medium text-rose-400">{problem}</p>}
         <div className="flex justify-end gap-2 pt-1"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={save}>{absent ? 'Mark missed' : 'Save and complete'}</button></div>
       </div>
     </Modal>

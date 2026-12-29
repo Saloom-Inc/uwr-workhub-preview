@@ -215,6 +215,24 @@ export function seedData() {
     { id: 'en2', competitionId: 'cp1', studentId: 'st2', teamId: '', status: 'To register', feePaid: false, consent: false, note: '' },
     { id: 'en3', competitionId: 'cp3', studentId: 'st2', teamId: 'ct3', status: 'Registered', feePaid: true, consent: true, note: '' },
   ]
+  const dow = (offset) => (new Date(`${day(offset)}T00:00:00`).getDay() + 6) % 7
+  const schoolGroups = [
+    { id: 'sg1', kind: 'activity', school: 'Greenfield School', name: 'Robotics club', grades: 'Grades 4 to 6', trainerIds: ['m3'], days: [...new Set([dow(-7), dow(-2)])].sort(), start: '14:30', end: '15:30', startDate: day(-30), endDate: day(90), students: ['Adam R.', 'Maya S.', 'Rayan K.', 'Tara P.', 'Zain H.'], reportEvery: 'week', status: 'Active', note: 'Room 12. Collect the kits from the science lab.' },
+    { id: 'sg2', kind: 'activity', school: 'City Academy', name: 'Coding club', grades: 'Grades 7 and 8', trainerIds: ['m6'], days: [dow(0)], start: '08:00', end: '09:00', startDate: day(-14), endDate: '', students: [], reportEvery: 'week', status: 'Active', note: '' },
+    { id: 'sg3', kind: 'program', school: 'Al Noor Academy', name: 'STEM in the timetable', grades: 'Grades 1 to 5', trainerIds: ['m3', 'm6'], days: [0, 1, 2, 3], start: '', end: '', startDate: day(-40), endDate: '', students: [], reportEvery: 'week', status: 'Active', note: '' },
+  ]
+  const schoolLogs = [
+    { id: 'sl1', groupId: 'sg1', trainerId: 'm3', kind: 'session', date: day(-7), start: '14:30', end: '15:30', held: true, covered: 'Motors and gears', activities: 'Built a spinning top launcher in pairs', next: 'Touch sensors', attendance: { 'Adam R.': 'Present', 'Maya S.': 'Present', 'Rayan K.': 'Absent', 'Tara P.': 'Present', 'Zain H.': 'Present' }, headcount: '', createdAt: `${day(-7)}T12:00:00.000Z` },
+    { id: 'sl2', groupId: 'sg1', trainerId: 'm3', kind: 'session', date: day(-2), start: '14:30', end: '15:30', held: true, covered: 'Touch sensors', activities: 'A bumper car that turns when it hits a wall', next: 'Line following', attendance: { 'Adam R.': 'Present', 'Maya S.': 'Present', 'Rayan K.': 'Present', 'Tara P.': 'Absent', 'Zain H.': 'Present' }, headcount: '', createdAt: `${day(-2)}T12:00:00.000Z` },
+    { id: 'sl3', groupId: 'sg3', trainerId: 'm3', kind: 'week', date: (() => { const d = new Date(`${monday}T00:00:00`); d.setDate(d.getDate() - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })(), start: '', end: '', held: true, covered: 'Grades 1 and 2: simple machines. Grades 3 to 5: loops in Scratch.', activities: 'Marble runs, and a dancing cat animation', next: 'Levers and pulleys', attendance: {}, headcount: 84, createdAt: `${day(-4)}T12:00:00.000Z` },
+  ]
+  const PIC = (a, b) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${a}"/><rect x="120" y="90" width="160" height="120" rx="22" fill="${b}"/><circle cx="165" cy="145" r="15" fill="#fff"/><circle cx="235" cy="145" r="15" fill="#fff"/><path d="M200 90V55" stroke="${b}" stroke-width="10"/></svg>`)}`
+  const media = [
+    { id: 'md1', sessionId: 'ss3', kind: 'photo', name: 'Touch sensor robot.jpg', url: PIC('#8ccbf5', '#0a7a4c'), path: '', size: 0, authorId: 'm3', createdAt: `${day(-14)}T14:00:00.000Z` },
+    { id: 'md2', sessionId: 'ss4', kind: 'photo', name: 'Testing distance.jpg', url: PIC('#ffcf45', '#ea5338'), path: '', size: 0, authorId: 'm3', createdAt: `${day(-7)}T14:00:00.000Z` },
+    { id: 'md3', logId: 'sl2', kind: 'photo', name: 'Bumper car.jpg', url: PIC('#c3b3f5', '#35215f'), path: '', size: 0, authorId: 'm3', createdAt: `${day(-2)}T14:00:00.000Z` },
+    { id: 'md4', groupId: 'sg3', kind: 'link', name: 'Simple machines, week 4 slides', url: 'https://docs.google.com/presentation/d/example', path: '', size: 0, authorId: 'm3', createdAt: `${day(-5)}T14:00:00.000Z` },
+  ]
   const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
   const asks = [
     { id: 'ak1', memberId: 'm3', fromId: 'm1', title: 'Check the SPIKE kits and list missing parts', note: 'Start with the kits for the winter camp.', due: day(1), doneAt: '', createdAt: ago(3) },
@@ -226,5 +244,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { plans, planStudents, competitions, compTeams, entries, asks, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

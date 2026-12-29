@@ -34,7 +34,7 @@ export default function Sessions() {
   const inWeek = sessions.filter((x) => x.date >= week && x.date <= addDaysIso(week, 6) && mine(x) && x.status !== 'Cancelled')
   const trialsSeen = trials.filter((x) => x.date && x.status !== 'Cancelled' && (runs || x.trainerId === me) && mine(x))
   const trialsInWeek = trialsSeen.filter((x) => x.date >= week && x.date <= addDaysIso(week, 6))
-  const trialsOverdue = trialsSeen.filter((x) => trialDue(x, t0) && x.date < week)
+  const trialsOverdue = trialsSeen.filter((x) => trialDue(x) && x.date < week)
   const overdue = sessions.filter((x) => sessionDue(x, t0) && x.date < week && mine(x))
   const name = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const courseOf = (x) => courses.find((c) => c.id === enrolments.find((e) => e.id === x.enrolmentId)?.courseId)

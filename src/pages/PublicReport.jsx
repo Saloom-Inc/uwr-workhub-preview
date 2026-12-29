@@ -18,7 +18,8 @@ export default function PublicReport({ token }) {
           courses: d.courses.map((x) => fromRow('courses', x)),
           memberName: (id) => d.trainers.find((m) => m.id === id)?.name ?? '',
         }
-        setState({ student, r: buildReport(student, data) })
+        const photos = (d.photos ?? []).map((p) => ({ ...p, ...(({ date, topics }) => ({ date, topics }))(data.sessions.find((s) => s.id === p.sessionId) ?? {}) })).sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+        setState({ student, r: buildReport(student, data), photos })
       })
       .catch(() => setState({ error: true }))
   }, [token])
@@ -29,7 +30,7 @@ export default function PublicReport({ token }) {
         {state.error && <p role="alert" className="text-center text-sm text-zinc-400">This report link isn’t valid any more. Please ask Unique World Robotics for a new one.</p>}
         {state.r && <>
           <div className="print-hide mb-4 flex justify-end"><button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
-          <ReportView student={state.student} r={state.r} />
+          <ReportView student={state.student} r={state.r} photos={state.photos} />
         </>}
       </div>
     </main>

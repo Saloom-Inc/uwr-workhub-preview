@@ -1,5 +1,5 @@
 // Builds a student report from session records: numbers, skill growth and a written summary.
-import { avgRating } from './training'
+import { avgRating, courseHours } from './training'
 
 const r1 = (n) => Math.round(n * 10) / 10
 
@@ -10,6 +10,8 @@ export function buildReport(student, { enrolments, sessions, courses, memberName
   const held = all.filter((s) => s.status === 'Completed' || s.status === 'Missed')
   const present = held.filter((s) => s.attendance === 'Present' || s.attendance === 'Late').length
   const planned = ens.reduce((n, e) => n + (e.sessionsPlanned || 0), 0)
+
+  const hours = ens.map((e) => courseHours(e, all, courses.find((c) => c.id === e.courseId))).reduce((a, h) => ({ done: Math.round((a.done + h.done) * 100) / 100, total: Math.round((a.total + h.total) * 100) / 100 }), { done: 0, total: 0 })
 
   // Skill levels: average of the first third vs the last third of rated sessions.
   const rated = done.filter((s) => avgRating(s.ratings) > 0)
@@ -37,7 +39,7 @@ export function buildReport(student, { enrolments, sessions, courses, memberName
   if (overall) parts.push(overall >= 4 ? `Overall, ${first} is doing excellent work.` : overall >= 3 ? `Overall, ${first} is making good, steady progress.` : `${first} is building confidence and benefits from extra support and practice.`)
 
   return {
-    ens, all, done, planned, attendance, overall, skills, trend, summary: parts.join(' '),
+    ens, all, done, planned, hours, attendance, overall, skills, trend, summary: parts.join(' '),
     comments: done.filter((s) => s.feedback).slice(-6).reverse().map((s) => ({ date: s.date, text: s.feedback, trainer: memberName(s.trainerId) })),
     topics: done.map((s) => s.topics).filter(Boolean),
     homework: [...done].reverse().find((s) => s.homework)?.homework || '',

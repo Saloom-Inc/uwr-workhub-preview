@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar, Badge, Modal } from './ui'
 import { TrainerPicker } from './SessionDialogs'
+import { Photos } from './Media'
 import { useStore } from '../data/store'
 import { fmtDate, toHm, toMin, today } from '../data/dates'
 import { RATING_WORDS, isTrainer, rankTrainers, sessionDue } from '../data/training'
@@ -70,6 +71,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="Next step">{x.homework}</Row>
           <Row label="Booking alert">{x.bookingAlert && (/^(pending|sending)$/.test(x.bookingAlert) ? 'Goes out within a minute' : x.bookingAlert)}</Row>
         </dl>
+        {x.status !== 'Scheduled' && <div className="mt-4"><Photos owner={{ sessionId: x.id }} mayAdd={runs || x.trainerId === me} /></div>}
         {mode === 'cancel' ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) onClose() }}>Yes, cancel it</button></span></div>
         ) : (

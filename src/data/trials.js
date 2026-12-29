@@ -11,7 +11,9 @@ export const trialOf = (trials, leadId) =>
 export const isOpenTrial = (t) => !!t && ['Requested', 'Booked'].includes(t.status)
 /** An enquiry that can still ask for a trial: nothing waiting, booked or done. */
 export const canRequest = (l, t) => ['New', 'Contacted', 'Follow-up', 'Trial booked'].includes(l.status) && (!t || ['Cancelled', 'No-show'].includes(t.status))
-export const trialDue = (t, todayIso = today()) => t.status === 'Booked' && t.date <= todayIso
+/** The report can be written from the moment the trial starts (times are Dubai time). */
+export const trialDue = (t) => t.status === 'Booked' && Date.parse(`${t.date}T${t.start}:00+04:00`) <= Date.now()
+export const trialEnded = (t) => t.status === 'Booked' && Date.parse(`${t.date}T${t.end}:00+04:00`) <= Date.now()
 export const slotText = (p) => `${new Date(`${p.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}${p.start ? ` at ${p.start}` : ''}`
 
 /** The last moment to call the parent: 48 hours after the trainer's report. */

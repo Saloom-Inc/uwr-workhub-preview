@@ -20,8 +20,15 @@ Deno.serve(async (req) => {
   const courseIds = [...new Set((enrolments ?? []).map((e) => e.course_id))]
   const trainerIds = [...new Set([...(enrolments ?? []), ...(sessions ?? [])].map((x) => x.trainer_id).filter(Boolean))]
   const [{ data: courses }, { data: trainers }] = await Promise.all([
-    db.from('wh_courses').select('id,name,level,skills,sessions_planned').in('id', courseIds.length ? courseIds : ['00000000-0000-0000-0000-000000000000']),
+    db.from('wh_courses').select('id,name,level,skills,sessions_planned,duration').in('id', courseIds.length ? courseIds : ['00000000-0000-0000-0000-000000000000']),
     db.from('wh_members').select('id,name').in('id', trainerIds.length ? trainerIds : ['00000000-0000-0000-0000-000000000000']),
   ])
-  return new Response(JSON.stringify({ student, enrolments, sessions, courses, trainers }), { headers })
+  // Photos of this student's own classes, newest 12, with links that work for one hour.
+  const sessionIds = (sessions ?? []).map((s) => s.id)
+  const { data: media } = sessionIds.length
+    ? await db.from('wh_media').select('id,session_id,path').eq('kind', 'photo').in('session_id', sessionIds).order('created_at', { ascending: false }).limit(12)
+    : { data: [] }
+  const { data: signed } = media?.length ? await db.storage.from('wh-media').createSignedUrls(media.map((m) => m.path), 3600) : { data: [] }
+  const photos = (media ?? []).map((m, i) => ({ id: m.id, sessionId: m.session_id, src: signed?.[i]?.signedUrl })).filter((p) => p.src)
+  return new Response(JSON.stringify({ student, enrolments, sessions, courses, trainers, photos }), { headers })
 })

@@ -154,10 +154,19 @@ const Access = () => (<>
   <Bot x={196} y={14} size={88} head={C.white} ink={C.plum} to={[0, -8, 3]} delay={30} />
 </>)
 
+const Schools = () => (<>
+  <Part y={-6}><path d="M240 18v40" stroke={C.pine} strokeWidth="5" strokeLinecap="round" /><path d="M243 20h44l-10 11 10 11h-44z" fill={C.tomato} /></Part>
+  <path d="M166 96 240 50l74 46v110H166z" fill={C.white} /><path d="M156 100 240 46l84 54" fill="none" stroke={C.brick} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+  <rect x="82" y="112" width="86" height="94" fill={C.sun} /><rect x="312" y="112" width="86" height="94" fill={C.sun} />
+  <circle cx="240" cy="104" r="17" fill={C.night} /><path d="M240 94v10l7 5" stroke={C.white} strokeWidth="3.500" fill="none" strokeLinecap="round" />
+    <path d="M220 206v-42q0-20 20-20t20 20v42z" fill={C.night} />
+  <Bot x={92} y={128} size={66} head={C.tomato} ink={C.white} to={[4, -10, -4]} hat={C.pine} /><Bot x={322} y={128} size={66} head={C.leaf} ink={C.white} to={[-4, -10, 4]} delay={60} hat={C.pine} />
+</>)
+
 const ART = {
   '/access': [C.plum, Access],
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],
-  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/competitions': [C.brick, Competitions],
+  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/schools': [C.sky, Schools], '/competitions': [C.brick, Competitions],
   '/content': [C.peach, Content], '/daily': [C.sun, Daily], '/timeline': [C.sky, Timeline], '/calendar': [C.mint, Calendar], '/availability': [C.lilac, Availability],
   '/automations': [C.night, Automations], '/integrations': [C.mint, Integrations], '/class-overview': [C.peach, Insights],
 }

@@ -1,13 +1,13 @@
 // Free trials. Sales asks for one, Operations books it, the trainer reports on it.
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Plus, Sparkles, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Check, Plus, Sparkles, X } from 'lucide-react'
 import { Avatar, Badge, Modal } from './ui'
 import { TrainerPicker } from './SessionDialogs'
 import { useStore } from '../data/store'
 import { addDaysIso, fmtDate, today, toHm, toMin } from '../data/dates'
 import { isTrainer, rankTrainers } from '../data/training'
-import { TRIAL_LEVELS, isOpenTrial, slotText, trialDue, trialOf } from '../data/trials'
+import { TRIAL_LEVELS, isOpenTrial, slotText, trialDue, trialEnded, trialOf } from '../data/trials'
 
 const Problem = ({ children }) => <p role="alert" className="text-sm font-medium text-rose-400">{children}</p>
 const Choice = ({ on, onClick, children }) => <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-md px-3 py-1.5 text-sm ${on ? 'bg-emerald-500/15 font-medium text-emerald-400' : 'bg-white/[0.04] text-zinc-400'}`}>{children}</button>
@@ -123,7 +123,7 @@ export function BookTrial({ trial, onClose }) {
 }
 
 /** Step 3, the trainer: three quick answers. */
-export function TrialReport({ trial, onClose }) {
+export function TrialReport({ trial, onClose, asked = false }) {
   const { update, error } = useStore()
   const [f, setF] = useState({ came: trial.status !== 'No-show', level: trial.level || '', report: trial.report || '', fitCourseId: trial.fitCourseId || trial.courseId || '' })
   const [problem, setProblem] = useState('')
@@ -136,6 +136,7 @@ export function TrialReport({ trial, onClose }) {
   return (
     <Modal open title={`Trial report, ${trial.childName}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        {asked && <p className="rounded-lg bg-sun px-3 py-2 text-sm font-medium text-on-sun">The trial has ended. Sales is waiting for this report before calling the parent.</p>}
         <p className="text-xs text-zinc-500">{fmtDate(trial.date)} {trial.start}–{trial.end}{trial.note && `, ${trial.note}`}</p>
         <div role="group" aria-label="Did the child come?"><p className="label">Did the child come?</p><div className="flex gap-1"><Choice on={f.came} onClick={() => setF({ ...f, came: true })}>Yes</Choice><Choice on={!f.came} onClick={() => setF({ ...f, came: false })}>No</Choice></div></div>
         {f.came && <>
@@ -145,10 +146,42 @@ export function TrialReport({ trial, onClose }) {
         </>}
         <p className="text-xs text-zinc-500">{f.came ? 'Sales reads this before calling the parent within 48 hours.' : 'Sales gets an alert to call the parent and find a new time.'}</p>
         {problem && <Problem>{problem}</Problem>}
-        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary">{f.came ? 'Send report' : 'Save'}</button></div>
+        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>{asked ? 'Later' : 'Cancel'}</button><button type="submit" className="btn-primary">{f.came ? 'Send report' : 'Save'}</button></div>
       </form>
     </Modal>
   )
+}
+
+/** Asks the trainer for the report as soon as their trial has ended, on every page they open, until it is in. */
+export function TrialReportDue() {
+  const { trials, me, previewing } = useStore()
+  const { pathname } = useLocation()
+  const [later, setLater] = useState('')
+  const t = previewing ? null : trials.filter((x) => x.trainerId === me && trialEnded(x)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+  if (!t || later === pathname) return null
+  return <TrialReport key={t.id} trial={t} asked onClose={() => setLater(pathname)} />
+}
+
+/** One tap for whoever runs the classes: this time, with the first trainer who is free. The trial goes straight onto that trainer's schedule. */
+function Approve({ t }) {
+  const { members, availability, sessions, trials, update, memberName } = useStore()
+  const [state, setState] = useState('')
+  const slots = (t.preferred || []).filter((p) => p.date >= today()).map((p) => {
+    const start = p.start || '16:00', end = toHm(toMin(start) + 60)
+    const best = rankTrainers(members.filter(isTrainer), p.date, start, end, { availability, sessions, trials, ignoreId: t.id }).find((r) => r.st === 'free')
+    return { p, start, end, who: best?.m }
+  })
+  const approve = async (s) => {
+    setState('busy')
+    const ok = await update('trials', t.id, { status: 'Booked', trainerId: s.who.id, date: s.p.date, start: s.start, end: s.end })
+    if (!ok) setState('That time was just taken. Choose another one.')
+  }
+  const free = slots.filter((s) => s.who)
+  return (<>
+    {free.map((s) => <button key={s.p.date + s.start} type="button" className="btn-primary" disabled={state === 'busy'} onClick={() => approve(s)} aria-label={`Approve ${slotText(s.p)} with ${memberName(s.who.id)}, for ${t.childName}`}><Check size={15} aria-hidden="true" /> Approve {slotText(s.p)} with {memberName(s.who.id)}</button>)}
+    {!free.length && <p className="text-xs text-zinc-500">No trainer has marked these times free.</p>}
+    {state && state !== 'busy' && <Problem>{state}</Problem>}
+  </>)
 }
 
 /** Operations: requests from Sales that still need a trainer and a time. */
@@ -163,13 +196,13 @@ export function TrialRequests({ onOpen }) {
       {!waiting.length && <p className="mt-1 text-sm text-zinc-500">Trials appear here when Sales presses Request trial on an enquiry. {inGrowth && <Link to="/sales" className="font-medium text-brand-400 underline underline-offset-4">Open Sales</Link>}</p>}
       {waiting.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">
         {waiting.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+          <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
             <div className="min-w-0 text-sm">
               <button type="button" onClick={() => onOpen(t.id)} className="min-h-6 text-left font-medium text-zinc-200 hover:underline">{t.childName}{t.grade && `, ${t.grade}`}</button>
               <p className="text-zinc-500">{courseName(t.courseId) || 'Course not chosen yet'}, asked by {memberName(t.requestedBy)}</p>
               {t.preferred?.length > 0 && <p className="text-zinc-400">Prefers {t.preferred.map(slotText).join(' or ')}</p>}
             </div>
-            <button className="btn-primary" onClick={() => setOpen(t)} aria-label={`Choose trainer and time for ${t.childName}`}>Choose trainer and time</button>
+            <div className="flex flex-wrap items-center gap-2"><Approve t={t} /><button className="btn border border-zinc-700 text-zinc-200 hover:bg-white/5" onClick={() => setOpen(t)} aria-label={`Choose trainer and time for ${t.childName}`}>Choose trainer and time</button></div>
           </li>
         ))}
       </ul>}

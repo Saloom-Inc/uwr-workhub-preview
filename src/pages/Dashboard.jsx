@@ -5,6 +5,7 @@ import { openCreate } from '../components/CreateIssue'
 import { CheckCircle2, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen, BellRing } from 'lucide-react'
 import Circuit, { circuitHost } from '../components/Circuit'
 import Robot from '../components/Robot'
+import OpsToday from '../components/OpsToday'
 import HomeTiles from '../components/HomeTiles'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
@@ -14,6 +15,7 @@ import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
 import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
+import { meetsOn } from '../data/schools'
 import { reportLate } from '../data/training'
 import { SessionFeedback } from '../components/SessionDialogs'
 import { TrialReport } from '../components/TrialDialogs'
@@ -37,7 +39,7 @@ function Ring({ done, total }) {
 
 /** Today for me: my sessions, workshops and issues due, plus how my week is going. */
 function YourDay() {
-  const { me, tasks, sessions, trials, students, trainings, issueKey } = useStore()
+  const { me, tasks, sessions, trials, students, trainings, schoolGroups, schoolLogs, issueKey } = useStore()
   const meetingActions = useMyMeetingActions()
   const openIssue = useOpenIssue()
   const t0 = today(), mon = mondayOf(t0)
@@ -47,6 +49,8 @@ function YourDay() {
       .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/sessions?open=${s.id}` })),
     ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: `/sessions?open=${t.id}` })),
+    ...schoolGroups.filter((g) => g.trainerIds.includes(me) && meetsOn(g, t0))
+      .map((g) => ({ id: g.id, time: g.start, title: `${g.name}, ${g.school}`, meta: 'After-school', done: schoolLogs.some((l) => l.groupId === g.id && l.date === t0), to: `/schools/${g.id}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: `/workshops?open=${t.id}` })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
@@ -190,6 +194,7 @@ export default function Dashboard() {
         { n: actionsLeft, l: actionsLeft === 1 ? 'meeting to-do' : 'meeting to-dos', to: '/meetings' },
       ]} />
       <MissingReports />
+      <OpsToday />
 
       <HomeTiles />
 

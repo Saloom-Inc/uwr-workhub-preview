@@ -21,8 +21,11 @@ export const TABLES = {
   availability: { table: 'wh_availability', fields: { memberId: 'member_id', weekStart: 'week_start', day: 'day', start: 'start_time', end: 'end_time', note: 'note' } },
   courses: { table: 'wh_courses', fields: { name: 'name', level: 'level', sessionsPlanned: 'sessions_planned', skills: 'skills', description: 'description', programId: 'program_id', audience: 'audience', duration: 'duration', format: 'format', outcomes: 'outcomes', builds: 'builds', price: 'price', pitch: 'pitch', faq: 'faq', brochureUrl: 'brochure_url', sampleUrl: 'sample_url', overviewNote: 'overview_note', published: 'published', createdAt: 'created_at' } },
   students: { table: 'wh_students', fields: { name: 'name', school: 'school', grade: 'grade', className: 'class_name', guardianName: 'guardian_name', guardianPhone: 'guardian_phone', guardianEmail: 'guardian_email', notifyGuardian: 'notify_guardian', status: 'status', notes: 'notes', driveFolderUrl: 'drive_folder_url', createdAt: 'created_at' } },
-  enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', startDate: 'start_date', status: 'status', createdAt: 'created_at' } },
+  enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', startDate: 'start_date', status: 'status', midcourseSentAt: 'midcourse_sent_at', createdAt: 'created_at' } },
   sessions: { table: 'wh_sessions', fields: { enrolmentId: 'enrolment_id', studentId: 'student_id', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', status: 'status', attendance: 'attendance', topics: 'topics', ratings: 'ratings', feedback: 'feedback', homework: 'homework', feedbackAt: 'feedback_at', bookingNotify: 'booking_notify', bookingAlert: 'booking_alert', bookingAlertAt: 'booking_alert_at', createdAt: 'created_at' } },
+  schoolGroups: { table: 'wh_school_groups', fields: { kind: 'kind', school: 'school', name: 'name', grades: 'grades', trainerIds: 'trainer_ids', days: 'days', start: 'start_time', end: 'end_time', startDate: 'start_date', endDate: 'end_date', students: 'students', reportEvery: 'report_every', status: 'status', note: 'note', createdAt: 'created_at' } },
+  schoolLogs: { table: 'wh_school_logs', fields: { groupId: 'group_id', trainerId: 'trainer_id', kind: 'kind', date: 'date', start: 'start_time', end: 'end_time', held: 'held', covered: 'covered', activities: 'activities', next: 'next', attendance: 'attendance', headcount: 'headcount', createdAt: 'created_at', updatedAt: 'updated_at' } },
+  media: { table: 'wh_media', fields: { sessionId: 'session_id', logId: 'log_id', groupId: 'group_id', kind: 'kind', name: 'name', url: 'url', path: 'path', size: 'size', mime: 'mime', authorId: 'author_id', createdAt: 'created_at' } },
   trials: { table: 'wh_trials', fields: { leadId: 'lead_id', childName: 'child_name', grade: 'grade', parentName: 'parent_name', courseId: 'course_id', preferred: 'preferred', note: 'note', requestedBy: 'requested_by', status: 'status', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', level: 'level', report: 'report', fitCourseId: 'fit_course_id', reportAt: 'report_at', studentId: 'student_id', createdAt: 'created_at' } },
   plans: { table: 'wh_plans', fields: { name: 'name', audience: 'audience', courseIds: 'course_ids', note: 'note', createdAt: 'created_at' } },
   planStudents: { table: 'wh_plan_students', fields: { planId: 'plan_id', studentId: 'student_id', courseIds: 'course_ids', startDate: 'start_date', endDate: 'end_date', status: 'status', note: 'note', started: 'started', finished: 'finished', createdAt: 'created_at' } },
@@ -49,7 +52,7 @@ export const TABLES = {
 }
 
 // Columns where an empty form value must be stored as null (dates, numbers and links to other rows).
-const NULLABLE = /(_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by|^register_by)$/
+const NULLABLE = /(_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by|^register_by|^start_time|^end_time|^headcount)$/
 // Columns the database fills in itself.
 const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at', 'booking_alert', 'booking_alert_at', 'report_at', 'requested_by', 'started', 'finished'])
 
@@ -84,6 +87,9 @@ export const fromRow = (collection, row) => {
   if (collection === 'students') item.notifyGuardian = row.notify_guardian !== false
   if (collection === 'sessions') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.ratings = row.ratings ?? {} }
   if (collection === 'trials') { item.start = String(row.start_time ?? '').slice(0, 5); item.end = String(row.end_time ?? '').slice(0, 5); item.preferred = Array.isArray(row.preferred) ? row.preferred : [] }
+  if (collection === 'schoolGroups') { item.start = String(row.start_time ?? '').slice(0, 5); item.end = String(row.end_time ?? '').slice(0, 5); item.trainerIds = row.trainer_ids ?? []; item.days = row.days ?? []; item.students = row.students ?? [] }
+  if (collection === 'schoolLogs') { item.start = String(row.start_time ?? '').slice(0, 5); item.end = String(row.end_time ?? '').slice(0, 5); item.held = row.held !== false; item.attendance = row.attendance ?? {} }
+  if (collection === 'media') item.size = Number(row.size ?? 0)
   if (collection === 'courses') { item.skills = row.skills ?? []; item.sessionsPlanned = Number(row.sessions_planned ?? 0); item.published = row.published !== false }
   if (collection === 'plans') item.courseIds = row.course_ids ?? []
   if (collection === 'planStudents') { item.courseIds = row.course_ids ?? []; item.started = row.started ?? []; item.finished = row.finished ?? [] }

@@ -5,10 +5,11 @@ import { useStore } from '../data/store'
 import { Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
+import { Photos } from '../components/Media'
 import { StudentPlan } from '../components/YearPlans'
 import { StudentCompetitions } from '../components/Competing'
 import { studentFields } from './Students'
-import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
+import { ENROLMENT_STATUSES, avgRating, courseHours, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
 
 /** One dot per planned class: filled when done, ringed when booked. */
@@ -23,7 +24,7 @@ function ClassTrack({ done, booked, planned }) {
 
 export default function StudentDetail() {
   const { id } = useParams()
-  const { students, enrolments, sessions, courses, members, memberName, update, remove, add, can, me } = useStore()
+  const { students, enrolments, sessions, media, courses, members, memberName, update, remove, add, can, me } = useStore()
   const runs = can('classes')
   const [editing, setEditing] = useState(false)
   const [enrol, setEnrol] = useState(null)
@@ -72,7 +73,7 @@ export default function StudentDetail() {
             <div className="space-y-3">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
-                const c = courses.find((x) => x.id === e.courseId)
+                const c = courses.find((x) => x.id === e.courseId), h = courseHours(e, sessions, c)
                 return (
                   <div key={e.id} className="cover-host overflow-hidden rounded-lg bg-zinc-800/60 sm:flex">
                     {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
@@ -85,7 +86,7 @@ export default function StudentDetail() {
                         </div>
                       </div>
                       <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
-                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}</p>
+                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}{h.total > 0 && `. ${h.done} of ${h.total} hours`}</p>
                     </div>
                   </div>
                 )
@@ -112,6 +113,7 @@ export default function StudentDetail() {
                       <BookingAlert x={x} />
                       {x.topics && <p className="mt-1 text-sm text-zinc-300">{x.topics}</p>}
                       {x.feedback && <p className="mt-1 flex gap-1.5 text-sm text-zinc-400"><MessageSquareText size={14} className="mt-0.5 shrink-0" />{x.feedback}</p>}
+                      {media.some((m) => m.sessionId === x.id) && <div className="mt-2"><Photos owner={{ sessionId: x.id }} bare /></div>}
                     </div>
                     {canLog && (due || x.status !== 'Scheduled') && x.status !== 'Cancelled' && (
                       <button onClick={() => setFeedback(x)} className={due ? 'btn-primary h-8 px-3 text-xs' : 'btn-ghost h-8 px-2 text-xs'}>{due ? 'Log feedback' : 'Edit feedback'}</button>

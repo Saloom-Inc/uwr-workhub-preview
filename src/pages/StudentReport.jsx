@@ -6,6 +6,7 @@ import Letterhead from '../components/Letterhead'
 import { Modal } from '../components/ui'
 import { supabase } from '../data/supabase'
 import { useStore } from '../data/store'
+import { useMediaUrls } from '../data/media'
 import { buildReport } from '../data/report'
 import { fmtDate, today } from '../data/dates'
 
@@ -39,7 +40,7 @@ function TrendChart({ points }) {
           <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <circle cx={x(i)} cy={y(p.avg)} r="14" fill="transparent" />
             <circle cx={x(i)} cy={y(p.avg)} r={hover === i ? 5 : 4} fill="var(--color-brand-500)" stroke="var(--color-snow)" strokeWidth="2" />
-            {(i === 0 || i === points.length - 1 || points.length <= 8) && <text x={x(i)} y={H - 8} textAnchor="middle" className="fill-zinc-500 text-[10px]">{fmtDate(p.date)}</text>}
+            {(i === 0 || i === points.length - 1 || points.length <= 8) && <text x={x(i)} y={H - 8} textAnchor={i === points.length - 1 ? 'end' : 'middle'} className="fill-zinc-500 text-[10px]">{fmtDate(p.date)}</text>}
           </g>
         ))}
         <text x={x(points.length - 1)} y={y(points.at(-1).avg) - 10} textAnchor="end" className="fill-zinc-300 text-[11px] font-medium">{points.at(-1).avg}/5</text>
@@ -94,8 +95,10 @@ export default function StudentReport() {
   const { id } = useParams()
   const store = useStore()
   const student = store.students.find((s) => s.id === id)
+  const urls = useMediaUrls(store.media.filter((m) => m.kind === 'photo' && store.sessions.some((s) => s.id === m.sessionId && s.studentId === id)))
   if (!student) return <p className="text-zinc-400">Student not found. <Link className="text-brand-400" to="/students">Back to students</Link></p>
   const r = buildReport(student, store)
+  const photos = r.all.flatMap((s) => store.media.filter((m) => m.sessionId === s.id && m.kind === 'photo').map((m) => ({ ...m, src: urls[m.id], date: s.date, topics: s.topics }))).filter((p) => p.src)
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -103,12 +106,12 @@ export default function StudentReport() {
         <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
         <div className="flex gap-2"><ShareLink student={student} /><button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
-      <ReportView student={student} r={r} />
+      <ReportView student={student} r={r} photos={photos} />
     </div>
   )
 }
 
-export function ReportView({ student, r }) {
+export function ReportView({ student, r, photos = [] }) {
   return (
       <article className="report panel space-y-7 p-8">
         <Letterhead />
@@ -124,8 +127,10 @@ export function ReportView({ student, r }) {
           </div>
         </div>
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Stat label="Sessions completed" value={`${r.done.length}${r.planned ? `/${r.planned}` : ''}`} hint={r.planned ? `${Math.round((r.done.length / r.planned) * 100)}% of the course` : ''} />
+          <Stat label="Total course hours" value={r.hours.total || '—'} hint={r.courseNames.length > 1 ? `Across ${r.courseNames.length} courses` : ''} />
+          <Stat label="Hours completed" value={r.hours.done} hint={r.hours.total ? `${Math.round((r.hours.total - r.hours.done) * 100) / 100} hours to go` : ''} />
           <Stat label="Attendance" value={r.attendance === null ? '—' : `${r.attendance}%`} />
           <Stat label="Average rating" value={r.overall ? `${r.overall}/5` : '—'} />
           <Stat label="Strongest skill" value={r.skills[0]?.skill ?? '—'} hint={r.skills[0] ? `${r.skills[0].now}/5` : ''} />
@@ -164,6 +169,18 @@ export function ReportView({ student, r }) {
           <section>
             <h2 className="mb-3 text-sm font-semibold text-zinc-500">Trainer comments</h2>
             <ul className="space-y-2">{r.comments.map((c, i) => <li key={i} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm"><span className="text-zinc-200">{c.text}</span><span className="ml-2 text-xs text-zinc-500">{c.trainer}, {fmtDate(c.date)}</span></li>)}</ul>
+          </section>
+        )}
+
+        {photos.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Photos from the classes</h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.slice(-12).map((p) => (
+                <li key={p.id} className="break-inside-avoid"><img src={p.src} alt={`${student.name}’s class on ${fmtDate(p.date)}${p.topics ? `, ${p.topics}` : ''}`} className="aspect-[4/3] w-full rounded-lg object-cover" />
+                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(p.date)}{p.topics && `, ${p.topics}`}</p></li>
+              ))}
+            </ul>
           </section>
         )}
 

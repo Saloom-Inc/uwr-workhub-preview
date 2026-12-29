@@ -7,11 +7,12 @@ import { levelOf } from './areas'
 import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
 import { askLists } from './asks'
+import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], asks: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -22,6 +23,7 @@ const loadLocal = () => {
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
       if (!saved.trials) saved.trials = seedData().trials
+      if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
       if (!saved.asks) saved.asks = seedData().asks
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
@@ -48,6 +50,9 @@ export function StoreProvider({ children }) {
     if (!live) return
     supabase.auth.getUser().then(({ data }) => { setUserId(data.user?.id ?? null); setUserEmail(data.user?.email ?? '') })
   }, [])
+
+  const dbRef = useRef(db)
+  useEffect(() => { dbRef.current = db }, [db])
 
   // Demo mode: save to the browser.
   useEffect(() => {
@@ -87,7 +92,8 @@ export function StoreProvider({ children }) {
           next.projects = prev.projects.map((x) => (x.id === record.projectId ? { ...x, seq: record.number } : x))
           next.activity = [...prev.activity, { id: uid(), taskId: record.id, actorId: meRef.current, field: 'created', newValue: record.title, createdAt: record.createdAt }]
         }
-        if (collection === 'comments' || collection === 'attachments') record.authorId = meRef.current
+        if (['comments', 'attachments', 'media'].includes(collection)) record.authorId = meRef.current
+        if (collection === 'schoolLogs') record.trainerId = record.trainerId || meRef.current
         if (collection === 'trials') record.requestedBy = meRef.current
         if (collection === 'asks') {
           record.fromId = meRef.current
@@ -127,10 +133,15 @@ export function StoreProvider({ children }) {
   }, [])
 
   const remove = useCallback(async (collection, id) => {
+    // The photos and files that go with it. A person can only remove files while they can still open what the files belong to, so their own go first.
+    const files = filesOf(dbRef.current, collection, id)
+    const clear = () => (live && files.length ? supabase.storage.from(MEDIA_BUCKET).remove(files.map((f) => f.path)) : null)
+    if (['media', 'schoolLogs'].includes(collection)) await clear()
     setDb((prev) => {
       const next = { ...prev, [collection]: prev[collection].filter((r) => r.id !== id) }
       if (collection === 'projects') next.tasks = prev.tasks.filter((t) => t.projectId !== id)
       if (collection === 'students') { next.enrolments = prev.enrolments.filter((e) => e.studentId !== id); next.sessions = prev.sessions.filter((x) => x.studentId !== id); next.planStudents = prev.planStudents.filter((x) => x.studentId !== id); next.entries = prev.entries.filter((x) => x.studentId !== id) }
+      if (collection === 'schoolGroups') { next.schoolLogs = prev.schoolLogs.filter((x) => x.groupId !== id); next.media = prev.media.filter((x) => x.groupId !== id) }
       if (collection === 'competitions') { next.compTeams = prev.compTeams.filter((x) => x.competitionId !== id); next.entries = prev.entries.filter((x) => x.competitionId !== id) }
       if (collection === 'compTeams') next.entries = prev.entries.map((x) => (x.teamId === id ? { ...x, teamId: '' } : x))
       if (collection === 'enrolments') next.sessions = prev.sessions.filter((x) => x.enrolmentId !== id)
@@ -143,7 +154,7 @@ export function StoreProvider({ children }) {
     })
     if (!live) return true
     const { error: e } = await supabase.from(TABLES[collection].table).delete().eq('id', id)
-    if (e) { setError(e.message); fetchCollection(collection); if (collection === 'enrolments') fetchCollection('sessions') }
+    if (e) { setError(e.message); fetchCollection(collection); if (collection === 'enrolments') fetchCollection('sessions') } else if (!['media', 'schoolLogs'].includes(collection)) await clear()
     return !e
   }, [fetchCollection])
 
@@ -239,6 +250,9 @@ export function StoreProvider({ children }) {
     const coached = db.entries.filter((e) => e.status !== 'Withdrawn' && (db.competitions.find((c) => c.id === e.competitionId)?.coachId === me || db.compTeams.find((t) => t.id === e.teamId)?.coachId === me))
     const studentIds = new Set([...enrolments, ...coached].map((e) => e.studentId))
     const ofMine = (rows) => (everyone ? rows : rows.filter((r) => studentIds.has(r.studentId)))
+    const groups = can('schools') ? db.schoolGroups : db.schoolGroups.filter((g) => g.trainerIds.includes(me)), groupIds = new Set(groups.map((g) => g.id))
+    const schoolLogs = db.schoolLogs.filter((l) => groupIds.has(l.groupId)), logIds = new Set(schoolLogs.map((l) => l.id))
+    const sessionsSeen = records ? db.sessions : db.sessions.filter(mine), sessionIds = new Set(sessionsSeen.map((s) => s.id))
     const meetingSeen = (m) => isOps || (m.teams || []).some((t) => myTeams.includes(t)) || (m.attendees || []).includes(me)
     const meetings = db.meetings.filter(meetingSeen)
     const meetingIds = new Set(meetings.map((m) => m.id))
@@ -249,7 +263,8 @@ export function StoreProvider({ children }) {
       enrolments,
       students: everyone ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
-      sessions: records ? db.sessions : db.sessions.filter(mine),
+      sessions: sessionsSeen, schoolGroups: groups, schoolLogs,
+      media: db.media.filter((x) => sessionIds.has(x.sessionId) || logIds.has(x.logId) || groupIds.has(x.groupId)),
       trials: classes || can('sales') ? db.trials : db.trials.filter(mine),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
       todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
