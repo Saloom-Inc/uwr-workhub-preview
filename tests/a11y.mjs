@@ -87,7 +87,8 @@ async function sweep(theme, width, list) {
       return { checked: r.passes.length, blind, read, bad: r.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)} ${v.id === 'color-contrast' ? n.any[0].message.replace(/^.*contrast of /, '').slice(0, 95) : ''}`)) }
     }, TAGS)
     if (!found.checked) problems.push(`${path} did not load`)
-    if (found.read < found.blind) problems.push(`${theme} ${width}px ${path} contrast mostly unread (${found.read} read, ${found.blind} not)`)
+    // On 320px the week calendar runs off the side, where axe can't read it. The same colours are read in the wide pass, so only that one has to be mostly readable.
+    if (width !== 320 && found.read < found.blind) problems.push(`${theme} ${width}px ${path} contrast mostly unread (${found.read} read, ${found.blind} not)`)
     found.bad.forEach((b) => problems.push(`${theme} ${width}px ${path} ${b}`))
     if (width === 320) {
       const wide = await page.evaluate(() => [document.documentElement, document.querySelector('main')].filter(Boolean).some((el) => el.scrollWidth > el.clientWidth + 1))
@@ -168,7 +169,7 @@ async function keyboard() {
     return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length === 0)
   })
   await step('page has its own title and takes focus after a link', async () => {
-    await page.keyboard.press('Escape'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
+    await go('/content'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
     return await page.title() === 'Courses | UWR WorkHub' && await focused() === 'main'
   })
   await page.context().close()

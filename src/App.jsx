@@ -1,11 +1,12 @@
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, MoreHorizontal, ChevronDown, Pause, Play } from 'lucide-react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { motion } from 'motion/react'
 import Letterhead from './components/Letterhead'
 import Robot from './components/Robot'
+import { MenuList, PhoneMenu } from './components/Sidebar'
+import Crumbs, { useTrail } from './components/Crumbs'
 import ClickSpark from './components/reactbits/ClickSpark'
 import { Avatar, EmptyState } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -48,19 +49,7 @@ import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setStill, setTheme, useStill } from './data/theme'
 import { today } from './data/dates'
 
-import { NAV_ITEMS as NAV, canSee, navItemFor, pinnedFor } from './data/nav'
-
-const titleFor = (pathname, projects) => {
-  if (pathname.startsWith('/projects/')) {
-    const p = projects.find((x) => x.id === pathname.split('/')[2])
-    return ['Projects', p?.name]
-  }
-  if (pathname.startsWith('/competitions/')) return ['Competitions', 'Competition']
-  if (pathname.startsWith('/schools/')) return ['Schools', 'School']
-  if (pathname.startsWith('/students/')) return ['Students', pathname.endsWith('/report') ? 'Report' : 'Student']
-  const hit = NAV.find((n) => (n.end ? pathname === n.to : (pathname === n.to || pathname.startsWith(n.to + '/'))))
-  return [hit?.label ?? 'WorkHub']
-}
+import { canSee, navItemFor } from './data/nav'
 
 const Moved = ({ to }) => <Navigate to={to + useLocation().search} replace />
 
@@ -119,32 +108,16 @@ function UserMenu({ compact = false, up = false }) {
   )
 }
 
-function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
-  return (
-    <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined}
-      className={`nav-item group relative flex h-10 items-center gap-3 rounded-md text-sm ${collapsed ? 'justify-center' : 'px-2.5'}`}>
-      {({ isActive }) => (<>
-        {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-md bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 38 }} aria-hidden="true" />}
-        <Icon size={18} className="relative" />
-        {!collapsed && <span className="relative flex-1 truncate">{label}</span>}
-        {count > 0 && (collapsed
-          ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-sun px-1 text-[10px] font-semibold tabular-nums text-on-sun">{count}</span>
-          : <span className={`relative rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${isActive ? 'bg-board text-board-type' : 'bg-board-tint-2 text-board-type'}`}>{count}</span>)}
-      </>)}
-    </NavLink>
-  )
-}
-
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, can, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, myself, tasks, sessions, trials, leads, requests, amOwner, previewing, stopPreview, memberName, members } = useStore()
+  const { loading, error, clearError, myAccess, can, isOps, inGrowth, me, myself, tasks, sessions, trials, leads, requests, amOwner, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
-  const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
-  const allowed = (n) => canSee(n, myself || { access: myAccess, isOwner: false })
+  const person = myself || { access: myAccess, isOwner: false }
+  const allowed = (n) => canSee(n, person)
   const { pathname } = useLocation()
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
   const lastPath = useRef(pathname)
-  const pageName = titleFor(pathname, projects).filter(Boolean).reverse().join(', ')
+  const pageName = useTrail().map(([label]) => label).reverse().join(', ') || 'Home'
   useEffect(() => { document.title = `${pathname === '/mission' ? 'Mission Control' : pageName} | UWR WorkHub` }, [pathname, pageName])
   useEffect(() => {
     if (lastPath.current === pathname) return
@@ -154,7 +127,6 @@ export default function App() {
   const hit = navItemFor(pathname)
   const closed = !!hit && hit.to !== '/' && !allowed(hit)
   if (pathname === '/mission' && !closed) return loading ? null : <Mission />
-  const [section, page] = titleFor(pathname, projects)
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
   const t0 = today()
   const counts = {
@@ -163,11 +135,6 @@ export default function App() {
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
   counts['/requests'] = amOwner ? requests.filter((r) => r.status === 'New').length : 0
-  const pins = pinnedFor({ myself, myAccess, amTrainer, myTeam, myTeams, isContent: isContent && myself?.contentLead })
-  const pinned = pins.map((to) => NAV.find((n) => n.to === to)).filter((n) => n && allowed(n))
-  const more = NAV.filter((n) => allowed(n) && !pins.includes(n.to))
-  const moreOpen = moreWanted || more.some((n) => n === hit)
-  const toggleMore = () => { const next = !moreOpen; localStorage.setItem('wh-more', next ? 'open' : 'closed'); setMoreWanted(next) }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
     <ClickSpark sparkColor={['#ffcf45', '#0a7a4c']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
@@ -184,21 +151,12 @@ export default function App() {
         </div>
         {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
         <nav aria-label="Pages" className={`relative flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
-          {pinned.map((n) => <NavItem key={n.to} n={n} collapsed={collapsed} count={counts[n.to]} />)}
-          {more.length > 0 && (<>
-            <button onClick={toggleMore} aria-expanded={moreOpen} title={collapsed ? 'More pages' : undefined}
-              className={`nav-item mt-3 flex h-10 w-full items-center gap-3 rounded-md text-sm ${collapsed ? 'justify-center' : 'px-2.5'}`}>
-              <MoreHorizontal size={17} />
-              {!collapsed && <span className="flex-1 text-left">More</span>}
-              {!collapsed && <ChevronDown size={14} className={moreOpen ? 'rotate-180' : ''} />}
-            </button>
-            {moreOpen && more.map((n) => <NavItem key={n.to} n={n} collapsed={collapsed} count={counts[n.to]} />)}
-          </>)}
+          <MenuList person={person} counts={counts} mini={collapsed} />
         </nav>
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.5.2</span>
+            <span>v5.6</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -206,13 +164,11 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-30 flex h-16 print:hidden shrink-0 items-center gap-3 bg-zinc-950 px-4 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
-            {page && <><ChevronRight size={14} className="text-zinc-500" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
-          </div>
+          <PhoneMenu person={person} counts={counts} />
+          <Crumbs className="hidden md:flex" />
           <div className="ml-auto flex items-center gap-1.5">
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))}
-              className="hidden h-9 w-64 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-500 shadow-[var(--shadow-stock)] transition-colors hover:text-zinc-300 sm:flex lg:w-80">
+              className="hidden h-9 w-64 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-500 shadow-[var(--shadow-stock)] transition-colors hover:text-zinc-300 sm:flex md:w-48 lg:w-64 xl:w-80">
               <Search size={15} /> Search or jump to…
               <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>
@@ -221,15 +177,11 @@ export default function App() {
             <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
-        <nav aria-label="Pages" className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pb-3 md:hidden print:hidden">
-          {[...pinned, ...more].map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ${isActive ? 'bg-board font-medium text-sun' : 'bg-zinc-900 text-zinc-400'}`}>{label}</NavLink>
-          ))}
-        </nav>
         <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
           <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-36 pt-3 sm:px-6 lg:px-8">
           {/* Whatever page is printed or saved as PDF carries the logos. A student report has them already. */}
           {!pathname.endsWith('/report') && <Letterhead printOnly />}
+          <Crumbs className="mb-3 md:hidden" />
           {error && (
             <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
               <span>{error}</span>
