@@ -8,12 +8,13 @@ import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
 import { demoRequestEffects } from './requests'
 import { askLists } from './asks'
+import { demoImport, demoSpend } from './leadSources'
 import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -25,6 +26,7 @@ const loadLocal = () => {
       if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
       if (!saved.trials) saved.trials = seedData().trials
       if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
+      if (!saved.leadSheets) { const s = seedData(); Object.assign(saved, { leadSheets: s.leadSheets, adSpend: s.adSpend, leads: s.leads }) }
       if (!saved.asks) saved.asks = seedData().asks
       if (!saved.requests) saved.requests = seedData().requests
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
@@ -62,7 +64,15 @@ export function StoreProvider({ children }) {
   }, [db])
 
   const fetchCollection = useCallback(async (collection) => {
-    const { data, error: e } = await supabase.from(TABLES[collection].table).select('*').order('created_at')
+    // A thousand rows at a time: the server never sends more in one go, and the newest leads would be the ones left out.
+    let data = [], e = null
+    for (;;) {
+      const page = await supabase.from(TABLES[collection].table).select('*').order('created_at').order('id').range(data.length, data.length + 999)
+      e = page.error
+      if (e) break
+      data = data.concat(page.data)
+      if (page.data.length < 1000) break
+    }
     // A table that isn't created yet (new feature, migration pending) just stays empty.
     if (e) { if (!/PGRST205|42P01|does not exist|schema cache/i.test(`${e.code} ${e.message}`)) setError(e.message); return }
     setDb((prev) => ({ ...prev, [collection]: data.map((r) => fromRow(collection, r)) }))
@@ -73,11 +83,13 @@ export function StoreProvider({ children }) {
     if (!live) return undefined
     Promise.all(COLLECTIONS.map(fetchCollection)).finally(() => setLoading(false))
     const channel = supabase.channel('workhub')
+    // A sheet brings in many rows at once, each with its own notice: read the table once when they have stopped.
+    const waiting = {}
     COLLECTIONS.forEach((c) => {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table: TABLES[c].table }, () => fetchCollection(c))
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: TABLES[c].table }, () => { clearTimeout(waiting[c]); waiting[c] = setTimeout(() => fetchCollection(c), 250) })
     })
     channel.subscribe()
-    return () => { supabase.removeChannel(channel) }
+    return () => { Object.values(waiting).forEach(clearTimeout); supabase.removeChannel(channel) }
   }, [fetchCollection])
 
   const add = useCallback(async (collection, item) => {
@@ -182,6 +194,38 @@ export function StoreProvider({ children }) {
     return true
   }, [fetchCollection])
 
+  // Many rows at once, from a spreadsheet view. Returns how many could not be saved.
+  const updateMany = useCallback(async (collection, items) => {
+    if (!live) { for (const { id, patch } of items) await update(collection, id, patch); return 0 }
+    const patches = new Map(items.map((x) => [x.id, x.patch])), queue = [...items]
+    let failed = 0
+    setDb((prev) => ({ ...prev, [collection]: prev[collection].map((r) => (patches.has(r.id) ? { ...r, ...patches.get(r.id) } : r)) }))
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let x = queue.shift(); x; x = queue.shift()) {
+        const { data, error: e } = await supabase.from(TABLES[collection].table).update(toRow(collection, x.patch)).eq('id', x.id).select('id')
+        if (e || !data.length) { failed++; if (e) setError(e.message) }
+      }
+    }))
+    await fetchCollection(collection)
+    return failed
+  }, [update, fetchCollection])
+
+  // Rows of a lead sheet, and a week of ad spend: the database checks them and leaves out what it already has (supabase/v33_lead_sources.sql).
+  const importLeads = useCallback(async (sheetId, rows) => {
+    if (!live) { const done = {}; setDb((prev) => { const [next, r] = demoImport(prev, sheetId, rows, uid); Object.assign(done, r); return next }); await new Promise((ok) => setTimeout(ok)); return done }
+    const { data, error: e } = await supabase.rpc('wh_import_leads', { p_sheet: sheetId, p_rows: rows })
+    if (e) throw new Error(e.message)
+    await Promise.all([fetchCollection('leads'), fetchCollection('leadSheets')])
+    return data
+  }, [fetchCollection])
+  const saveSpend = useCallback(async (rows) => {
+    if (!live) { setDb((prev) => demoSpend(prev, rows, uid)); return true }
+    const { error: e } = await supabase.rpc('wh_save_ad_spend', { p_rows: rows.map((r) => toRow('adSpend', r)) })
+    if (e) throw new Error(e.message)
+    await fetchCollection('adSpend')
+    return true
+  }, [fetchCollection])
+
   const reset = useCallback(() => { if (!live) setDb(seedData()) }, [])
 
   const realMe = useMemo(() => {
@@ -225,7 +269,7 @@ export function StoreProvider({ children }) {
     if (collection === 'leads') return mine('sales')
     if (collection === 'mktContent' || collection === 'activities') return mine('marketing')
     if (collection === 'websiteLog') return mine('marketing', 'doneBy')
-    if (collection === 'campaigns') return can('marketing')
+    if (['campaigns', 'leadSheets', 'adSpend'].includes(collection)) return can('marketing')
     if (collection === 'teamActions') return can('sales') || can('marketing') || myTeams.includes(row?.team) || row?.ownerId === me
     return can('sales') || can('marketing') // targets and weekly reports
   }, [can, level, me, myTeams])
@@ -300,7 +344,7 @@ export function StoreProvider({ children }) {
       requests: db.requests.filter((r) => r.memberId === me),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
-      leads: leadRows, targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),
+      leads: leadRows, leadSheets: growth(db.leadSheets), adSpend: growth(db.adSpend), targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),
       activities: only('marketing', db.activities, 'ownerId'), websiteLog: only('marketing', db.websiteLog, 'doneBy'), teamReports: growth(db.teamReports),
       projects: sees('projects') ? db.projects : db.projects.filter((p) => myProjects.has(p.id)), tasks: tasksSeen,
       comments: onTasks(db.comments), attachments: onTasks(db.attachments), activity: onTasks(db.activity),
@@ -319,10 +363,10 @@ export function StoreProvider({ children }) {
   const value = useMemo(
     () => ({
       ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
-      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
+      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, refetch: fetchCollection, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, dayLists, add, update, remove, bulk, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

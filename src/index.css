@@ -14,6 +14,12 @@
   --color-tint-5: #d7cbfa; --color-tint-6: #c9e59b; --color-tint-7: #a6e0e2; --color-tint-8: #f8c6dc;
   --color-leaf: #0a7a4c;             /* a done or current date */
 }
+/* The colours of the pictures: banners, covers, icon tiles. Changed as a set by a colour mode. */
+:root {
+  --art-sun: #ffcf45; --art-tomato: #ea5338; --art-blue: #2f6fed; --art-sky: #8ccbf5; --art-leaf: #0a7a4c; --art-mint: #8fe0b8; --art-night: #142f3f; --art-pine: #0b3a2a; --art-lilac: #c3b3f5; --art-plum: #35215f; --art-peach: #ffab7a; --art-brick: #c23a22; --art-pink: #f8c6dc; --art-cobalt: #1f55c4;
+  --wh-button: var(--color-accent);
+  --wh-date: var(--color-board); /* the month on a calendar leaf */
+}
 @theme {
   /* Neutrals run from page (950) to ink (100). */
   --color-zinc-100: var(--color-text-primary);
@@ -82,6 +88,48 @@
 html { color-scheme: light; }
 html.theme-dark { color-scheme: dark; }
 
+/* "Minimal": near-white page, white boxes, slate text and blue, violet and coral for what matters. Colours only.
+   The Astryx tokens are in src/theme/minimalTheme.js; these are WorkHub's own. #4e7cff carries bars, lines and marks;
+   buttons and small text use a deeper step of it, because white on #4e7cff is only 3.7:1. */
+html.theme-minimal {
+  --color-brand-500: #4e7cff; --wh-date: #3a62e0;
+  --art-sun: #a9c1ff; --art-tomato: #f65164; --art-blue: #4e7cff; --art-sky: #cfe0ff; --art-leaf: #3a62e0; --art-mint: #bfd3ff; --art-night: #33394c; --art-pine: #33394c; --art-lilac: #d3c2ff; --art-plum: #7033ff; --art-peach: #ffb9c1; --art-brick: #cf2f45; --art-pink: #ffd5da; --art-cobalt: #4e7cff;
+  --color-tint-1: #dbe5ff; --color-tint-2: #cfe0ff; --color-tint-3: #e3d9ff; --color-tint-4: #ffd5da; --color-tint-5: #d3c2ff; --color-tint-6: #d5f0fa; --color-tint-7: #c7d5ff; --color-tint-8: #ffe3d9;
+  --color-leaf: #3a62e0; --color-brick: #cf2f45; --color-danger: #cf2f45; --color-danger-strong: #ab2036; --color-rose-400: #c0253c;
+  --color-board: #ffffff; --color-board-2: #f5f7fb; --color-board-type: #33394c; --color-board-muted: #5b6479;
+  --color-board-tint: #eef2fb; --color-board-tint-2: #e2e9fa; --color-board-line: #dde3ee;
+  --color-sun: #dbe5ff; --color-sun-strong: #c7d5ff; --color-on-sun: #2a3044; --color-copper: #a9c1ff;
+  --shadow-pressed: inset 0 1px 2px rgb(51 57 76 / 0.3); --shadow-board: var(--shadow-stock);
+}
+/* The sidebar and the boards are white here, so what sits on them reads the light values again. */
+html.theme-minimal :is(.sidebar, .board).theme-dark {
+  color-scheme: light;
+  --color-sky-300: var(--color-text-blue); --color-emerald-300: var(--color-text-green); --color-amber-300: var(--color-text-orange); --color-rose-300: var(--color-text-red); --color-violet-300: var(--color-text-purple);
+  --color-rose-400: #c0253c; --color-amber-400: #9c4400; --color-emerald-400: #0a6a2f; --color-orange-400: #9c4400;
+}
+/* Mission Control is a dark TV screen in every colour mode. */
+html.theme-minimal main.theme-dark.bg-black {
+  --color-board: #0b3a2a; --color-board-2: #0f4a36; --color-board-type: #f0faf3; --color-board-muted: #a3c7b5;
+  --color-board-tint: oklch(100% 0 0 / 0.08); --color-board-tint-2: oklch(100% 0 0 / 0.15); --color-board-line: oklch(100% 0 0 / 0.12);
+  --color-sun: #ffcf45; --color-on-sun: #14281d; --color-brand-500: var(--color-accent);
+}
+html.theme-minimal .sidebar { box-shadow: var(--shadow-stock); }
+/* Quiet, too: no banner pictures, no big robot, no sparks on a click, and icons that stay where they are. */
+html.theme-minimal :is(.page-banner > svg, .board > .circuit-art, .board .robot, .click-spark, .ask-button .robot) { display: none; }
+html.theme-minimal .page-banner > div { min-height: 0; width: 100%; }
+html.theme-minimal .ask-button { padding-left: 1.25rem; }
+html.theme-minimal :is(.cover-part, .nav-item svg, .nav-item:hover svg) { transform: none !important; }
+html.theme-minimal .cover-spin { animation: none; }
+html.theme-minimal .page-banner { background: #e6edff !important; color: #33394c !important; }
+html.theme-minimal .robot { --robot-head: #4e7cff; --robot-ink: #ffffff; }
+html.theme-minimal .board-btn-primary { background: var(--wh-button); color: var(--color-snow); }
+html.theme-minimal .board-btn-primary:hover { background: var(--color-brand-600); }
+html.theme-minimal .board-figure.text-sun { color: #c0253c; }
+html.theme-minimal .bar-sun { background-color: #7033ff; } /* beside blue bars, the second colour */
+html.theme-minimal .bg-brand-500:is(.text-on-brand, .text-snow) { background-color: var(--color-accent); }
+html.theme-minimal .bar-one { background-color: #4e7cff; }
+html.theme-minimal .bg-board.text-snow { background-color: #33394c; }
+
 html, body { overflow-x: clip; }
 html, body, #root { height: 100%; }
 body {
@@ -115,7 +163,8 @@ select.input, select.select {
 @utility btn { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
 /* Primary action. */
 @utility btn-primary {
-  @apply inline-flex h-9 items-center gap-2 rounded-full bg-brand-500 px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
+  @apply inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
+  background-color: var(--wh-button);
   box-shadow: var(--shadow-press);
   transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
   &:hover { background-color: var(--color-brand-600); transform: translateY(-1px); }

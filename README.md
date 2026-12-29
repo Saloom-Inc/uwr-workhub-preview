@@ -118,6 +118,16 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v5.6 (lead sheets, ad spend, cost per lead)
+- Marketing → Lead sheets: connect any number of sheets (one tab each) and save the channel (Meta Insta/FB, Meta WhatsApp, Google Ads, Websites, Others) and program of each. New programs can be added from the dropdown. Rows become leads in the Sales lead log with their ad campaign, ad set, ad and form answers.
+- Private sheets are read with the Google account of whoever connected them (Connect Google, drive.readonly); a downloaded .xlsx or .csv works too. Edge function `wh-leads`, every 10 minutes.
+- Import only adds: Sales' changes stay, a lead in two sheets counts once, a deleted lead does not come back, and a lead Sales already typed in is matched by phone.
+- Marketing → Weekly spend: upload the Meta or Google Ads export, or type an amount. Uploading a week again replaces it. Choices per ad campaign are remembered.
+- Leads and cost (also Sales → Lead sources): by channel, program, ad campaign and ad. Cost per lead uses only weeks whose spend is uploaded for that channel.
+- Excel view (Sales → Lead log and Marketing → Weekly spend): select, copy and paste to and from Excel or Google Sheets, drag the corner to copy, undo and redo, paste new rows, resize columns (src/components/SheetGrid.jsx). The old table is one press away.
+- Colour mode "Minimal" replaces "Auto": colours only (src/theme/minimalTheme.js and the theme-minimal block in src/index.css).
+- To go live: run supabase/v33_lead_sources.sql, deploy the `wh-leads` function (no JWT check, like wh-content) and enable the Google Sheets API in the Google Cloud project. Test: `npm run test:leads`.
+
 ## v2.3 (booking alerts)
 - When a session is booked, the trainer and the student's parent get the details by email (Resend) and WhatsApp (Meta templates). A weekly booking is grouped into one message. New sessions are marked pending; the every-minute job hands them to wh-notify after 20 seconds.
 - Each session shows what was sent. Per-student switch to stop parent messages. wh_settings.booking_alert_to = both / trainer / parent.

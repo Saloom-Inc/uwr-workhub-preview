@@ -5,7 +5,9 @@ export const DOMAINS = ['Competitions', ...TEAMS]
 // Sales & Marketing (from the UWR Sales and Marketing weekly operating guides)
 export const LEAD_STATUSES = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid', 'Paid', 'Active', 'Lost']
 export const OPEN_LEAD = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid']
-export const LEAD_SOURCES = ['Instagram', 'WhatsApp', 'Website', 'School partner', 'Event', 'Referral', 'Walk-in', 'Facebook', 'Other']
+export const LEAD_SOURCES = ['Instagram', 'WhatsApp', 'Website', 'Google Ads', 'School partner', 'Event', 'Referral', 'Walk-in', 'Facebook', 'Other']
+// Where a lead came in. The same list is checked in the database (supabase/v33_lead_sources.sql).
+export const LEAD_CHANNELS = ['Meta Insta/FB', 'Meta WhatsApp', 'Google Ads', 'Websites', 'Others']
 export const REASONS_LOST = ['Price', 'Timing', 'Location / distance', 'Not interested', 'No reply', 'Chose competitor', 'Other']
 export const MKT_CHANNELS = ['Instagram', 'Facebook', 'WhatsApp', 'LinkedIn', 'Website', 'School email', 'Print / flyer', 'Event']
 export const MKT_CONTENT_TYPES = ['Post', 'Reel / video', 'Story', 'Paid ad', 'Flyer', 'Email', 'Student win / result']
@@ -41,7 +43,7 @@ export const STATUS_STYLE = {
   Requested: T('amber'), 'Trial requested': T('amber'), 'Trial not requested': T('red'), Booked: T('violet'), 'No-show': T('red'),
   Stopped: T('gray'), 'To register': T('amber'), Registered: T('green'), Withdrawn: T('gray'),
   'Registration open': T('blue'), Preparing: T('violet'), 'On now': T('green'), Finished: T('gray'), Planned: T('gray'),
-  'Not started': T('gray'), Live: T('green'), Checked: T('blue'), 'N/A': T('gray'),
+  'Not started': T('gray'), Live: T('green'), 'Not read': T('red'), Checked: T('blue'), 'N/A': T('gray'),
 }
 
 export const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Epic', 'Subtask']

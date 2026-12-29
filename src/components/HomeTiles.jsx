@@ -17,7 +17,7 @@ function WeekBars({ counts }) {
     <div className="flex h-16 items-end gap-1.5" role="img" aria-label={counts.map((n, i) => `${DAY_NAMES[i]} ${n}`).join(', ')}>
       {counts.map((n, i) => (
         <div key={DAY_NAMES[i]} className="flex flex-1 flex-col items-center gap-1" title={`${DAY_NAMES[i]}: ${n}`}>
-          <div className={`bar-grow w-full rounded-sm ${n ? (i === now ? 'bg-sun' : 'bg-brand-500') : 'bg-zinc-800'}`} style={{ height: n ? 10 + (n / top) * 32 : 5, animationDelay: `${i * 45}ms` }} />
+          <div className={`bar-grow w-full rounded-sm ${n ? (i === now ? 'bar-sun bg-sun' : 'bg-brand-500') : 'bg-zinc-800'}`} style={{ height: n ? 10 + (n / top) * 32 : 5, animationDelay: `${i * 45}ms` }} />
           <span className={`text-[10px] ${i === now ? 'font-semibold text-zinc-100' : 'text-zinc-500'}`}>{DAY_NAMES[i][0]}</span>
         </div>
       ))}

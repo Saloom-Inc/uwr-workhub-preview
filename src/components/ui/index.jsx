@@ -71,7 +71,7 @@ export function Ring({ pct, size = 56, label, children, tone = 'var(--color-bran
 }
 
 /** A tear-off calendar leaf: month on top, big day below. */
-export function DateLeaf({ date, tone = 'var(--color-board)' }) {
+export function DateLeaf({ date, tone = 'var(--wh-date)' }) {
   const d = new Date(`${date}T00:00:00`)
   return (
     <span className="flex w-14 shrink-0 flex-col overflow-hidden rounded-md bg-zinc-800 text-center">

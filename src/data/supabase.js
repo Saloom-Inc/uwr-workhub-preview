@@ -38,7 +38,9 @@ export const TABLES = {
   asks: { table: 'wh_asks', fields: { memberId: 'member_id', fromId: 'from_id', title: 'title', note: 'note', due: 'due', doneAt: 'done_at', createdAt: 'created_at' } },
   dailyReports: { table: 'wh_daily_reports', fields: { memberId: 'member_id', date: 'date', items: 'items', summary: 'summary', blockers: 'blockers', hours: 'hours', submittedAt: 'submitted_at', autoSent: 'auto_sent', managerNote: 'manager_note', reviewerId: 'reviewer_id', reviewedAt: 'reviewed_at', updatedAt: 'updated_at', createdAt: 'created_at' } },
   programs: { table: 'wh_programs', fields: { name: 'name', active: 'active', sort: 'sort' } },
-  leads: { table: 'wh_leads', fields: { enquiryDate: 'enquiry_date', parentName: 'parent_name', studentName: 'student_name', grade: 'grade', phone: 'phone', programId: 'program_id', source: 'source', campaignId: 'campaign_id', ownerId: 'owner_id', status: 'status', trialDate: 'trial_date', nextFollowUp: 'next_follow_up', closedDate: 'closed_date', fee: 'fee', reasonLost: 'reason_lost', notes: 'notes', firstContactAt: 'first_contact_at', unpaidSince: 'unpaid_since', createdAt: 'created_at' } },
+  leads: { table: 'wh_leads', fields: { enquiryDate: 'enquiry_date', parentName: 'parent_name', studentName: 'student_name', grade: 'grade', phone: 'phone', programId: 'program_id', source: 'source', campaignId: 'campaign_id', ownerId: 'owner_id', status: 'status', trialDate: 'trial_date', nextFollowUp: 'next_follow_up', closedDate: 'closed_date', fee: 'fee', reasonLost: 'reason_lost', notes: 'notes', firstContactAt: 'first_contact_at', unpaidSince: 'unpaid_since', email: 'email', channel: 'channel', sheetId: 'sheet_id', adCampaign: 'ad_campaign', adsetName: 'adset_name', adName: 'ad_name', platform: 'platform', details: 'details', createdAt: 'created_at' } },
+  leadSheets: { table: 'wh_lead_sheets', fields: { label: 'label', channel: 'channel', programId: 'program_id', campaignId: 'campaign_id', ownerId: 'owner_id', kind: 'kind', spreadsheetId: 'spreadsheet_id', spreadsheetName: 'spreadsheet_name', tab: 'tab', gid: 'gid', mapping: 'mapping', since: 'since', active: 'active', lastSyncedAt: 'last_synced_at', lastError: 'last_error', rowsRead: 'rows_read', createdAt: 'created_at' } },
+  adSpend: { table: 'wh_ad_spend', fields: { weekStart: 'week_start', channel: 'channel', programId: 'program_id', campaignId: 'campaign_id', adCampaign: 'ad_campaign', adName: 'ad_name', amount: 'amount', results: 'results', fileName: 'file_name', createdAt: 'created_at' } },
   targets: { table: 'wh_targets', fields: { month: 'month', programId: 'program_id', focus: 'focus', enrolmentTarget: 'enrolment_target', conversionRate: 'conversion_rate' } },
   campaigns: { table: 'wh_campaigns', fields: { name: 'name', programId: 'program_id', startDate: 'start_date', endDate: 'end_date', channels: 'channels', budget: 'budget', spent: 'spent', notes: 'notes', approved: 'approved' } },
   mktContent: { table: 'wh_mkt_content', fields: { date: 'date', channel: 'channel', programId: 'program_id', contentType: 'content_type', topic: 'topic', ownerId: 'owner_id', status: 'status', link: 'link', enquiries: 'enquiries' } },
@@ -53,9 +55,9 @@ export const TABLES = {
 }
 
 // Columns where an empty form value must be stored as null (dates, numbers and links to other rows).
-const NULLABLE = /(_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by|^register_by|^start_time|^end_time|^headcount)$/
+const NULLABLE = /((?<!spreadsheet)_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by|^register_by|^start_time|^end_time|^headcount)$/
 // Columns the database fills in itself.
-const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at', 'booking_alert', 'booking_alert_at', 'report_at', 'requested_by', 'started', 'finished'])
+const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at', 'booking_alert', 'booking_alert_at', 'report_at', 'requested_by', 'started', 'finished', 'sheet_id', 'last_synced_at', 'last_error', 'rows_read'])
 
 export const toRow = (collection, item) => {
   const row = {}
@@ -99,7 +101,9 @@ export const fromRow = (collection, row) => {
   if (collection === 'enrolments') item.sessionsPlanned = Number(row.sessions_planned ?? 0)
   if (collection === 'dailyReports') { item.items = Array.isArray(row.items) ? row.items : []; item.hours = row.hours == null ? '' : Number(row.hours) }
   if (collection === 'todoLists') item.lines = cleanLines(row.lines)
-  if (collection === 'leads') item.fee = row.fee == null ? '' : Number(row.fee)
+  if (collection === 'leads') { item.fee = row.fee == null ? '' : Number(row.fee); item.channel = row.channel || 'Others'; item.details = row.details ?? {} }
+  if (collection === 'leadSheets') { item.mapping = row.mapping ?? {}; item.active = row.active !== false; item.rowsRead = Number(row.rows_read ?? 0) }
+  if (collection === 'adSpend') { item.amount = Number(row.amount ?? 0); item.results = Number(row.results ?? 0) }
   if (collection === 'targets') { item.enrolmentTarget = Number(row.enrolment_target ?? 0); item.conversionRate = Number(row.conversion_rate ?? 0.3); item.focus = !!row.focus }
   if (collection === 'campaigns') { item.budget = Number(row.budget ?? 0); item.spent = Number(row.spent ?? 0); item.approved = !!row.approved }
   if (collection === 'mktContent') item.enquiries = Number(row.enquiries ?? 0)

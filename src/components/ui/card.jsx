@@ -19,8 +19,8 @@ export const DateFace = ({ date, tone }) => {
 }
 
 // Grounds on which every part of a scene stays visible.
-const DARK = ['#c23a22', '#142f3f', '#35215f', '#0a7a4c'], LIGHT = ['#8ccbf5', '#8fe0b8', '#c3b3f5', '#ffab7a']
-const GROUNDS = { '/competitions': DARK, '/marketing': DARK, '/sales': ['#0a7a4c', '#142f3f', '#35215f'], '/schools': LIGHT, '/meetings': LIGHT }
+const DARK = ['var(--art-brick)', 'var(--art-night)', 'var(--art-plum)', 'var(--art-leaf)'], LIGHT = ['var(--art-sky)', 'var(--art-mint)', 'var(--art-lilac)', 'var(--art-peach)']
+const GROUNDS = { '/competitions': DARK, '/marketing': DARK, '/sales': ['var(--art-leaf)', 'var(--art-night)', 'var(--art-plum)'], '/schools': LIGHT, '/meetings': LIGHT }
 /** A page's own scene as a card cover. The same name always gets the same colour. */
 export function SceneCover({ page, name = '' }) {
   const { ground, Art } = pageArt(page), set = GROUNDS[page]

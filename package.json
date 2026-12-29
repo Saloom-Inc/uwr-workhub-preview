@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:ask": "node tests/ask.mjs",
+    "test:leads": "node tests/leads.mjs",
     "test:a11y": "node tests/a11y.mjs"
   },
   "dependencies": {

@@ -18,14 +18,14 @@ const ago = (iso) => {
 }
 
 /** What kind of thing sets the rule off, as a coloured tile. */
-const KIND = { task: [CircleCheckBig, '#8ccbf5'], lead: [PhoneCall, '#ffcf45'], session: [CalendarDays, '#8fe0b8'], person: [FileText, '#c3b3f5'] }
+const KIND = { task: [CircleCheckBig, 'var(--art-sky)'], lead: [PhoneCall, 'var(--art-sun)'], session: [CalendarDays, 'var(--art-mint)'], person: [FileText, 'var(--art-lilac)'] }
 
 const DO = { notify: Bell, close_subtasks: CircleCheckBig, set_status: ArrowRightLeft, assign: UserRoundCheck, comment: MessageSquareText, create_task: Plus }
 function RuleRow({ rule, onEdit }) {
   const { update, remove, memberName, projects } = useStore()
   const projectName = (id) => projects.find((p) => p.id === id)?.name ?? 'a project'
   const { when, then } = describe(rule, { memberName, projectName })
-  const [Icon, ground] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, '#ffab7a']
+  const [Icon, ground] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, 'var(--art-peach)']
   const Do = DO[rule.action] || Zap
   return (
     <li className="anim-item grid items-center gap-x-5 gap-y-3 px-5 py-4 lg:grid-cols-[3rem_minmax(0,1fr)_auto]">

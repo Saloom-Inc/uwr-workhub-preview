@@ -8,6 +8,7 @@ import '@fontsource-variable/funnel-sans'
 import { MotionConfig } from 'motion/react'
 import { Theme } from '@astryxdesign/core/theme'
 import { circuitTheme } from './theme/circuitTheme'
+import { minimalTheme } from './theme/minimalTheme'
 import App from './App.jsx'
 import { initTheme, useStill, useThemeChoice } from './data/theme'
 import { StoreProvider } from './data/store.jsx'
@@ -21,7 +22,7 @@ initTheme()
 function Root({ children }) {
   const mode = useThemeChoice()
   const still = useStill()
-  return <Theme theme={circuitTheme} mode={mode}><MotionConfig reducedMotion={still ? 'always' : 'user'}>{children}</MotionConfig></Theme>
+  return <Theme theme={mode === 'minimal' ? minimalTheme : circuitTheme} mode={mode === 'dark' ? 'dark' : 'light'}><MotionConfig reducedMotion={still ? 'always' : 'user'}>{children}</MotionConfig></Theme>
 }
 
 createRoot(document.getElementById('root')).render(

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 /** WorkHub's robot. Its eyes follow the pointer; `happy` gives it a smile. */
-export default function Robot({ size = 36, happy = true, className = '', head = 'var(--color-sun)', ink = 'var(--color-board)' }) {
+export default function Robot({ size = 36, happy = true, className = '', head = 'var(--robot-head, var(--color-sun))', ink = 'var(--robot-ink, var(--color-board))' }) {
   const svg = useRef(null)
   const eyes = useRef(null)
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function Robot({ size = 36, happy = true, className = '', head = 
     return () => { window.removeEventListener('pointermove', look); cancelAnimationFrame(frame) }
   }, [])
   return (
-    <svg ref={svg} width={size} height={size} viewBox="0 0 48 48" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+    <svg ref={svg} width={size} height={size} viewBox="0 0 48 48" fill="none" className={`robot shrink-0 ${className}`} aria-hidden="true">
       <path d="M24 14V8" stroke={head} strokeWidth="2.6" strokeLinecap="round" />
       <circle cx="24" cy="6.5" r="3" fill={head} />
       <rect x="3.5" y="22" width="4" height="9" rx="2" fill={head} />

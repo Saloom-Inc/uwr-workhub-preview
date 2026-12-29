@@ -11,9 +11,9 @@ export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events ht
 const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
 const BACK = 'wh-google-back'
 
-export async function connectGoogle({ content = false, email = '' } = {}) {
+export async function connectGoogle({ content = false, email = '', back = content ? '/content' : '/integrations' } = {}) {
   localStorage.setItem(FLAG, String(Date.now()))
-  localStorage.setItem(BACK, content ? '/content' : '/integrations')
+  localStorage.setItem(BACK, back)
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -58,3 +58,4 @@ const call = (fn) => async (job, more = {}) => {
 
 export const googleCall = call('wh-google')
 export const contentCall = call('wh-content')
+export const leadsCall = call('wh-leads')

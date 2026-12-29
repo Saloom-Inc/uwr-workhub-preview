@@ -6,7 +6,7 @@ import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
 import GoogleConnect from '../components/GoogleConnect'
 
-const TILE = ['#8fe0b8', '#8ccbf5', '#ffcf45', '#c3b3f5', '#ffab7a', '#f8c6dc']
+const TILE = ['var(--art-mint)', 'var(--art-sky)', 'var(--art-sun)', 'var(--art-lilac)', 'var(--art-peach)', 'var(--art-pink)']
 
 export default function Integrations() {
   const { reset, live, members, me } = useStore()

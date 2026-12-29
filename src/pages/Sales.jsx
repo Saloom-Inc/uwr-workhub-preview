@@ -2,12 +2,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useOpenParam } from '../components/useOpenParam'
-import { PhoneCall, Users, Target, FileText, ListChecks, LayoutGrid, Inbox, CheckCircle2, Banknote, AlertTriangle, Clock, MessageCircle, Search } from 'lucide-react'
+import { PhoneCall, Users, Target, FileText, ListChecks, LayoutGrid, Inbox, CheckCircle2, Banknote, AlertTriangle, Clock, MessageCircle, Search, Coins } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions, useRights } from '../components/growth'
-import { LEAD_STATUSES, LEAD_SOURCES, REASONS_LOST, OPEN_LEAD } from '../data/constants'
+import { LEAD_STATUSES, LEAD_SOURCES, LEAD_CHANNELS, REASONS_LOST, OPEN_LEAD } from '../data/constants'
 import { LeadTrial, RequestTrial } from '../components/TrialDialogs'
+import LeadGrid from '../components/LeadGrid'
+import LeadSources, { LeadOrigin } from '../components/LeadSources'
 import { callBy, canRequest, isOpenTrial, trialOf } from '../data/trials'
 import { today, addDaysIso, fmtDate } from '../data/dates'
 import { aed, followUpsDue, uncontacted, unpaid, unpaidDays, leadStats, monthStart, nextMonth, targetRows, weekRange, slowContact, isOpen } from '../data/growth'
@@ -15,6 +17,7 @@ import { aed, followUpsDue, uncontacted, unpaid, unpaidDays, leadStats, monthSta
 const TABS = [
   { key: 'today', label: 'Today', icon: PhoneCall },
   { key: 'leads', label: 'Lead log', icon: Users },
+  { key: 'sources', label: 'Lead sources', icon: Coins },
   { key: 'pipeline', label: 'Pipeline', icon: LayoutGrid },
   { key: 'targets', label: 'Targets', icon: Target },
   { key: 'report', label: 'Weekly report', icon: FileText },
@@ -38,8 +41,10 @@ function useLeadFields() {
     { name: 'studentName', label: 'Student name' },
     { name: 'grade', label: 'Grade / age' },
     { name: 'phone', label: 'Phone', placeholder: '+971 50 123 4567' },
+    { name: 'email', label: 'Email', type: 'email' },
     { name: 'programId', label: 'Program', type: 'select', options: programOpts, allowEmpty: true },
     { name: 'source', label: 'Source (how did you hear about us?)', type: 'select', options: LEAD_SOURCES },
+    { name: 'channel', label: 'Channel it came in through', type: 'select', options: LEAD_CHANNELS },
     { name: 'campaignId', label: 'Campaign', type: 'select', options: campaigns.map((c) => ({ value: c.id, label: c.name })), allowEmpty: true },
     { name: 'ownerId', label: 'Owner', type: 'select', options: memberOpts, allowEmpty: true },
     { name: 'status', label: 'Status', type: 'select', options: LEAD_STATUSES },
@@ -65,7 +70,7 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
     <li className="flex flex-wrap items-center gap-3 py-3">
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
-        <p className="truncate text-xs text-zinc-500">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
+        <p className="truncate text-xs text-zinc-500">{programName}, {l.channel === 'Others' ? l.source : l.channel}{l.adName && ` (${l.adName})`}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
       <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : canAsk && l.status === 'Trial booked' ? 'Trial not requested' : l.status} />
       <div className="flex items-center gap-1">
@@ -212,37 +217,41 @@ function Pipeline({ openLead, moveLead }) {
   )
 }
 
-function LeadLog({ onTrial, moveLead, saveLead }) {
+function LeadLog({ onTrial, moveLead, saveLead, needsTrial }) {
   const { leads, programs, memberName, mayEdit } = useStore()
   const fields = useLeadFields()
   const { programOpts } = useOptions()
   const asked = useSearchParams()[0].get('status')
   const [status, setStatus] = useState(asked === 'all' || LEAD_STATUSES.includes(asked) ? asked : 'open')
   const [program, setProgram] = useState('')
+  const [channel, setChannel] = useState('')
   const [q, setQ] = useState('')
   const t0 = today()
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   const rows = useMemo(() => leads
     .filter((l) => (status === 'open' ? isOpen(l) : status === 'all' ? true : l.status === status))
     .filter((l) => !program || l.programId === program)
-    .filter((l) => !q || `${l.parentName} ${l.studentName} ${l.phone}`.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (b.enquiryDate || '').localeCompare(a.enquiryDate || '')), [leads, status, program, q])
+    .filter((l) => !channel || l.channel === channel)
+    .filter((l) => !q || `${l.parentName} ${l.studentName} ${l.phone} ${l.email} ${l.adName}`.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (b.enquiryDate || '').localeCompare(a.enquiryDate || '')), [leads, status, program, channel, q])
   return (
     <CrudTable collection="leads" title="Lead log" hint="Every enquiry, one row each. Keep it up to date daily: it drives every number." addLabel="New enquiry"
-      before={(l, close) => <LeadTrial lead={l} onRequest={() => { close(); onTrial(l) }} />}
+      before={(l, close) => <><LeadOrigin lead={l} /><LeadTrial lead={l} onRequest={() => { close(); onTrial(l) }} /></>}
+      picture={{ label: 'Excel view', empty: true, show: (list, open) => <LeadGrid rows={list} filter={[status, program, channel, q].join('|')} fields={fields} onOpen={open} needsTrial={needsTrial} askTrial={onTrial} /> }}
       rows={rows} fields={fields} fromForm={fromLeadForm} onSave={saveLead}
-      defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', nextFollowUp: t0 }}
+      defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', channel: 'Others', nextFollowUp: t0 }}
       extra={<>
         <div className="relative"><Search size={14} className="absolute top-2.5 left-2.5 text-zinc-500" /><input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-9 w-40 pl-8" /></div>
         <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="input h-9 w-40"><option value="open">Open leads</option><option value="all">All</option>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         <select aria-label="Program" value={program} onChange={(e) => setProgram(e.target.value)} className="input h-9 w-48"><option value="">All programs</option>{programOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <select aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="input h-9 w-40"><option value="">All channels</option>{LEAD_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
       </>}
       empty="No enquiries match."
       columns={[
         { key: 'enquiryDate', label: 'Enquiry', render: (l) => fmtDate(l.enquiryDate) },
         { key: 'parentName', label: 'Parent / student', render: (l) => <div><p className="font-medium text-zinc-200">{l.parentName}</p><p className="text-xs text-zinc-500">{l.studentName}{l.grade && `, ${l.grade}`}</p></div> },
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
-        { key: 'source', label: 'Source' },
+        { key: 'source', label: 'Came from', render: (l) => <span className="block max-w-52"><span className="block">{l.channel === 'Others' ? l.source : l.channel}</span>{l.adName && <span className="block break-words text-xs text-zinc-500">{l.adName}</span>}</span> },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },
         { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} disabled={!mayEdit('leads', l)} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
         { key: 'nextFollowUp', label: 'Next follow-up', render: (l) => (isOpen(l) ? (l.nextFollowUp ? <span className={l.nextFollowUp < t0 ? 'font-medium text-rose-400' : l.nextFollowUp === t0 ? 'font-medium text-amber-400' : ''}>{fmtDate(l.nextFollowUp)}</span> : <span className="text-xs font-medium text-amber-400">Missing</span>) : <span className="text-zinc-500">–</span>) },
@@ -262,7 +271,7 @@ export default function Sales() {
   const fields = useLeadFields()
   const due = followUpsDue(leads).length + uncontacted(leads).filter((l) => !l.nextFollowUp || l.nextFollowUp > today()).length
   // Targets and the team's weekly report are for people who see all of Sales.
-  const tabs = TABS.filter((t) => sees('sales') || !['targets', 'report'].includes(t.key)).map((t) => (t.key === 'today' ? { ...t, count: due } : t))
+  const tabs = TABS.filter((t) => sees('sales') || !['sources', 'targets', 'report'].includes(t.key)).map((t) => (t.key === 'today' ? { ...t, count: due } : t))
   const [tab, setTab] = useTab(tabs)
   // Choosing "Trial booked" without a trial opens the request, so Operations always hears about it.
   const wantsTrial = (row, status) => status === 'Trial booked' && (!row || canRequest({ ...row, status }, trialOf(trials, row.id)))
@@ -284,7 +293,8 @@ export default function Sales() {
       <PageHeader title="Sales" subtitle="Every enquiry to a paid, active student. First call within 24 hours, follow up within 48 hours of a trial." />
       <Tabs tabs={tabs} tab={tab} setTab={setTab} />
       {tab === 'today' && <Today openLead={setLead} onTrial={setAsking} />}
-      {tab === 'leads' && <LeadLog onTrial={setAsking} moveLead={moveLead} saveLead={saveLead} />}
+      {tab === 'leads' && <LeadLog needsTrial={wantsTrial} onTrial={setAsking} moveLead={moveLead} saveLead={saveLead} />}
+      {tab === 'sources' && <LeadSources title="Lead sources" />}
       {tab === 'pipeline' && <Pipeline openLead={setLead} moveLead={moveLead} />}
       {tab === 'targets' && <TargetsTable mode="sales" month={month} setMonth={setMonth} />}
       {tab === 'report' && <WeeklyReportPanel team="Sales" numbersFor={numbersFor}
@@ -302,6 +312,7 @@ function LeadModal({ lead, onTrial, onClose, fields: allFields, save }) {
   const { edits, deletes, fields } = useRights('leads', allFields)
   return (
     <Modal open={!!lead} title={lead?.parentName || 'Lead'} onClose={onClose}>
+      {lead?.id && <LeadOrigin lead={lead} />}
       {lead?.id && <LeadTrial lead={lead} onRequest={() => onTrial(lead)} />}
       {lead && <RecordForm fields={fields} initial={lead} onSubmit={save} readOnly={!edits(lead)} onDelete={deletes(lead) ? () => { remove('leads', lead.id); onClose() } : undefined} />}
     </Modal>

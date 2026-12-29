@@ -2,7 +2,7 @@
 // Parts move when the banner is hovered (.cover-host / .cover-part in index.css), the same way the course covers do.
 import Robot from './Robot'
 
-const C = { sun: '#ffcf45', tomato: '#ea5338', blue: '#2f6fed', sky: '#8ccbf5', leaf: '#0a7a4c', mint: '#8fe0b8', night: '#142f3f', pine: '#0b3a2a', lilac: '#c3b3f5', plum: '#35215f', peach: '#ffab7a', white: '#ffffff', brick: '#c23a22' }
+const C = { sun: 'var(--art-sun)', tomato: 'var(--art-tomato)', blue: 'var(--art-blue)', sky: 'var(--art-sky)', leaf: 'var(--art-leaf)', mint: 'var(--art-mint)', night: 'var(--art-night)', pine: 'var(--art-pine)', lilac: 'var(--art-lilac)', plum: 'var(--art-plum)', peach: 'var(--art-peach)', white: '#ffffff', brick: 'var(--art-brick)' }
 const DARK = new Set([C.leaf, C.night, C.pine, C.plum, C.brick])
 const move = (x, y, r = 0, delay = 0) => ({ '--to': `translate(${x}px, ${y}px) rotate(${r}deg)`, transitionDelay: `${delay}ms` })
 const Part = ({ x = 0, y = 0, r = 0, delay = 0, children }) => <g className="cover-part" style={move(x, y, r, delay)}>{children}</g>

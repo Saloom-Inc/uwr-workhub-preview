@@ -9,8 +9,8 @@ import { PROJECT_TYPES, planFor, taskCount } from '../data/projectTypes'
 import { projectFields } from './projectFields'
 import { dueLabel } from '../data/dates'
 
-const BAR = [['Done', 'bg-brand-500'], ['Review', 'bg-violet-400'], ['In progress', 'bg-sun'], ['To do', 'bg-zinc-500']]
-const TYPE_ICON = { blank: [Square, '#ffcf45'], research: [FlaskConical, '#8ccbf5'], patent: [Lightbulb, '#c3b3f5'], content: [BookOpen, '#ffab7a'] }
+const BAR = [['Done', 'bg-brand-500'], ['Review', 'bg-violet-400'], ['In progress', 'bar-sun bg-sun'], ['To do', 'bg-zinc-500']]
+const TYPE_ICON = { blank: [Square, 'var(--art-sun)'], research: [FlaskConical, 'var(--art-sky)'], patent: [Lightbulb, 'var(--art-lilac)'], content: [BookOpen, 'var(--art-peach)'] }
 
 /** Pick the kind of project first; it brings its own stages and first issues. */
 function NewProject({ onClose }) {

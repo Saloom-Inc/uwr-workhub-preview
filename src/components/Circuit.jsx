@@ -44,7 +44,7 @@ export const circuitHost = {
 export default function Circuit({ className = '' }) {
   const box = { viewBox: '0 0 1200 380', preserveAspectRatio: 'xMaxYMid slice', className: 'absolute inset-0 h-full w-full' }
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
+    <div aria-hidden="true" className={`circuit-art pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
       <svg {...box}>
         <Layer stroke="var(--color-board-line)" width="2" />
         <g fill="none" stroke="var(--color-sun)" strokeWidth="2.4" strokeLinecap="round">
