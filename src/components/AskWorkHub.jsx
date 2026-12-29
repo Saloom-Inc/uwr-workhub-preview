@@ -1,5 +1,5 @@
 // The helper on every page: people ask how to do something and get the steps, with links. The answers come from guideList.js, found by data/ask.js.
-// No AI service is behind these answers, because Mukhtar wants no paid AI. Sales and Marketing also get a Claude tab (ClaudeChat.jsx): free by copy and paste, or with a person's own API key.
+// No AI service is behind these answers, because Mukhtar wants no paid AI. Sales and Marketing also get a Claude tab (ClaudeChat.jsx): the person's own Claude app works in this page, so there is no AI to pay for.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { RotateCcw, SendHorizontal, X } from 'lucide-react'
@@ -57,7 +57,7 @@ export default function AskWorkHub() {
   const [chat, setChat] = useState([])
   const [text, setText] = useState('')
   const [tab, setTab] = useState('guide')
-  const claude = useClaude(), withClaude = inGrowth && tab === 'claude'
+  const claude = useClaude({ enabled: !!inGrowth, onNeed: () => { setTab('claude'); setOpen(true) } }), withClaude = inGrowth && tab === 'claude'
   const opener = useRef(null), input = useRef(null), end = useRef(null)
 
   useEffect(() => { if (open) input.current?.focus() }, [open, tab])
@@ -95,7 +95,7 @@ export default function AskWorkHub() {
               {[['guide', 'How WorkHub works'], ['claude', 'Claude']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`h-9 flex-1 rounded-full px-3 text-sm font-medium transition-colors ${tab === k ? 'bg-brand-500/15 text-zinc-100' : 'text-zinc-300 hover:bg-white/5'}`}>{label}</button>)}
             </div>
           )}
-          {withClaude ? <ClaudeChat claude={claude} Answer={Answer} onGo={onGo} /> : <>
+          {withClaude ? <ClaudeChat claude={claude} /> : <>
           <div className="flex-1 overflow-y-auto p-4 text-sm leading-relaxed text-zinc-200" tabIndex={0} role="region" aria-label="Questions and answers">
             <p>What do you want to do? Write it in your own words and I’ll show you the steps.</p>
             {!chat.length && starters.length > 0 && <div className="mt-3"><Choices titles={starters.map((g) => g.title)} onAsk={ask} /></div>}

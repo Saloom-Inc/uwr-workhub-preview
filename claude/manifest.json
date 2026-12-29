@@ -1,0 +1,19 @@
+{
+  "manifest_version": "0.3",
+  "name": "uwr-workhub",
+  "display_name": "UWR WorkHub",
+  "version": "1.0.0",
+  "description": "Work in UWR WorkHub from Claude: leads, ad spend, cost per lead, campaigns and posts.",
+  "long_description": "Open WorkHub in your browser, press Ask, choose Claude and press Connect. Claude then works in that page with your own rights. Phone numbers and emails from the lead log are left out of what Claude reads.",
+  "author": { "name": "Unique World Robotics" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.mjs"], "env": { "WORKHUB_ADDRESS": "${user_config.address}" } }
+  },
+  "tools_generated": false,
+  "user_config": {
+    "address": { "type": "string", "title": "Another WorkHub address", "description": "Only needed for a WorkHub website other than the preview, for example https://workhub.example.com", "required": false, "default": "" }
+  },
+  "compatibility": { "platforms": ["darwin", "win32"], "runtimes": { "node": ">=18.0.0" } }
+}

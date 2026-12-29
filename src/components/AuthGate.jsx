@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { forgetKey } from '../data/assistant'
+import { forgetLink } from '../data/claudeLink'
 import { captureGoogleToken } from '../data/google'
 import { Loader2 } from 'lucide-react'
 import { supabase } from '../data/supabase'
@@ -138,4 +138,4 @@ export default function AuthGate({ children }) {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const logout = () => { forgetKey(); return supabase?.auth.signOut() }
+export const logout = () => { forgetLink(); return supabase?.auth.signOut() }
