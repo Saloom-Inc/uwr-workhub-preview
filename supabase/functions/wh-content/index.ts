@@ -7,6 +7,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { unzipSync, strFromU8 } from 'npm:fflate@0.8.2'
 import { officeText, readOverview } from './overview.ts'
+import { type DriveFile, FOLDER, SHORTCUT, walk } from './walk.ts'
 
 const env = (k: string) => Deno.env.get(k) ?? ''
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
@@ -29,17 +30,18 @@ async function google(memberId: string | null | undefined) {
   return { token: j.access_token as string, email: row.google_email as string, content: String(j.scope ?? '').includes('drive.readonly') }
 }
 
-async function get(token: string, url: string) {
+async function get(token: string, url: string, again = 3): Promise<any> { // deno-lint-ignore-line no-explicit-any
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   const j = await r.json().catch(() => ({}))
+  if (again && (r.status === 429 || r.status >= 500 || (r.status === 403 && /rate/i.test(j?.error?.message ?? '')))) {
+    await new Promise((ok) => setTimeout(ok, (4 - again) * 1000 + Math.random() * 500))
+    return get(token, url, again - 1)
+  }
   if (!r.ok) throw Object.assign(new Error(`Google ${r.status} ${j?.error?.message ?? ''}`), { status: r.status })
   return j
 }
 
-const FOLDER = 'application/vnd.google-apps.folder'
-const SHORTCUT = 'application/vnd.google-apps.shortcut'
 const ALL_DRIVES = 'supportsAllDrives=true&includeItemsFromAllDrives=true'
-type DriveFile = { id: string; name: string; mimeType: string; webViewLink?: string; size?: string; modifiedTime?: string; parents?: string[]; shortcutDetails?: { targetId: string; targetMimeType: string } }
 class Say extends Error {} // a message meant for the person
 
 const folderIdOf = (v: string) => v.match(/\/folders\/([\w-]{10,})/)?.[1] ?? v.match(/[?&]id=([\w-]{10,})/)?.[1] ?? (/^[\w-]{15,}$/.test(v) ? v : '')
@@ -54,38 +56,25 @@ function explain(e: unknown, email: string) {
 
 /** Walk one folder and everything under it, and make the saved list match. */
 async function walkSource(source: { id: string; folder_id: string }, token: string) {
-  const started = new Date().toISOString(), deadline = Date.now() + 100_000
-  const seen = new Set([source.folder_id])
-  let queue = [source.folder_id], files = 0, complete = true
-  while (queue.length) {
-    const batch = queue.slice(0, 20), inBatch = new Set(batch)
-    queue = queue.slice(20)
-    const q = `(${batch.map((id) => `'${id}' in parents`).join(' or ')}) and trashed=false`
-    let page = ''
-    do {
-      if (Date.now() > deadline || files > 20000) { complete = false; break }
-      const r = await get(token, `${DRIVE}?q=${encodeURIComponent(q)}&pageSize=1000&${ALL_DRIVES}&fields=${encodeURIComponent('nextPageToken,files(id,name,mimeType,webViewLink,size,modifiedTime,parents,shortcutDetails)')}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`)
-      const rows = (r.files as DriveFile[] ?? []).filter((f) => !seen.has(f.id) && seen.add(f.id)).map((f) => {
-        const isFolder = f.mimeType === FOLDER
-        if (isFolder) queue.push(f.id); else files++
-        const target = f.mimeType === SHORTCUT ? f.shortcutDetails : undefined
-        return {
-          source_id: source.id, id: f.id, parent_id: f.parents?.find((p) => inBatch.has(p)) ?? batch[0], name: f.name,
-          mime: target?.targetMimeType ?? f.mimeType, url: target ? `https://drive.google.com/open?id=${target.targetId}` : f.webViewLink ?? `https://drive.google.com/open?id=${f.id}`,
-          size: f.size ? Number(f.size) : null, is_folder: isFolder, modified_at: f.modifiedTime ?? null, seen_at: started,
-        }
-      })
+  const started = new Date().toISOString()
+  const fields = encodeURIComponent('nextPageToken,files(id,name,mimeType,webViewLink,size,modifiedTime,shortcutDetails)')
+  const { files, complete, under } = await walk(source.folder_id,
+    (folder, page) => get(token, `${DRIVE}?q=${encodeURIComponent(`'${folder}' in parents and trashed=false`)}&pageSize=1000&${ALL_DRIVES}&fields=${fields}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`),
+    async (rows) => {
       for (let i = 0; i < rows.length; i += 500) {
-        const { error } = await db.from('wh_content_files').upsert(rows.slice(i, i + 500))
+        const { error } = await db.from('wh_content_files').upsert(rows.slice(i, i + 500).map((x) => ({ ...x, source_id: source.id, seen_at: started })))
         if (error) throw new Error(error.message)
       }
-      page = r.nextPageToken ?? ''
-    } while (page)
-    if (!complete) break
-  }
+    }, { deadline: Date.now() + 100_000 })
   // Only a full walk can tell that a file is gone.
   if (complete) await db.from('wh_content_files').delete().eq('source_id', source.id).lt('seen_at', started)
   await db.from('wh_content_sources').update({ files, synced_at: new Date().toISOString(), error: complete ? '' : 'This folder is very large, so some files are not listed yet.' }).eq('id', source.id)
+  // A folder that was added by itself and is now fully listed inside this one would show everything twice.
+  if (complete) {
+    const { data: others } = await db.from('wh_content_sources').select('id,folder_id,files').neq('id', source.id)
+    const inside = (others ?? []).filter((o) => under.has(o.folder_id) && under.get(o.folder_id)! >= o.files).map((o) => o.id)
+    if (inside.length) await db.from('wh_content_sources').delete().in('id', inside)
+  }
   return { files, complete }
 }
 
@@ -97,6 +86,12 @@ async function contentConnect(me: { id: string }, url: string) {
   let f: DriveFile
   try { f = await get(token, `${DRIVE}/${folder}?supportsAllDrives=true&fields=id,name,mimeType,webViewLink`) } catch (e) { throw new Say(explain(e, email)) }
   if (f.mimeType !== FOLDER) throw new Say('That link opens a file. Use the link of the folder that holds your content.')
+  // Already inside a folder that is in the library: check that one again, so nothing is listed twice.
+  const { data: within } = await db.from('wh_content_files').select('source_id').eq('id', folder).eq('is_folder', true).limit(1).maybeSingle()
+  if (within) {
+    const { data: outer } = await db.from('wh_content_sources').select('id,name').eq('id', within.source_id).single()
+    return { name: `${f.name} (inside ${outer?.name})`, ...await contentRefresh(within.source_id, me) }
+  }
   const { data: source, error } = await db.from('wh_content_sources')
     .upsert({ folder_id: folder, name: f.name, url: f.webViewLink ?? `https://drive.google.com/drive/folders/${folder}`, member_id: me.id }, { onConflict: 'folder_id' }).select().single()
   if (error) throw new Error(error.message)
@@ -109,6 +104,8 @@ async function contentRefresh(sourceId?: string, me?: { id: string }) {
   const { data: sources } = await q
   let files = 0, failed = ''
   for (const s of sources ?? []) {
+    // An earlier walk in this run may have taken this folder in.
+    if (!(await db.from('wh_content_sources').select('id').eq('id', s.id).maybeSingle()).data) continue
     let { token, email, content } = await google(s.member_id)
     if (!content && me) ({ token, email } = await google(me.id))
     try {
@@ -130,18 +127,27 @@ const fileIdOf = (v: string) => v.match(/\/(?:d|folders)\/([\w-]{10,})/)?.[1] ??
 const plain = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const inLibrary = async (id: string) => !!(await db.from('wh_content_files').select('id').eq('id', id).limit(1).maybeSingle()).data
 
-/** The words in one Drive file. Slides, Docs, PowerPoint and Word only. */
+/** The words in one Drive file. Slides, Docs, PowerPoint, Word and PDF. */
 async function fileText(token: string, f: DriveFile) {
   if (/google-apps\.(presentation|document)$/.test(f.mimeType)) {
     const r = await fetch(`${DRIVE}/${f.id}/export?mimeType=text%2Fplain`, { headers: { Authorization: `Bearer ${token}` } })
     if (!r.ok) throw Object.assign(new Error(`Google export ${r.status} ${(await r.text()).slice(0, 200)}`), { status: r.status })
     return r.text()
   }
-  if (!/presentationml|wordprocessingml/.test(f.mimeType)) throw new Say('The overview is not slides or a document, so WorkHub can’t read it. Save it as Google Slides, or type the details in.')
+  const pdf = f.mimeType === 'application/pdf'
+  if (!pdf && !/presentationml|wordprocessingml/.test(f.mimeType)) throw new Say('The overview is not slides, a document or a PDF, so WorkHub can’t read it. Save it as Google Slides, or type the details in.')
   if (Number(f.size ?? 0) > 60_000_000) throw new Say('The overview file is too large to read. Open it in Google Slides and save it there, or type the details in.')
   const r = await fetch(`${DRIVE}/${f.id}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } })
   if (!r.ok) throw Object.assign(new Error(`Google file ${r.status}`), { status: r.status })
-  const parts = unzipSync(new Uint8Array(await r.arrayBuffer()), { filter: (x) => /^ppt\/slides\/slide\d+\.xml$|^word\/document\.xml$/.test(x.name) && x.originalSize < 20_000_000 })
+  const bytes = new Uint8Array(await r.arrayBuffer())
+  if (pdf) {
+    const { extractText } = await import('npm:unpdf@3.1.1')
+    const { text } = await extractText(bytes, { mergePages: false })
+    const words = text.join('\n')
+    if (words.trim().length < 40) throw new Say('The overview PDF is made of pictures, so WorkHub can’t read its words. Use the Google Slides version, or type the details in.')
+    return words
+  }
+  const parts = unzipSync(bytes, { filter: (x) => /^ppt\/slides\/slide\d+\.xml$|^word\/document\.xml$/.test(x.name) && x.originalSize < 20_000_000 })
   const order = (n: string) => Number(n.match(/(\d+)\.xml$/)?.[1] ?? 0)
   return Object.keys(parts).sort((a, b) => order(a) - order(b)).map((k) => officeText(strFromU8(parts[k]))).join('\n')
 }
@@ -171,7 +177,7 @@ async function readCourses(courseId?: string, me?: { id: string }) {
       if (!c.brochure_url) {
         // A new overview in the library, named after the course.
         const { data } = await db.from('wh_content_files').select('id,name,url').eq('is_folder', false).ilike('name', '%overview%').limit(1000)
-        const hits = (data ?? []).filter((f) => ` ${plain(f.name)} `.includes(` ${plain(c.name)} `))
+        const hits = [...new Map((data ?? []).map((f) => [f.id, f])).values()].filter((f) => ` ${plain(f.name)} `.includes(` ${plain(c.name)} `))
         if (hits.length !== 1) continue
         id = hits[0].id; link = hits[0].url
       }
@@ -185,7 +191,7 @@ async function readCourses(courseId?: string, me?: { id: string }) {
       let f = await open(id)
       if (f.mimeType === FOLDER) {
         const { files } = await get(g.token, `${DRIVE}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&pageSize=200&${ALL_DRIVES}&fields=files(${fields})`) as { files: DriveFile[] }
-        const docs = files.filter((x) => /presentation|document/.test(x.mimeType)), named = docs.filter((x) => /overview/i.test(x.name))
+        const docs = files.filter((x) => /presentation|document|pdf/.test(x.mimeType)), named = docs.filter((x) => /overview/i.test(x.name))
         const pick = named.length === 1 ? named[0] : docs.length === 1 ? docs[0] : null
         if (!pick) throw new Say('The overview link opens a folder. Put the link of the overview file itself in the course sheet.')
         f = pick

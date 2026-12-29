@@ -250,7 +250,7 @@ function AddFolder({ email, live, onClose, onDone }) {
           <div>
             <label className="label" htmlFor="cl-url">Link of the Google Drive folder</label>
             <input id="cl-url" required className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.google.com/drive/folders/..." />
-            <p className="mt-2 text-sm text-zinc-500">The folder must be shared with {st.google_email}. Subfolders come with it.</p>
+            <p className="mt-2 text-sm text-zinc-500">The folder must be shared with {st.google_email}. Add only the main folder. Every folder and file inside comes with it.</p>
           </div>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
           <div className="flex items-center justify-end gap-3">
