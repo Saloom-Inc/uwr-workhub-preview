@@ -1,5 +1,5 @@
 // Builds a student report from session records: numbers, skill growth and a written summary.
-import { avgRating, courseHours } from './training'
+import { avgRating, courseHours, hoursOf } from './training'
 
 const r1 = (n) => Math.round(n * 10) / 10
 
@@ -40,9 +40,12 @@ export function buildReport(student, { enrolments, sessions, courses, memberName
 
   return {
     ens, all, done, planned, hours, attendance, overall, skills, trend, summary: parts.join(' '),
-    comments: done.filter((s) => s.feedback).slice(-6).reverse().map((s) => ({ date: s.date, text: s.feedback, trainer: memberName(s.trainerId) })),
-    topics: done.map((s) => s.topics).filter(Boolean),
-    homework: [...done].reverse().find((s) => s.homework)?.homework || '',
+    // Every class that was held, by course, first to last. Missed classes have no number, because they are not one of the planned classes.
+    byCourse: ens.map((e) => {
+      let n = 0
+      const rows = held.filter((s) => s.enrolmentId === e.id).map((s) => ({ s, n: s.status === 'Completed' ? ++n : 0, minutes: Math.round(hoursOf(s) * 60), trainer: memberName(s.trainerId), avg: r1(avgRating(s.ratings)) }))
+      return { id: e.id, name: courses.find((c) => c.id === e.courseId)?.name || 'Course', planned: e.sessionsPlanned || 0, rows }
+    }).filter((g) => g.rows.length),
     trainers: [...new Set(ens.map((e) => memberName(e.trainerId)))],
     courseNames,
     period: all.length ? [all[0].date, (done.at(-1) || all.at(-1)).date] : null,

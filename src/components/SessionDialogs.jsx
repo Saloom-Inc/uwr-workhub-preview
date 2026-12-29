@@ -5,6 +5,7 @@ import { Avatar, Modal } from './ui'
 import { Photos } from './Media'
 import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
+import { classWord, lengthText, lengthsWith, planLength, replan, usualMinutes } from '../data/classLength'
 import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, rankTrainers, isTrainer } from '../data/training'
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -27,15 +28,27 @@ export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(
   )
 }
 
-export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate }) {
-  const { enrolments, students, courses, members, availability, sessions, trials, add } = useStore()
+export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate, rest }) {
+  const { enrolments, students, courses, members, availability, sessions, trials, add, update } = useStore()
   const active = enrolments.filter((e) => e.status === 'Active')
-  const [f, setF] = useState(() => ({ enrolmentId: fixedEnrolment || active[0]?.id || '', date: initialDate || addDaysIso(today(), 1), start: '16:00', minutes: 60, location: '', repeat: 1, trainerId: '', tellTrainer: true, tellParent: true }))
+  // For one student, go on a week after the last class, at the same time and place. rest: book all that is left of the course.
+  const [f, setF] = useState(() => {
+    const e = enrolments.find((x) => x.id === fixedEnrolment)
+    const last = e && !initialDate && sessions.filter((s) => s.enrolmentId === e.id && s.status !== 'Cancelled').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))[0]
+    const next = last ? addDaysIso(last.date, 7) : ''
+    const left = rest && e ? planLength({ enrolment: e, course: courses.find((c) => c.id === e.courseId), sessions }).missing : 0
+    return { enrolmentId: fixedEnrolment || active[0]?.id || '', date: initialDate || (next > today() ? next : addDaysIso(today(), 1)), start: last ? last.start : '16:00', minutes: '', location: last ? last.location || '' : '', repeat: left > 0 && left <= 52 ? left : 1, trainerId: '', tellTrainer: true, tellParent: true }
+  })
   const [result, setResult] = useState('')
   const [busy, setBusy] = useState(false)
   const enrolment = enrolments.find((e) => e.id === f.enrolmentId)
   const trainerId = f.trainerId || enrolment?.trainerId || ''
-  const end = toHm(toMin(f.start) + Number(f.minutes))
+  const course = courses.find((c) => c.id === enrolment?.courseId)
+  // As long as this student's classes usually are, until somebody picks another length.
+  const usual = enrolment ? usualMinutes(enrolment, course, sessions) : 0, minutes = Number(f.minutes) || usual || 60
+  const toBook = enrolment ? planLength({ enrolment, course, sessions }).missing : 0
+  const repeats = [...new Set([1, 2, 4, 6, 8, 10, 12, 16, ...(toBook > 0 && toBook <= 52 ? [toBook] : [])])].sort((a, b) => a - b)
+  const end = toHm(toMin(f.start) + minutes)
   const ctx = { availability, sessions, trials }
   const trainers = useMemo(() => members.filter((m) => isTrainer(m) || m.id === enrolment?.trainerId), [members, enrolment])
   const ranked = rankTrainers(trainers, f.date, f.start, end, ctx)
@@ -48,15 +61,22 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
     if (!enrolment || !trainerId || toMin(end) > 24 * 60) return
     setBusy(true)
     let ok = 0
+    const booked = []
     const skipped = []
     for (let i = 0; i < Number(f.repeat); i++) {
       const date = addDaysIso(f.date, i * 7)
       if (trainerSlotStatus(trainerId, date, f.start, end, ctx) === 'busy') { skipped.push(fmtDate(date)); continue }
       const rec = await add('sessions', { enrolmentId: enrolment.id, studentId: enrolment.studentId, trainerId, date, start: f.start, end, location: f.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '', ...(bookingNotify !== 'both' && { bookingNotify }) })
-      if (rec) ok++; else skipped.push(fmtDate(date))
+      if (rec) { ok++; booked.push(rec) } else skipped.push(fmtDate(date))
+    }
+    // Classes of another length than usual use up the course hours faster or slower.
+    let note = ''
+    if (ok && usual && minutes !== usual) {
+      const next = replan(enrolment, course, [...sessions, ...booked], sessions)
+      if (await update('enrolments', enrolment.id, next)) note = ` The course is ${next.courseHours} hours, so it is now ${classWord(next.sessionsPlanned)} in total.`
     }
     setBusy(false)
-    setResult(`Booked ${ok} session${ok === 1 ? '' : 's'}.${skipped.length ? ` Skipped (trainer busy): ${skipped.join(', ')}.` : ''}`)
+    setResult(`Booked ${ok} session${ok === 1 ? '' : 's'}.${note}${skipped.length ? ` Skipped (trainer busy): ${skipped.join(', ')}.` : ''}`)
   }
 
   return (
@@ -66,20 +86,20 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
       ) : !active.length ? <p className="text-sm text-zinc-400">Enrol a student in a course first (Students → a student → Enrol).</p> : (
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2"><label className="label" htmlFor="se-student-and-course">Student and course</label>
-            <select id="se-student-and-course" className="input" value={f.enrolmentId} onChange={(e) => setF((x) => ({ ...x, enrolmentId: e.target.value, trainerId: '' }))} disabled={!!fixedEnrolment}>
+            <select id="se-student-and-course" className="input" value={f.enrolmentId} onChange={(e) => setF((x) => ({ ...x, enrolmentId: e.target.value, trainerId: '', minutes: '' }))} disabled={!!fixedEnrolment}>
               {active.map((e) => <option key={e.id} value={e.id}>{enrolmentLabel(e, { students, courses })}</option>)}
             </select></div>
           <div><label className="label" htmlFor="se-date">Date</label><input id="se-date" type="date" className="input" value={f.date} onChange={set('date')} /></div>
           <div className="grid grid-cols-5 gap-2">
             <div className="col-span-3"><label className="label" htmlFor="se-start">Start</label><input id="se-start" type="time" step="900" className="input" value={f.start} onChange={set('start')} /></div>
-            <div className="col-span-2"><label className="label" htmlFor="se-length">Length</label><select id="se-length" className="input" value={f.minutes} onChange={set('minutes')}>{[30, 45, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
+            <div className="col-span-2"><label className="label" htmlFor="se-length">Length</label><select id="se-length" className="input" value={minutes} onChange={set('minutes')}>{lengthsWith(usual).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
           </div>
           <div className="col-span-2">
             <p className="label">Trainer for {f.start}–{end}</p>
             <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
-          <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{[1, 2, 4, 6, 8, 10, 12, 16].map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}</option>)}</select></div>
+          <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{repeats.map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}{n === toBook ? ' (rest of the course)' : ''}</option>)}</select></div>
           <fieldset className="col-span-2"><legend className="label flex items-center gap-1"><Send size={12} /> Send a booking alert by email and WhatsApp</legend>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={f.tellTrainer} onChange={(e) => setF((x) => ({ ...x, tellTrainer: e.target.checked }))} /> Tell the trainer</label>
