@@ -54,7 +54,8 @@ export default function ProjectDetail() {
   const [params, setParams] = useSearchParams()
   const view = params.get('view') || 'board'
   const store = useStore()
-  const { projects, tasks, members, update, remove, memberName, issueKey, canAddIssue, isOps, me } = store
+  const { projects, tasks, members, update, remove, memberName, issueKey, canAddIssue, can, me } = store
+  const runs = can('projects')
   const openIssue = useOpenIssue()
   const [editing, setEditing] = useState(false)
   const [groupBy, setGroupBy] = useState('epic')
@@ -76,7 +77,7 @@ export default function ProjectDetail() {
         action={
           <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />
-            {(isOps || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+            {(runs || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
             {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>}
           </div>
         }
@@ -140,7 +141,7 @@ export default function ProjectDetail() {
           fields={projectFields(members)}
           initial={project}
           onSubmit={(data) => { update('projects', id, data); setEditing(false) }}
-          onDelete={isOps ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
+          onDelete={runs ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
         />
       </Modal>
     </>

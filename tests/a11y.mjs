@@ -16,10 +16,11 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/workshops', '/content', '/content?view=pipeline', '/calendar', '/availability', '/mission',
   '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
-  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add']
+  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/workshops?check=look']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
 const STATES = {
+  '/workshops?check=look': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm5')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.locator('main li button').first().click(); await page.getByRole('dialog').waitFor() },
   '/year-long?check=start': async (page) => { await page.getByRole('button', { name: /^Start next course/ }).first().click(); await page.getByRole('dialog').waitFor() },
   '/year-long?check=new': async (page) => { await page.getByRole('button', { name: 'New plan' }).click(); for (const c of ['c1', 'c2']) await page.locator('#co-add').selectOption(c) },
   '/competitions/cp1?check=add': async (page) => { await page.getByRole('button', { name: 'Add students' }).click(); await page.getByRole('dialog').waitFor() },

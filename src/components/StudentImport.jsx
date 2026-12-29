@@ -18,7 +18,7 @@ async function readRows(file) {
 const people = (n) => `${n} ${n === 1 ? 'student' : 'students'}`
 
 export default function StudentImport({ onClose }) {
-  const { courses, members, students, enrolments, plans, competitions, planStudents, entries, add, bulk } = useStore()
+  const { courses, members, students, enrolments, plans, competitions, planStudents, entries, add, bulk, can } = useStore()
   const [rows, setRows] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -54,11 +54,11 @@ export default function StudentImport({ onClose }) {
       }
       const e = id && await add('enrolments', { ...r.enrolment, studentId: id })
       if (e) enrolled++; else failed.push(r)
-      if (id && r.plan && !onPlan.has(id)) {
+      if (id && r.plan && can('yearlong') && !onPlan.has(id)) {
         const from = r.enrolment.startDate || today()
         if (await add('planStudents', { planId: r.plan.id, studentId: id, courseIds: r.plan.courseIds, startDate: from, endDate: addDaysIso(from, 364), status: 'Active', note: '' })) onPlan.add(id)
       }
-      const fresh = id ? r.comps.filter((c) => !joined.has(`${id}|${c.id}`)) : []
+      const fresh = id && can('competitions') ? r.comps.filter((c) => !joined.has(`${id}|${c.id}`)) : []
       if (fresh.length && await bulk('entries', [], fresh.map((c) => entry(c.id, id)))) fresh.forEach((c) => joined.add(`${id}|${c.id}`))
     }
     setBusy(false); setResult({ added, enrolled, failed })

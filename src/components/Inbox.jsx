@@ -19,7 +19,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], dayLists = [], asks = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
+  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], dayLists = [], asks = [], isOps, can, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -32,7 +32,7 @@ export function useInbox() {
         .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...sessions.filter((s) => s.trainerId === me && reportLate(s))
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/sessions?open=${s.id}` })),
-      ...(isOps ? trials.filter((t) => t.status === 'Requested') : []).map((t) => ({ id: 'tq' + t.id, icon: CalendarCheck, tone: 'text-amber-400', title: `Book a trial for ${t.childName}`, meta: `Asked by ${memberName(t.requestedBy)}`, to: `/sessions?open=${t.id}` })),
+      ...(can('classes') ? trials.filter((t) => t.status === 'Requested') : []).map((t) => ({ id: 'tq' + t.id, icon: CalendarCheck, tone: 'text-amber-400', title: `Book a trial for ${t.childName}`, meta: `Asked by ${memberName(t.requestedBy)}`, to: `/sessions?open=${t.id}` })),
       ...trials.filter((t) => t.trainerId === me && t.status === 'Booked' && (t.date === t0 || reportLate(t)))
         .map((t) => (reportLate(t)
           ? { id: 'tf' + t.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the trial report for ${t.childName}`, meta: `Trial on ${fmtDate(t.date)}`, to: `/sessions?open=${t.id}` }
@@ -94,7 +94,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
+  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, can, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
 }
 
 const Row = ({ item, unread, go }) => (

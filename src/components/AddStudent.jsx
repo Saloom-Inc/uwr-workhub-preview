@@ -9,15 +9,15 @@ import { isTrainer } from '../data/training'
 import { addDaysIso, today } from '../data/dates'
 
 export default function AddStudent({ fields, onClose }) {
-  const { plans, courses, competitions, members, add, bulk } = useStore()
+  const { plans, courses, competitions, members, add, bulk, can } = useStore()
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   const open = inOrder(competitions).filter((c) => !isOver(c))
   const start = [
-    ...(plans.length ? [{ name: 'planId', label: 'Year-long plan', type: 'select', allowEmpty: true, options: plans.map((p) => ({ value: p.id, label: p.name })) }] : []),
-    { name: 'courseId', label: plans.length ? 'Course (empty: the first of the plan)' : 'Course', type: 'select', allowEmpty: true, options: courses.map((c) => ({ value: c.id, label: `${c.name}${c.level ? `, ${c.level}` : ''}` })) },
+    ...(plans.length && can('yearlong') ? [{ name: 'planId', label: 'Year-long plan', type: 'select', allowEmpty: true, options: plans.map((p) => ({ value: p.id, label: p.name })) }] : []),
+    { name: 'courseId', label: plans.length && can('yearlong') ? 'Course (empty: the first of the plan)' : 'Course', type: 'select', allowEmpty: true, options: courses.map((c) => ({ value: c.id, label: `${c.name}${c.level ? `, ${c.level}` : ''}` })) },
     { name: 'trainerId', label: 'Trainer', type: 'select', allowEmpty: true, options: members.filter(isTrainer).map((m) => ({ value: m.id, label: m.name })) },
-    ...(open.length ? [{ name: 'comps', label: 'Competitions', type: 'checks', options: open.map((c) => ({ value: c.id, label: c.name })), hint: 'They start as “To register”. Mark them registered on the competition’s page.' }] : []),
+    ...(open.length && can('competitions') ? [{ name: 'comps', label: 'Competitions', type: 'checks', options: open.map((c) => ({ value: c.id, label: c.name })), hint: 'They start as “To register”. Mark them registered on the competition’s page.' }] : []),
   ]
   const save = async ({ planId, courseId, trainerId, comps = [], ...d }) => {
     if (busy) return

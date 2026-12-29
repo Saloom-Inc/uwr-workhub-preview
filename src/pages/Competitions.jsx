@@ -25,7 +25,8 @@ const fields = (coaches) => [
 ]
 
 export default function Competitions() {
-  const { competitions, compTeams, entries, add, isOps, memberName } = useStore()
+  const { competitions, compTeams, entries, add, can, memberName } = useStore()
+  const runs = can('competitions')
   const [show, setShow] = useState('coming')
   const [adding, setAdding] = useState(false)
   const coaches = useCoaches(), navigate = useNavigate()
@@ -33,9 +34,9 @@ export default function Competitions() {
   return (
     <>
       <PageHeader title="Competitions" subtitle="Dates, teams and coaches, and which students are in each one."
-        action={isOps && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add competition</button>} />
+        action={runs && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add competition</button>} />
       <div className="mb-5"><Pills label="When" value={show} onChange={setShow} options={[['coming', 'Coming up'], ['past', 'Finished']]} /></div>
-      {!list.length ? <EmptyState text={show === 'past' ? 'No finished competitions yet.' : isOps ? 'No competitions yet. Press Add competition, for example FTC or WRO.' : 'No competitions coming up.'} /> : (
+      {!list.length ? <EmptyState text={show === 'past' ? 'No finished competitions yet.' : runs ? 'No competitions yet. Press Add competition, for example FTC or WRO.' : 'No competitions coming up.'} /> : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {list.map((c) => {
             const inIt = entries.filter((e) => e.competitionId === c.id && e.status !== 'Withdrawn'), waiting = inIt.filter((e) => e.status === 'To register').length
@@ -64,7 +65,8 @@ export default function Competitions() {
 }
 
 function EntryRow({ e, teams, mayEdit, mayMove }) {
-  const { students, update, remove, isOps } = useStore()
+  const { students, update, remove, can } = useStore()
+  const runs = can('competitions')
   const s = students.find((x) => x.id === e.studentId)
   if (!s) return null
   const tick = (field, label) => <label className="flex min-h-6 items-center gap-2 whitespace-nowrap text-xs text-zinc-300"><input type="checkbox" className="h-4 w-4 accent-brand-500" disabled={!mayEdit} checked={!!e[field]} onChange={(x) => update('entries', e.id, { [field]: x.target.checked })} aria-label={`${label}, ${s.name}`} />{label}</label>
@@ -74,7 +76,7 @@ function EntryRow({ e, teams, mayEdit, mayMove }) {
       {tick('consent', 'Parent consent')}{tick('feePaid', 'Fee paid')}
       {mayMove && <select aria-label={`Team of ${s.name}`} className="input h-8 w-36 py-0 text-xs print:hidden" value={e.teamId || ''} onChange={(x) => update('entries', e.id, { teamId: x.target.value })}><option value="">No team yet</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
       {mayEdit ? <select aria-label={`Registration of ${s.name}`} className="input h-8 w-32 py-0 text-xs" value={e.status} onChange={(x) => update('entries', e.id, { status: x.target.value })}>{ENTRY_STATUSES.map((v) => <option key={v}>{v}</option>)}</select> : <Badge value={e.status} />}
-      {isOps && e.status === 'Withdrawn' && <button className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => remove('entries', e.id)} aria-label={`Remove ${s.name}`}>Remove</button>}
+      {runs && e.status === 'Withdrawn' && <button className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => remove('entries', e.id)} aria-label={`Remove ${s.name}`}>Remove</button>}
     </li>
   )
 }
@@ -90,7 +92,8 @@ function Group({ title, sub, list, teams, mayEdit, mayMove, children }) {
 
 export function CompetitionDetail() {
   const { id } = useParams()
-  const { competitions, compTeams, entries, add, update, remove, isOps, me, memberName } = useStore()
+  const { competitions, compTeams, entries, add, update, remove, can, me, memberName } = useStore()
+  const runs = can('competitions')
   const [mode, setMode] = useState('')
   const [team, setTeam] = useState(null)
   const coaches = useCoaches(), navigate = useNavigate()
@@ -99,7 +102,7 @@ export function CompetitionDetail() {
   const teams = compTeams.filter((t) => t.competitionId === id), mine = entries.filter((e) => e.competitionId === id)
   const inIt = mine.filter((e) => e.status !== 'Withdrawn'), waiting = inIt.filter((e) => e.status === 'To register').length, close = closing(c, waiting)
   const loose = inIt.filter((e) => !teams.some((t) => t.id === e.teamId)), out = mine.filter((e) => e.status === 'Withdrawn')
-  const may = (t) => isOps || c.coachId === me || t?.coachId === me
+  const may = (t) => runs || c.coachId === me || t?.coachId === me
   const facts = [['Event', c.eventDate && `${fmtDay(c.eventDate)}${c.endDate && c.endDate !== c.eventDate ? ` to ${fmtDay(c.endDate)}` : ''}`], ['Place', c.location], ['Head coach', c.coachId && memberName(c.coachId)], ['Register by', c.registerBy && fmtDay(c.registerBy)], ['Fee', c.fee]].filter(([, v]) => v)
   return (
     <>
@@ -107,7 +110,7 @@ export function CompetitionDetail() {
         action={<div className="flex flex-wrap items-center gap-2 print:hidden">
           <Badge value={phaseOf(c)} />
           {inIt.length > 0 && <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => window.print()}><Printer size={15} /> Print list</button>}
-          {isOps && <><button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setMode('edit')}><Pencil size={15} /> Edit</button><button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setTeam({})}><UsersRound size={15} /> Add team</button><button className="btn-primary" onClick={() => setMode('add')}><UserPlus size={16} /> Add students</button></>}
+          {runs && <><button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setMode('edit')}><Pencil size={15} /> Edit</button><button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setTeam({})}><UsersRound size={15} /> Add team</button><button className="btn-primary" onClick={() => setMode('add')}><UserPlus size={16} /> Add students</button></>}
         </div>} />
       <div className="space-y-5">
         <section className="panel p-5">
@@ -120,10 +123,10 @@ export function CompetitionDetail() {
         {teams.map((t) => (
           <Group key={t.id} title={t.name} teams={teams} mayEdit={may(t)} mayMove={may()} list={inIt.filter((e) => e.teamId === t.id)}
             sub={[t.number && `team ${t.number}`, t.coachId && `coach ${memberName(t.coachId)}`, t.result && `result: ${t.result}`].filter(Boolean).join(', ')}>
-            {isOps && <button className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setTeam(t)} aria-label={`Edit team ${t.name}`}><Pencil size={14} /> Edit team</button>}
+            {runs && <button className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setTeam(t)} aria-label={`Edit team ${t.name}`}><Pencil size={14} /> Edit team</button>}
           </Group>
         ))}
-        {(loose.length > 0 || (!teams.length && isOps)) && <Group title={teams.length ? 'No team yet' : 'Students'} list={loose} teams={teams} mayEdit={may()} mayMove={may()} />}
+        {(loose.length > 0 || (!teams.length && runs)) && <Group title={teams.length ? 'No team yet' : 'Students'} list={loose} teams={teams} mayEdit={may()} mayMove={may()} />}
         {out.length > 0 && <Group title="Withdrawn" list={out} teams={teams} mayEdit={may()} mayMove={may()} />}
       </div>
       <Modal open={mode === 'edit'} title="Edit competition" onClose={() => setMode('')}>

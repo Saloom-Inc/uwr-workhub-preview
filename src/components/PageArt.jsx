@@ -146,7 +146,16 @@ const Competitions = () => (<>
   <Part y={-12} delay={30}><path d="M206 20h56v26q0 26-28 28-28-2-28-28z" fill={C.sun} /><path d="M206 28h-14q0 24 18 26M262 28h14q0 24-18 26" fill="none" stroke={C.sun} strokeWidth="7" /><path d="M228 72h12v14h14v8h-40v-8h14z" fill={C.white} /></Part>
 </>)
 
+const Access = () => (<>
+  <rect x="84" y="112" width="312" height="12" rx="6" fill={C.white} opacity="0.25" />
+  {[[104, C.sun, C.tomato, -5], [204, C.mint, C.pine, 4], [304, C.sky, C.blue, -4]].map(([x, tag, key, r], i) => <Part key={x} y={-10} r={r} delay={i * 50}>
+    <path d={`M${x + 36} 118v-26`} stroke={C.white} strokeWidth="6" strokeLinecap="round" /><rect x={x} y="118" width="72" height="86" rx="14" fill={tag} />
+    <circle cx={x + 36} cy="146" r="14" fill="none" stroke={key} strokeWidth="8" /><path d={`M${x + 36} 160v30M${x + 36} 174h12M${x + 36} 187h9`} stroke={key} strokeWidth="8" strokeLinecap="round" /></Part>)}
+  <Bot x={196} y={14} size={88} head={C.white} ink={C.plum} to={[0, -8, 3]} delay={30} />
+</>)
+
 const ART = {
+  '/access': [C.plum, Access],
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],
   '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/competitions': [C.brick, Competitions],
   '/content': [C.peach, Content], '/daily': [C.sun, Daily], '/timeline': [C.sky, Timeline], '/calendar': [C.mint, Calendar], '/availability': [C.lilac, Availability],

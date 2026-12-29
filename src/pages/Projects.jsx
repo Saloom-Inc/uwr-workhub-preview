@@ -75,7 +75,8 @@ function NewProject({ onClose }) {
 }
 
 export default function Projects() {
-  const { projects, tasks, memberName, isOps } = useStore()
+  const { projects, tasks, memberName, can } = useStore()
+  const runs = can('projects')
   const [open, setOpen] = useState(false)
   const [team, setTeam] = useState('All')
   const shown = projects.filter((p) => team === 'All' || p.team === team)
@@ -85,7 +86,7 @@ export default function Projects() {
       <PageHeader
         title="Projects"
         subtitle="Research, patents, course development, client installations and camps."
-        action={isOps && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
+        action={runs && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
       />
       <div className="mb-5"><Pills label="Team" value={team} onChange={setTeam} options={['All', ...TEAMS].map((t) => [t, t])} /></div>
       {shown.length === 0 ? <EmptyState text="No projects yet." /> : (

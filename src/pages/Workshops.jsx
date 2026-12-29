@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, DateLeaf, Modal, PageHeader, Pills, RecordForm, EmptyState } from '../components/ui'
 import { TRAINING_MODES, TRAINING_STATUSES } from '../data/constants'
-import { daysFromToday } from '../data/dates'
+import { daysFromToday, fmtDay } from '../data/dates'
 
 const fields = (members) => [
   { name: 'title', label: 'Workshop title', required: true, full: true },
@@ -21,8 +21,14 @@ const fields = (members) => [
 
 const MODE_TONE = { 'On-site': 'var(--color-leaf)', Online: '#245bcc', Hybrid: '#7a4bd0' }
 
+function Facts({ t, trainer }) {
+  const rows = [['Status', t.status], ['Date', [fmtDay(t.date), t.time].filter(Boolean).join(' at ')], ['Length', t.durationHrs && `${t.durationHrs} hours`], ['Mode', t.mode], ['Place', t.location], ['Trainer', trainer], ['Participants', t.participants], ['Notes', t.notes]].filter(([, v]) => v)
+  return <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-zinc-500">{k}</dt><dd className="whitespace-pre-wrap text-zinc-200">{v}</dd></div>)}</dl>
+}
+
 export default function Workshops() {
-  const { trainings, members, add, update, remove, memberName } = useStore()
+  const { trainings, members, add, update, remove, memberName, can, me } = useStore()
+  const runs = can('workshops')
   const [tab, setTab] = useState('Upcoming')
   const [openId, setOpenId] = useOpenParam()
   const [adding, setAdding] = useState(false)
@@ -36,12 +42,14 @@ export default function Workshops() {
   const hours = delivered.reduce((s, t) => s + Number(t.durationHrs || 0), 0)
   const learners = delivered.reduce((s, t) => s + Number(t.participants || 0), 0)
 
+  // The person in charge changes any workshop; a trainer updates their own.
+  const mayEdit = editing === 'new' || runs || editing?.trainerId === me
   return (
     <>
       <PageHeader
         title="Workshops"
         subtitle={`${delivered.length} ${delivered.length === 1 ? 'workshop' : 'workshops'} delivered, ${hours} hours, ${learners} learners reached`}
-        action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule workshop</button>}
+        action={runs && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule workshop</button>}
       />
       <div className="mb-5"><Pills label="When" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Past', 'Past']]} /></div>
       {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} workshops.`} /> : (
@@ -61,13 +69,13 @@ export default function Workshops() {
           ))}
         </ul>
       )}
-      <Modal open={!!editing} title={editing === 'new' ? 'Schedule workshop' : 'Edit workshop'} onClose={() => setEditing(null)}>
-        <RecordForm
-          fields={fields(members)}
+      <Modal open={!!editing} title={editing === 'new' ? 'Schedule workshop' : mayEdit ? 'Edit workshop' : editing?.title || ''} onClose={() => setEditing(null)}>
+        {editing && !mayEdit ? <Facts t={editing} trainer={memberName(editing.trainerId)} /> : <RecordForm
+          fields={fields(runs ? members : members.filter((m) => m.id === me))}
           initial={editing === 'new' ? { status: 'Scheduled', mode: 'On-site', durationHrs: 2 } : editing}
           onSubmit={(data) => { if (editing === 'new') add('trainings', data); else update('trainings', editing.id, data); setEditing(null) }}
-          onDelete={editing && editing !== 'new' ? () => { remove('trainings', editing.id); setEditing(null) } : undefined}
-        />
+          onDelete={runs && editing && editing !== 'new' ? () => { remove('trainings', editing.id); setEditing(null) } : undefined}
+        />}
       </Modal>
     </>
   )

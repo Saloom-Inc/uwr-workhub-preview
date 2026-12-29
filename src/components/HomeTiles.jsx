@@ -52,7 +52,7 @@ export default function HomeTiles() {
   const active = students.filter((s) => s.status === 'Active')
   const open = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic' && (isOps || t.assigneeId === me))
   const openLeads = leads.filter((l) => OPEN_LEAD.includes(l.status))
-  const seen = courses.filter((c) => isOps || c.published !== false)
+  const seen = courses.filter((c) => view.can('courses') || c.published !== false)
   const byLevel = LEVELS.map((l, i) => ({ label: l, n: seen.filter((c) => c.level === l).length, color: [HUE.sun, HUE.green, HUE.blue][i] }))
   const others = seen.length - byLevel.reduce((s, p) => s + p.n, 0)
   const nextMeeting = meetings.filter((m) => m.date >= t0).length
@@ -70,7 +70,7 @@ export default function HomeTiles() {
     { to: '/courses', label: 'Courses', n: seen.length, art: <Split empty="No courses yet." parts={[...byLevel, { label: 'Other', n: others, color: HUE.gray }]} /> },
     { to: '/issues', label: isOps ? 'Open issues' : 'My open issues', n: open.length, art: <Split empty="All clear." parts={TASK_STATUSES.slice(0, 3).map((s, i) => ({ label: s, n: open.filter((t) => t.status === s).length, color: [HUE.gray, HUE.blue, HUE.sun][i] }))} /> },
     { to: '/meetings', label: 'Meetings coming up', n: nextMeeting, art: <p className="text-xs text-zinc-500">Minutes become this week’s to-dos.</p> },
-  ].filter((t) => canSee(NAV_ITEMS.find((n) => n.to === t.to), view)).slice(0, 4)
+  ].filter((t) => canSee(NAV_ITEMS.find((n) => n.to === t.to), view.myself)).slice(0, 4)
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

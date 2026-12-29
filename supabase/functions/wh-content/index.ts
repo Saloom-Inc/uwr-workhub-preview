@@ -241,7 +241,8 @@ Deno.serve(async (req) => {
       const { token, email, content } = await google(me.id)
       return reply(200, { connected: !!token, google_email: email, content })
     }
-    if (!me.content_lead && !['admin', 'ops'].includes(me.access)) return reply(403, { error: 'Only content managers can change the library.' })
+    const { data: runs } = await user.rpc('wh_is_content') // in charge of Content on the Access page
+    if (!runs) return reply(403, { error: 'Only content managers can change the library.' })
     if (body.job === 'connect') return reply(200, await contentConnect(me, String(body.url ?? '')))
     if (body.job === 'refresh') return reply(200, await contentRefresh(body.source_id, me))
     if (body.job === 'courses') return reply(200, await readCourses(body.course_id, me))

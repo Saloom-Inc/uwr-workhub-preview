@@ -217,16 +217,17 @@ export function EditStudentPlan({ row, onClose }) {
 /** The plan on a student's own page. */
 export function StudentPlan({ studentId }) {
   const store = useStore()
-  const { planStudents, plans, isOps } = store
+  const { planStudents, plans, can } = store
+  const runs = can('yearlong')
   const [mode, setMode] = useState('')
   const row = currentPlan(planStudents, studentId) || planStudents.filter((x) => x.studentId === studentId).at(-1)
-  if (!row && !isOps) return null
+  if (!row && !runs) return null
   const st = row && planState(row, store)
   return (
     <section className="panel p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-base font-bold tracking-tight">Year-long plan</h2>
-        {isOps && (row ? <span className="flex gap-1"><button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('edit')}>Change plan</button>{st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost'} h-8 px-3 text-xs`} onClick={() => setMode('start')}>Start next course</button>}</span>
+        {runs && (row ? <span className="flex gap-1"><button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('edit')}>Change plan</button>{st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost'} h-8 px-3 text-xs`} onClick={() => setMode('start')}>Start next course</button>}</span>
           : <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('put')}><Plus size={14} /> Put on a plan</button>)}
       </div>
       {!row ? <p className="text-sm text-zinc-500">Not on a year-long plan.</p> : (<>

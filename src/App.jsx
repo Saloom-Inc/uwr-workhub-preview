@@ -16,6 +16,7 @@ import YearLong from './pages/YearLong'
 import Competitions, { CompetitionDetail } from './pages/Competitions'
 import Content from './pages/Content'
 import Team from './pages/Team'
+import Access from './pages/Access'
 import CalendarPage from './pages/Calendar'
 import Availability from './pages/Availability'
 import Students from './pages/Students'
@@ -130,10 +131,10 @@ function NavItem({ n: { to, label, icon: Icon, end }, collapsed, count }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, tasks, sessions, trials, leads, previewing, stopPreview, memberName, members } = useStore()
+  const { loading, error, clearError, projects, myAccess, can, isOps, isContent, amTrainer, inGrowth, myTeam, myTeams, me, myself, tasks, sessions, trials, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const [moreWanted, setMoreWanted] = useState(() => localStorage.getItem('wh-more') === 'open')
-  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam, myTeams })
+  const allowed = (n) => canSee(n, myself || { access: myAccess, isOwner: false })
   const { pathname } = useLocation()
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
@@ -153,10 +154,10 @@ export default function App() {
   const t0 = today()
   const counts = {
     '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
-    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (isOps && t.status === 'Requested')).length,
+    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (can('classes') && t.status === 'Requested')).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
-  const pins = pinnedFor({ myAccess, amTrainer, myTeam, myTeams, isContent })
+  const pins = pinnedFor({ myself, myAccess, amTrainer, myTeam, myTeams, isContent: isContent && myself?.contentLead })
   const pinned = pins.map((to) => NAV.find((n) => n.to === to)).filter((n) => n && allowed(n))
   const more = NAV.filter((n) => allowed(n) && !pins.includes(n.to))
   const moreOpen = moreWanted || more.some((n) => n === hit)
@@ -191,7 +192,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v4.8</span>
+            <span>v4.9</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -262,6 +263,7 @@ export default function App() {
             <Route path="/marketing" element={<Marketing />} />
             <Route path="/class-overview" element={<ClassOverview />} />
             <Route path="/team" element={<Team />} />
+            <Route path="/access" element={<Access />} />
             <Route path="/meetings" element={<Meetings />} />
             <Route path="/meetings/:id" element={<MeetingDetail />} />
             <Route path="/courses" element={<CourseLibrary />} />

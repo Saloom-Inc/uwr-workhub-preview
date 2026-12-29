@@ -14,7 +14,8 @@ import { addDaysIso, DAY_NAMES, fmtDate, mondayOf, today } from '../data/dates'
 import { sessionDue } from '../data/training'
 
 export default function Sessions() {
-  const { sessions, trials, students, enrolments, courses, members, memberName, isOps, me } = useStore()
+  const { sessions, trials, students, enrolments, courses, members, memberName, can, me } = useStore()
+  const runs = can('classes')
   const [params] = useSearchParams()
   const [openId, setOpenId] = useOpenParam()
   const openSession = sessions.find((x) => x.id === openId)
@@ -23,7 +24,7 @@ export default function Sessions() {
   const week = picked || mondayOf(openSession?.date || openTrial?.date || params.get('date') || undefined)
   const openIt = (id) => { setWeek(week); setOpenId(id) }
   const closeIt = () => { setWeek(week); setOpenId('') }
-  const [trainer, setTrainer] = useState(isOps ? params.get('trainer') || '' : me || '')
+  const [trainer, setTrainer] = useState(runs ? params.get('trainer') || '' : me || '')
   const [booking, setBooking] = useState('')
   const [feedback, setFeedback] = useState(null)
   const [report, setReport] = useState(null)
@@ -31,17 +32,17 @@ export default function Sessions() {
   const t0 = today()
   const mine = (x) => !trainer || x.trainerId === trainer
   const inWeek = sessions.filter((x) => x.date >= week && x.date <= addDaysIso(week, 6) && mine(x) && x.status !== 'Cancelled')
-  const trialsSeen = trials.filter((x) => x.date && x.status !== 'Cancelled' && (isOps || x.trainerId === me) && mine(x))
+  const trialsSeen = trials.filter((x) => x.date && x.status !== 'Cancelled' && (runs || x.trainerId === me) && mine(x))
   const trialsInWeek = trialsSeen.filter((x) => x.date >= week && x.date <= addDaysIso(week, 6))
   const trialsOverdue = trialsSeen.filter((x) => trialDue(x, t0) && x.date < week)
   const overdue = sessions.filter((x) => sessionDue(x, t0) && x.date < week && mine(x))
   const name = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const courseOf = (x) => courses.find((c) => c.id === enrolments.find((e) => e.id === x.enrolmentId)?.courseId)
-  const trainerIds = [...new Set([...sessions, ...(isOps ? trials : [])].map((x) => x.trainerId).filter(Boolean))]
+  const trainerIds = [...new Set([...sessions, ...(runs ? trials : [])].map((x) => x.trainerId).filter(Boolean))]
 
   const Card = ({ x }) => {
     const due = sessionDue(x, t0)
-    const canLog = isOps || x.trainerId === me
+    const canLog = runs || x.trainerId === me
     const c = courseOf(x)
     return (
       <div className={`cover-host lift relative cursor-pointer overflow-hidden rounded-lg bg-zinc-900 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
@@ -61,17 +62,17 @@ export default function Sessions() {
 
   return (
     <>
-      <PageHeader title="Sessions" subtitle={isOps ? 'Every student session this week. Book new ones with a live trainer availability check.' : 'Your sessions. Log feedback after each one: it builds the student’s report.'}
+      <PageHeader title="Sessions" subtitle={runs ? 'Every student session this week. Book new ones with a live trainer availability check.' : 'Your sessions. Log feedback after each one: it builds the student’s report.'}
         action={<div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
           <span className="w-40 text-center text-sm font-medium">{fmtDate(week)} – {fmtDate(addDaysIso(week, 6))}</span>
           <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button>
-          {isOps && <button className="btn-primary" onClick={() => setBooking(week > t0 ? week : t0)}><CalendarPlus size={16} /> Book session</button>}
+          {runs && <button className="btn-primary" onClick={() => setBooking(week > t0 ? week : t0)}><CalendarPlus size={16} /> Book session</button>}
         </div>} />
-      {isOps && <TrialRequests onOpen={openIt} />}
+      {runs && <TrialRequests onOpen={openIt} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select aria-label="Trainer" className="input h-9 w-52" value={trainer} onChange={(e) => setTrainer(e.target.value)}>
-          {isOps && <option value="">All trainers</option>}
+          {runs && <option value="">All trainers</option>}
           {[...new Set([me, ...trainerIds])].filter(Boolean).map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}
         </select>
         <span className="text-sm text-zinc-500">{inWeek.length} session{inWeek.length === 1 ? '' : 's'} this week, {inWeek.filter((x) => x.status === 'Completed').length} completed{trialsInWeek.length > 0 && `, ${trialsInWeek.length} trial${trialsInWeek.length === 1 ? '' : 's'}`}</span>
@@ -91,7 +92,7 @@ export default function Sessions() {
             <div key={d} className={`flex min-h-44 flex-col rounded-lg p-2 ${date === t0 ? 'bg-sun/25' : 'bg-zinc-800/60'}`}>
               <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'bg-sun text-on-sun' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
               <div className="space-y-2">{items.map((x) => (x.childName ? <TrialCard key={x.id} t={x} onReport={setReport} onOpen={openIt} /> : <Card key={x.id} x={x} />))}</div>
-              {isOps && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-500 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : 'flex-1'}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
+              {runs && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-500 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : 'flex-1'}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
                 : !items.length && <p className="px-2.5 text-xs text-zinc-400">{date < t0 ? 'No classes' : 'Free'}</p>}
             </div>
           )

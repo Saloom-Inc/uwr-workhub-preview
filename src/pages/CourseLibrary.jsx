@@ -158,11 +158,11 @@ function CardMenu({ course, onEdit, onDelete }) {
   )
 }
 
-function CourseCard({ course: c, students = 0, isOps, onEdit, onDelete }) {
+function CourseCard({ course: c, students = 0, runs, onEdit, onDelete }) {
   const gaps = missing(c)
   return (
     <div className="cover-host panel group relative flex h-full flex-col transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]">
-      {isOps && <CardMenu course={c} onEdit={onEdit} onDelete={onDelete} />}
+      {runs && <CardMenu course={c} onEdit={onEdit} onDelete={onDelete} />}
       <Link to={`/courses/${c.id}`} className="flex flex-1 flex-col rounded-lg">
         <span className="relative block">
           <CourseCover course={c} className="h-40 rounded-t-lg" />
@@ -178,7 +178,7 @@ function CourseCard({ course: c, students = 0, isOps, onEdit, onDelete }) {
             {students > 0 && <span className="flex items-center gap-1.5"><Users size={13} aria-hidden="true" />{students} {students === 1 ? 'student' : 'students'}</span>}
           </span>
           <span className="mt-auto border-t border-zinc-700/70 pt-3 text-sm">
-            {c.price ? <strong className="font-semibold text-zinc-100">{c.price}</strong> : <span className="text-zinc-500">{isOps ? `Still needs ${gaps.join(', ')}` : 'Ask the office for the price'}</span>}
+            {c.price ? <strong className="font-semibold text-zinc-100">{c.price}</strong> : <span className="text-zinc-500">{runs ? `Still needs ${gaps.join(', ')}` : 'Ask the office for the price'}</span>}
           </span>
         </span>
       </Link>
@@ -189,7 +189,8 @@ function CourseCard({ course: c, students = 0, isOps, onEdit, onDelete }) {
 const isOnline = (c) => /online/i.test(c.format || '')
 
 export default function CourseLibrary() {
-  const { courses, programs, isOps } = useStore()
+  const { courses, programs, can } = useStore()
+  const runs = can('courses')
   const stats = useCourseStats()
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('')
@@ -197,7 +198,7 @@ export default function CourseLibrary() {
   const [program, setProgram] = useState('')
   const [deleting, setDeleting] = useState(null)
   const [edit, modal] = useCourseEditor()
-  const visible = courses.filter((c) => isOps || c.published !== false)
+  const visible = courses.filter((c) => runs || c.published !== false)
   const levelOf = (c) => (LEVELS.includes(c.level) ? c.level : 'Other')
   const levels = [...LEVELS, 'Other'].filter((l) => visible.some((c) => levelOf(c) === l))
   const usedPrograms = programs.filter((p) => visible.some((c) => c.programId === p.id))
@@ -211,8 +212,8 @@ export default function CourseLibrary() {
 
   return (
     <>
-      <PageHeader title="Courses" subtitle={isOps && drafts ? `${visible.length} courses. ${drafts} ${drafts === 1 ? 'is a draft' : 'are drafts'} that Sales can’t see yet.` : 'Who each course is for, what children learn, the price and the files to send.'}
-        action={isOps ? <Button variant="primary" label="New course" icon={<Plus size={16} />} onClick={() => edit('new')} /> : null} />
+      <PageHeader title="Courses" subtitle={runs && drafts ? `${visible.length} courses. ${drafts} ${drafts === 1 ? 'is a draft' : 'are drafts'} that Sales can’t see yet.` : 'Who each course is for, what children learn, the price and the files to send.'}
+        action={runs ? <Button variant="primary" label="New course" icon={<Plus size={16} />} onClick={() => edit('new')} /> : null} />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search courses</span>
@@ -230,13 +231,13 @@ export default function CourseLibrary() {
         </>}
       </div>
 
-      {!list.length && <EmptyState text={visible.length ? 'No course matches that. Try another level or word.' : isOps ? 'No courses yet. Add your first course so sales can use it on calls.' : 'No courses to show yet. Ask an admin to add them.'} />}
+      {!list.length && <EmptyState text={visible.length ? 'No course matches that. Try another level or word.' : runs ? 'No courses yet. Add your first course so sales can use it on calls.' : 'No courses to show yet. Ask an admin to add them.'} />}
 
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <AnimatePresence mode="popLayout" initial={false}>
           {list.map((c) => (
             <motion.li key={c.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
-              <CourseCard course={c} students={stats[c.id]?.students} isOps={isOps} onEdit={() => edit(c)} onDelete={() => setDeleting(c)} />
+              <CourseCard course={c} students={stats[c.id]?.students} runs={runs} onEdit={() => edit(c)} onDelete={() => setDeleting(c)} />
             </motion.li>
           ))}
         </AnimatePresence>
@@ -284,14 +285,15 @@ function OverviewCheck({ course: c }) {
 export function CourseSheet() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { courses, programs, students, enrolments, sessions, memberName, isOps, amTrainer } = useStore()
-  const canTeach = isOps || amTrainer
+  const { courses, programs, students, enrolments, sessions, memberName, can, amTrainer } = useStore()
+  const runs = can('courses')
+  const canTeach = can('classes') || amTrainer
   const stats = useCourseStats()
   const [edit, modal] = useCourseEditor()
   const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
   const c = courses.find((x) => x.id === id)
-  if (!c || (!isOps && c.published === false)) return <EmptyState text="This course sheet is not available." />
+  if (!c || (!runs && c.published === false)) return <EmptyState text="This course sheet is not available." />
   const s = stats[c.id]
   const program = programs.find((p) => p.id === c.programId)?.name
   const faqs = faqPairs(c.faq)
@@ -314,7 +316,7 @@ export function CourseSheet() {
   const ink = coverInk(c)
   const gaps = missing(c)
   const learners = enrolments.filter((e) => e.courseId === c.id && e.status !== 'Cancelled')
-  const more = courses.filter((x) => x.id !== c.id && x.level === c.level && (isOps || x.published !== false)).slice(0, 3)
+  const more = courses.filter((x) => x.id !== c.id && x.level === c.level && (runs || x.published !== false)).slice(0, 3)
   const facts = [
     [Users, 'Who it is for', c.audience || 'Not set yet'],
     [Clock, 'Length', c.duration || `${c.sessionsPlanned} sessions`],
@@ -336,19 +338,19 @@ export function CourseSheet() {
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
         <Button variant="primary" label={copied ? 'Copied' : 'Copy for WhatsApp'} icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy} />
         <Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} />
-        {isOps && <span className="ml-auto flex items-center gap-2">
+        {runs && <span className="ml-auto flex items-center gap-2">
           <Button label="Edit" icon={<Pencil size={15} />} onClick={() => edit(c)} />
           <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={15} /> Delete</button>
         </span>}
       </div>
 
-      {isOps && gaps.length > 0 && (
+      {runs && gaps.length > 0 && (
         <button onClick={() => edit(c)} className="mb-5 flex w-full items-center gap-3 rounded-lg bg-sun px-5 py-3.5 text-left text-sm text-on-sun transition-colors hover:bg-sun-strong print:hidden">
           <Pencil size={16} aria-hidden="true" /><span className="flex-1"><strong className="font-semibold">Finish this course.</strong> Still needed: {gaps.join(', ')}.</span>
         </button>
       )}
 
-      {isOps && (c.published === false || gaps.length > 0) && <OverviewCheck course={c} />}
+      {runs && (c.published === false || gaps.length > 0) && <OverviewCheck course={c} />}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -376,7 +378,7 @@ export function CourseSheet() {
                     )
                   })}
                 </ul>
-              ) : <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500">Nobody is enrolled yet. {isOps && <Link to="/students" className="btn-ghost"><CalendarPlus size={15} /> Enrol a student</Link>}</p>}
+              ) : <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500">Nobody is enrolled yet. {can('classes') && <Link to="/students" className="btn-ghost"><CalendarPlus size={15} /> Enrol a student</Link>}</p>}
             </Block>
           )}
           {faqs.length > 0 && (
@@ -406,7 +408,7 @@ export function CourseSheet() {
                   <li key={l}><a href={u} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-md bg-zinc-800 px-3.5 py-3 text-sm font-medium text-zinc-100 transition-colors hover:bg-sun hover:text-on-sun"><FileText size={17} aria-hidden="true" /><span className="flex-1">{l}</span><ExternalLink size={14} aria-hidden="true" /></a></li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-zinc-500">{isOps ? 'Add a brochure and a sample report with Edit.' : 'No files yet.'}</p>}
+            ) : <p className="text-sm text-zinc-500">{runs ? 'Add a brochure and a sample report with Edit.' : 'No files yet.'}</p>}
           </Block>
           {(c.skills || []).length > 0 && (
             <Block title="Skills we track every session">

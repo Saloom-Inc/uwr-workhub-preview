@@ -55,7 +55,8 @@ export default function IssueDrawer() {
   const [params] = useSearchParams()
   const id = params.get('issue')
   const close = useOpenIssue()
-  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me, canAddIssue, isOps } = useStore()
+  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me, canAddIssue, can } = useStore()
+  const runs = can('projects')
   const [tab, setTab] = useState('comments')
   const [draft, setDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
@@ -129,7 +130,7 @@ export default function IssueDrawer() {
           </div>
           <div className="flex items-center gap-1">
             <button title="Copy link" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="btn-ghost p-2"><Link2 size={16} /></button>
-            {(isOps || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
+            {(runs || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
             <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={18} /></button>
           </div>
         </header>

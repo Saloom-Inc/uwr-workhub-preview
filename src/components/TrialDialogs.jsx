@@ -180,7 +180,8 @@ export function TrialRequests({ onOpen }) {
 
 /** A trial in the week view. */
 export function TrialCard({ t, onReport, onOpen }) {
-  const { memberName, isOps, me } = useStore()
+  const { memberName, can, me } = useStore()
+  const runs = can('classes')
   const courseName = useCourseName()
   const due = trialDue(t)
   return (
@@ -191,7 +192,7 @@ export function TrialCard({ t, onReport, onOpen }) {
       <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
       {t.location && <p className="mt-1 truncate text-zinc-500">{t.location}</p>}
       {t.status !== 'Booked' && <p className="mt-2 text-zinc-300">{t.status === 'Done' ? `${t.level || 'Done'}. ${t.report}` : 'Did not come'}</p>}
-      {due && (isOps || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
+      {due && (runs || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
     </div>
   )
 }

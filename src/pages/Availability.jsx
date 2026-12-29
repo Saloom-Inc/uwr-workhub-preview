@@ -182,9 +182,10 @@ function TeamWeek({ week, onEdit }) {
 }
 
 export default function Availability() {
-  const { me, isOps, members, memberName } = useStore()
+  const { me, can, members, memberName } = useStore()
+  const runs = can('classes')
   const [week, setWeek] = useState(mondayOf())
-  const [tab, setTab] = useState(isOps ? 'team' : 'mine')
+  const [tab, setTab] = useState(runs ? 'team' : 'mine')
   const [who, setWho] = useState(me)
   useEffect(() => { if (!who && me) setWho(me) }, [me, who]) // eslint-disable-line react-hooks/set-state-in-effect
   const edit = (id) => { setWho(id); setTab('mine') }
@@ -193,24 +194,24 @@ export default function Availability() {
     <>
       <PageHeader
         title="Availability"
-        subtitle={isOps ? 'Trainers mark when they’re free each week. Find who can take a session.' : 'Mark when you’re free each week so operations can schedule your sessions.'}
+        subtitle={runs ? 'Trainers mark when they’re free each week. Find who can take a session.' : 'Mark when you’re free each week so operations can schedule your sessions.'}
         action={<WeekNav week={week} setWeek={setWeek} />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        {isOps && (
+        {runs && (
           <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
             {[['team', 'Team week', Users], ['mine', 'Edit a week', CalendarRange]].map(([k, label, Icon]) => (
               <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${tab === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={14} />{label}</button>
             ))}
           </div>
         )}
-        {isOps && tab === 'mine' && (
+        {runs && tab === 'mine' && (
           <select aria-label="Person" className="input h-9 w-56" value={who || ''} onChange={(e) => setWho(e.target.value)}>
             {members.map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === me ? ' (me)' : ''}</option>)}
           </select>
         )}
       </div>
-      {tab === 'team' && isOps ? <TeamWeek week={week} onEdit={edit} /> : who ? <MyWeek key={`${who}-${week}`} week={week} memberId={who} /> : <p className="text-sm text-zinc-500">Ask an admin to add you to the team first. ({memberName(me)})</p>}
+      {tab === 'team' && runs ? <TeamWeek week={week} onEdit={edit} /> : who ? <MyWeek key={`${who}-${week}`} week={week} memberId={who} /> : <p className="text-sm text-zinc-500">Ask an admin to add you to the team first. ({memberName(me)})</p>}
     </>
   )
 }

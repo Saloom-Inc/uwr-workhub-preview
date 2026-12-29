@@ -52,7 +52,8 @@ function StudentCard({ s, progress, next, courses, memberName }) {
 }
 
 export default function Students() {
-  const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, isOps, me } = useStore()
+  const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, can, me } = useStore()
+  const runs = can('classes')
   const [group, setGroup] = useState('')
   const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'cards')
   const setView = (v) => { localStorage.setItem(VIEW_KEY, v); setViewState(v) }
@@ -78,13 +79,13 @@ export default function Students() {
   return (
     <>
       <PageHeader title="Students"
-        subtitle={isOps ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : 'Students you teach. Only admins, ops admins and each student’s own trainer can see student records.'}
-        action={isOps && <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Import from Excel</button><button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button></div>} />
+        subtitle={runs ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : can('yearlong') || can('competitions') ? 'Every student, for the area you are in charge of. Please keep these records private.' : 'Students you teach. Only their own trainer and the people in charge can see student records.'}
+        action={runs && <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Import from Excel</button><button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button></div>} />
       {importing && <StudentImport onClose={() => setImporting(false)} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-          {isOps && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
+          {runs && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
           {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-9 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
           <span className="ml-auto"><Pills label="Show as" value={view} onChange={setView} options={[['cards', 'Cards'], ['table', 'Table']]} /></span>
       </div>
@@ -92,7 +93,7 @@ export default function Students() {
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {rows.map((r) => <li key={r.s.id} className="anim-item"><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}
         </ul>
-      ) : <EmptyState text={students.length ? 'No students match.' : isOps ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />) : (
+      ) : <EmptyState text={students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />) : (
         <div className="panel overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
             <thead><tr className="border-b border-white/[0.06] text-left text-xs text-zinc-500">
@@ -116,7 +117,7 @@ export default function Students() {
                   <td className="px-3 py-2.5"><Badge value={s.status} /></td>
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-500">{students.length ? 'No students match.' : isOps ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'}</td></tr>}
+              {!rows.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-500">{students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'}</td></tr>}
             </tbody>
           </table>
         </div>

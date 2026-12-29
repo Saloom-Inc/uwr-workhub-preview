@@ -44,12 +44,13 @@ function ChangeSession({ x, onDone, onBack }) {
 }
 
 export function SessionDetails({ x, onClose, onReport, onMoved }) {
-  const { students, enrolments, courses, sessions, memberName, isOps, me, update } = useStore()
+  const { students, enrolments, courses, sessions, memberName, can, me, update } = useStore()
+  const runs = can('classes')
   const [mode, setMode] = useState('view')
   const student = students.find((s) => s.id === x.studentId)
   const enrolment = enrolments.find((e) => e.id === x.enrolmentId)
   const course = courses.find((c) => c.id === enrolment?.courseId)
-  const mayReport = (isOps || x.trainerId === me) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
+  const mayReport = (runs || x.trainerId === me) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
   const nth = sessions.filter((s) => s.enrolmentId === x.enrolmentId && s.status !== 'Cancelled' && (s.date + s.start) <= (x.date + x.start)).length
   const skills = Object.entries(x.ratings || {}).filter(([, v]) => Number(v) > 0)
   return (
@@ -73,7 +74,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) onClose() }}>Yes, cancel it</button></span></div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-            {isOps && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time or trainer</button></>}
+            {runs && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time or trainer</button></>}
             {mayReport && <button type="button" className="btn-primary" onClick={() => onReport(x)}>{x.status === 'Scheduled' ? 'Log feedback' : 'Edit feedback'}</button>}
           </div>
         )}
@@ -83,9 +84,10 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
 }
 
 export function TrialDetails({ t, onClose, onChange, onReport }) {
-  const { courses, students, memberName, isOps, inGrowth, me } = useStore()
+  const { courses, students, memberName, can, inGrowth, me } = useStore()
+  const runs = can('classes')
   const course = courses.find((c) => c.id === t.courseId), fit = courses.find((c) => c.id === t.fitCourseId)
-  const mayReport = (isOps || t.trainerId === me) && (trialDue(t) || ['Done', 'No-show'].includes(t.status))
+  const mayReport = (runs || t.trainerId === me) && (trialDue(t) || ['Done', 'No-show'].includes(t.status))
   const student = students.find((s) => s.id === t.studentId)
   return (
     <Modal open title={`Trial, ${t.childName}`} onClose={onClose}>
@@ -105,7 +107,7 @@ export function TrialDetails({ t, onClose, onChange, onReport }) {
         <Row label="Student">{student && <Link to={`/students/${student.id}`} className={LINK}>{student.name}</Link>}</Row>
       </dl>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {isOps && ['Requested', 'Booked'].includes(t.status) && <button type="button" className={mayReport ? 'btn-ghost' : 'btn-primary'} onClick={() => onChange(t)}>{t.status === 'Booked' ? 'Change or cancel' : 'Choose trainer and time'}</button>}
+        {runs && ['Requested', 'Booked'].includes(t.status) && <button type="button" className={mayReport ? 'btn-ghost' : 'btn-primary'} onClick={() => onChange(t)}>{t.status === 'Booked' ? 'Change or cancel' : 'Choose trainer and time'}</button>}
         {mayReport && <button type="button" className="btn-primary" onClick={() => onReport(t)}>{t.status === 'Booked' ? 'Trial report' : 'Edit the report'}</button>}
       </div>
     </Modal>

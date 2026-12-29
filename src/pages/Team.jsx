@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Plus, Crown, Eye, Check, Minus } from 'lucide-react'
-import { SECTIONS, PERSONAS, canSee } from '../data/nav'
+import { Plus, Crown, Eye, KeyRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../data/store'
 import Robot from '../components/Robot'
 import { Modal, PageHeader, RecordForm } from '../components/ui'
@@ -62,7 +62,7 @@ export default function Team() {
       <PageHeader
         title="Team"
         subtitle={`${members.length} people across ${teams.length} teams. People log in with their UWR Google or UWR Leave email.`}
-        action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button>}
+        action={<div className="flex flex-wrap items-center gap-2">{amOwner && <Link to="/access" className="btn-ghost"><KeyRound size={16} aria-hidden="true" /> Who can do what</Link>}<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button></div>}
       />
       {teams.map((team) => (
         <section key={team} className="mb-8">
@@ -104,7 +104,6 @@ export default function Team() {
           </div>
         </section>
       ))}
-      <WhoSeesWhat />
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
@@ -114,42 +113,5 @@ export default function Team() {
         />
       </Modal>
     </>
-  )
-}
-
-/** Which pages each kind of person gets. Built from the same rule the sidebar uses, so it is always right. */
-function WhoSeesWhat() {
-  const items = SECTIONS.flatMap((s) => s.items)
-  return (
-    <section className="anim-item panel mt-2">
-      <div className="px-5 pb-2 pt-4">
-        <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Who sees what</h2>
-        <p className="text-xs text-zinc-500">Set when you add someone: their access level, their main team, and anything else they also work on. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
-      </div>
-      <div tabIndex={0} role="region" aria-label="Who sees what" className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-y border-zinc-700/70 text-left text-xs text-zinc-500">
-              <th scope="col" className="px-5 py-2 font-normal">Page</th>
-              {PERSONAS.map((p) => <th key={p.key} scope="col" className="px-2 py-2 text-center font-normal">{p.label}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-700/50">
-            {items.map((n) => (
-              <tr key={n.to}>
-                <th scope="row" className="px-5 py-2 text-left font-normal text-zinc-200">{n.label}</th>
-                {PERSONAS.map((p) => (
-                  <td key={p.key} className="px-2 py-2 text-center">
-                    {canSee(n, p.view)
-                      ? <Check size={15} className="inline text-emerald-400" aria-label="Yes" />
-                      : <Minus size={15} className="inline text-zinc-500" aria-label="No" />}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   )
 }

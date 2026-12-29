@@ -90,7 +90,7 @@ const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good 
 
 function Hero({ firstName, stats, calm }) {
   const view = useStore()
-  const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view)
+  const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view.myself)
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <section {...circuitHost} className="board circuit-host theme-dark anim-item relative mb-5 overflow-hidden rounded-xl">
@@ -101,7 +101,7 @@ function Hero({ firstName, stats, calm }) {
           <h1 className="sr-only">Home, {greeting().toLowerCase()} {firstName}</h1>
           <div aria-hidden="true"><BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" /></div>
           <div className="mt-6 flex flex-wrap gap-2">
-            {view.isOps && open('/sessions')
+            {view.can('classes')
               ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
               : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
             <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
@@ -125,10 +125,10 @@ function Hero({ firstName, stats, calm }) {
 
 /** Classes that ended without a report: the trainer's own, and for the training head everyone's. Stays until they are filled in. */
 function MissingReports() {
-  const { me, sessions, trials, students, automations, memberName, isOps } = useStore()
+  const { me, sessions, trials, students, automations, memberName, can } = useStore()
   const [open, setOpen] = useState(null)
   // The training head is whoever the "alert the training head" rule names on the Automations page.
-  const head = isOps && automations.some((r) => r.preset === 'feedback_head' && r.enabled && r.params?.who?.some((w) => w === me || w === 'managers'))
+  const head = can('classes') && automations.some((r) => r.preset === 'feedback_head' && r.enabled && r.params?.who?.some((w) => w === me || w === 'managers'))
   const late = [...sessions, ...trials].filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
   if (!late.length && !open) return null
   return (
@@ -155,7 +155,7 @@ export default function Dashboard() {
   const view = useStore()
   const { projects, tasks, trainings, content, sessions, members, memberName, me, isOps } = view
   // Sales and Marketing people see their own work, not the training pipeline (Mukhtar, Dec 15).
-  const delivery = canSee({ delivery: true }, view)
+  const delivery = canSee({ delivery: true }, view.myself)
   const openIssue = useOpenIssue()
   const firstName = me ? memberName(me).split(' ')[0] : 'team'
   const dueToday = openTasks0(tasks).filter((t) => daysFromToday(t.due) === 0).length
@@ -184,7 +184,7 @@ export default function Dashboard() {
   return (
     <>
       <Hero firstName={firstName} calm={overdue.length === 0} stats={[
-        { n: sessionsToday, l: sessionsToday === 1 ? 'session today' : 'sessions today', to: canSee(NAV_ITEMS.find((n) => n.to === '/sessions'), view) ? '/sessions' : '/calendar' },
+        { n: sessionsToday, l: sessionsToday === 1 ? 'session today' : 'sessions today', to: canSee(NAV_ITEMS.find((n) => n.to === '/sessions'), view.myself) ? '/sessions' : '/calendar' },
         { n: dueToday, l: 'due today', to: '/issues' },
         { n: overdue.length, l: 'overdue', warn: overdue.length > 0, to: '/issues' },
         { n: actionsLeft, l: actionsLeft === 1 ? 'meeting to-do' : 'meeting to-dos', to: '/meetings' },
@@ -249,7 +249,7 @@ export default function Dashboard() {
         </div>
         <div className="space-y-6">
           <YourDay />
-        {delivery && upcomingTraining.length > 0 && <section className="anim-item panel p-5">
+        {upcomingTraining.length > 0 && <section className="anim-item panel p-5">
           <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming workshops</h2>
           {(
             <ul className="space-y-3">
@@ -266,7 +266,7 @@ export default function Dashboard() {
           )}
         </section>}
 
-        {delivery && content.length > 0 && <section className="anim-item panel p-5">
+        {delivery && view.sees('content') && content.length > 0 && <section className="anim-item panel p-5">
           <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Content pipeline</h2>
           <div className="space-y-2">
             {CONTENT_STAGES.map((stage) => {

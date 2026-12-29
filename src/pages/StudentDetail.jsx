@@ -23,7 +23,8 @@ function ClassTrack({ done, booked, planned }) {
 
 export default function StudentDetail() {
   const { id } = useParams()
-  const { students, enrolments, sessions, courses, members, memberName, update, remove, add, isOps, me } = useStore()
+  const { students, enrolments, sessions, courses, members, memberName, update, remove, add, can, me } = useStore()
+  const runs = can('classes')
   const [editing, setEditing] = useState(false)
   const [enrol, setEnrol] = useState(null)
   const [booking, setBooking] = useState(null)
@@ -58,16 +59,16 @@ export default function StudentDetail() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge value={s.status} />
             <Link to={`/students/${id}/report`} className="btn-ghost h-9 border border-white/10 px-3 text-sm"><FileText size={15} /> Report</Link>
-            {isOps && <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
-            {isOps && ens.some((e) => e.status === 'Active') && <button className="btn-primary" onClick={() => setBooking(ens.find((e) => e.status === 'Active').id)}><CalendarPlus size={16} /> Book session</button>}
+            {runs && <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+            {runs && ens.some((e) => e.status === 'Active') && <button className="btn-primary" onClick={() => setBooking(ens.find((e) => e.status === 'Active').id)}><CalendarPlus size={16} /> Book session</button>}
           </div>
         } />
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           <section className="panel p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Courses</h2>{isOps && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
-            {!courses.length && isOps && <p className="text-sm text-zinc-500">Add a course first on the Courses page.</p>}
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Courses</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
+            {!courses.length && runs && <p className="text-sm text-zinc-500">Add a course first on the Courses page.</p>}
             <div className="space-y-3">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
@@ -79,8 +80,8 @@ export default function StudentDetail() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p></div>
                         <div className="flex items-center gap-1"><Badge value={e.status} />
-                          {isOps && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
-                          {isOps && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                          {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
+                          {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
                         </div>
                       </div>
                       <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
@@ -101,7 +102,7 @@ export default function StudentDetail() {
             <ul className="divide-y divide-white/[0.05]">
               {list.map((x) => {
                 const due = sessionDue(x, t0)
-                const canLog = isOps || x.trainerId === me
+                const canLog = runs || x.trainerId === me
                 const avg = avgRating(x.ratings)
                 return (
                   <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">
@@ -115,7 +116,7 @@ export default function StudentDetail() {
                     {canLog && (due || x.status !== 'Scheduled') && x.status !== 'Cancelled' && (
                       <button onClick={() => setFeedback(x)} className={due ? 'btn-primary h-8 px-3 text-xs' : 'btn-ghost h-8 px-2 text-xs'}>{due ? 'Log feedback' : 'Edit feedback'}</button>
                     )}
-                    {isOps && x.status === 'Scheduled' && !due && <button onClick={() => update('sessions', x.id, { status: 'Cancelled' })} className="btn-ghost h-8 px-2 text-xs text-zinc-500">Cancel</button>}
+                    {runs && x.status === 'Scheduled' && !due && <button onClick={() => update('sessions', x.id, { status: 'Cancelled' })} className="btn-ghost h-8 px-2 text-xs text-zinc-500">Cancel</button>}
                   </li>
                 )
               })}

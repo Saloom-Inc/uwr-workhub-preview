@@ -1,4 +1,5 @@
 // Free trials: Sales asks, Operations books, the trainer reports, Sales calls. Rules live in supabase/v25_trials.sql.
+import { levelOf } from './areas'
 import { addDaysIso, fmtDate, today } from './dates'
 
 export const TRIAL_LEVELS = ['Loved it', 'Enjoyed it', 'Not sure yet']
@@ -54,6 +55,6 @@ export function demoTrialEffects(db, collection, old, uid) {
   next.students = [...db.students, student]
   if (course) next.enrolments = [...db.enrolments, { id: uid(), studentId: student.id, courseId: course.id, trainerId: t.trainerId, sessionsPlanned: course.sessionsPlanned || 12, startDate: t0, status: 'Active', createdAt: at }]
   next.trials = db.trials.map((x) => (x.id === t.id ? { ...x, studentId: student.id } : x))
-  tell(db.members.filter((m) => m.access === 'ops').map((m) => m.id), `New student: ${student.name}`, `${course?.name ?? 'Choose a course'}, check the trainer and book the classes`, `/students/${student.id}`)
+  tell(db.members.filter((m) => m.access !== 'admin' && levelOf(m, 'classes') === 'manage').map((m) => m.id), `New student: ${student.name}`, `${course?.name ?? 'Choose a course'}, check the trainer and book the classes`, `/students/${student.id}`)
   return next
 }

@@ -58,13 +58,18 @@ Deno.serve(async (req) => {
     db.from('wh_tasks').select('id,project_id,number,title,type,status,priority,assignee_id,due,description').gte('due', since),
     db.from('wh_trainings').select('id,title,location,mode,trainer_id,date,time,duration_hrs,participants,status,notes').gte('date', since),
     db.from('wh_content').select('id,title,type,stage,owner_id,reviewer_id,due,link').gte('due', since),
-    db.from('wh_members').select('id,name,access'),
+    db.from('wh_members').select('id,name'),
     db.from('wh_sessions').select('id,student_id,trainer_id,date,start_time,end_time,location,status').gte('date', since).neq('status', 'Cancelled'),
     db.from('wh_students').select('id,name'),
   ])
   const name = (id: string) => members.data?.find((m) => m.id === id)?.name ?? 'Unassigned'
   const proj = new Map((projects.data ?? []).map((p) => [p.id, p]))
   const mine = (...ids: (string | null)[]) => all || ids.includes(me)
+
+  // What this person may see, as set on the Access page.
+  const areas = ['classes', 'workshops', 'content']
+  const answers = await Promise.all(areas.map((a) => db.rpc('wh_area_for', { p_member: me, p_area: a })))
+  const level: Record<string, string> = Object.fromEntries(areas.map((a, i) => [a, answers[i].data ?? 'none']))
 
   const events: Ev[] = []
   for (const t of tasks.data ?? []) {
@@ -75,20 +80,19 @@ Deno.serve(async (req) => {
       desc: `${t.type} · ${t.priority} · ${t.status}\nProject: ${p?.name ?? ''}\nAssignee: ${name(t.assignee_id)}\n${APP}/issues?issue=${t.id}` })
   }
   for (const t of trainings.data ?? []) {
-    if (t.status === 'Cancelled' || !mine(t.trainer_id)) continue
-    events.push({ uid: `training-${t.id}`, date: t.date, time: t.time, hours: Number(t.duration_hrs), title: `Training: ${t.title}`,
-      location: t.location, url: `${APP}/training`,
+    if (t.status === 'Cancelled' || !mine(t.trainer_id) || (level.workshops === 'none' && t.trainer_id !== me)) continue
+    events.push({ uid: `training-${t.id}`, date: t.date, time: t.time, hours: Number(t.duration_hrs), title: `Workshop: ${t.title}`,
+      location: t.location, url: `${APP}/workshops?open=${t.id}`,
       desc: `${t.mode} · ${t.participants} participants\nTrainer: ${name(t.trainer_id)}${t.notes ? '\n' + t.notes : ''}` })
   }
   for (const c of content.data ?? []) {
-    if (!c.due || c.stage === 'Published' || !mine(c.owner_id, c.reviewer_id)) continue
+    if (!c.due || c.stage === 'Published' || !mine(c.owner_id, c.reviewer_id) || (level.content === 'none' && ![c.owner_id, c.reviewer_id].includes(me))) continue
     events.push({ uid: `content-${c.id}`, date: c.due, title: `Content due: ${c.title}`, url: c.link || `${APP}/content`,
       desc: `${c.type} · ${c.stage}\nOwner: ${name(c.owner_id)} · Reviewer: ${name(c.reviewer_id)}` })
   }
-  // Student sessions: your own always; everyone's only on an ops admin's or admin's team feed (student data stays private).
-  const isOps = ['ops', 'admin'].includes(members.data?.find((m) => m.id === me)?.access ?? '')
+  // Student sessions: your own always; everyone's only on the team feed of someone in charge of classes (student data stays private).
   for (const x of sessions.data ?? []) {
-    if (!(x.trainer_id === me || (all && isOps))) continue
+    if (!(x.trainer_id === me || (all && level.classes === 'manage'))) continue
     const st = students.data?.find((s) => s.id === x.student_id)?.name ?? 'Student'
     const t = String(x.start_time).slice(0, 5)
     const hrs = (Date.parse(`1970-01-01T${x.end_time}Z`) - Date.parse(`1970-01-01T${x.start_time}Z`)) / 3600_000
