@@ -48,6 +48,7 @@ const STARTERS = ['Book a class', 'Fill in a class report with feedback', 'Free 
 
 const Choices = ({ titles, onAsk }) => <ul className="flex flex-col items-start gap-2">{titles.map((t) => <li key={t}><button type="button" onClick={() => onAsk(t)} className="min-h-8 rounded-full bg-zinc-800 px-3.5 py-1.5 text-left text-sm text-zinc-100 transition-colors hover:bg-zinc-700">{t}</button></li>)}</ul>
 
+// It sits above the badge that Netlify puts in the bottom right corner of the live site.
 export default function AskWorkHub() {
   const { myself, previewing } = useStore()
   const { pathname } = useLocation()
@@ -74,12 +75,12 @@ export default function AskWorkHub() {
 
   return (
     <div className="print:hidden">
-      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`fixed bottom-5 right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-board py-1.5 pl-2 pr-5 font-display text-base font-bold text-board-type shadow-xl transition-transform hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
+      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`fixed bottom-16 right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-board py-1.5 pl-2 pr-5 font-display text-base font-bold text-board-type shadow-xl transition-transform hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
         <Robot size={40} /> Ask
       </button>
       {open && (
         <section role="dialog" aria-label="Ask WorkHub" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}
-          className="anim-pop panel fixed inset-x-3 bottom-3 z-40 flex h-[min(36rem,calc(100dvh-5.5rem))] flex-col overflow-hidden shadow-xl sm:inset-x-auto sm:bottom-24 sm:right-5 sm:w-[25rem]">
+          className="anim-pop panel fixed inset-x-3 bottom-14 z-40 flex h-[min(36rem,calc(100dvh-8rem))] flex-col overflow-hidden shadow-xl sm:inset-x-auto sm:bottom-32 sm:h-[min(36rem,calc(100dvh-13rem))] sm:right-5 sm:w-[25rem]">
           <header className="flex items-center gap-2 bg-board px-4 py-3 text-board-type">
             <Robot size={32} />
             <h2 className="flex-1 font-display text-lg font-bold tracking-tight text-inherit">Ask WorkHub</h2>

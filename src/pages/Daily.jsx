@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Send, CheckCircle2, AlertTriangle, CalendarC
 import { useStore } from '../data/store'
 import { Avatar, PageHeader, EmptyState, Pills } from '../components/ui'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
-import { HEAT, finishedOn, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
+import { HEAT, blockerOf, finishedOn, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
 import { isTrainer } from '../data/training'
 import { dayItems, latestList } from '../data/todos'
 import { progress } from '../data/outline'
@@ -114,7 +114,7 @@ function MyDay({ date, setDate }) {
             <div><label className="label" htmlFor="dr-sum">Anything to add?</label>
               <textarea id="dr-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (report?.summary ?? '') && save({ summary })} className="input" placeholder="Work that was not on your list, students’ progress, ideas" /></div>
             <div><label className="label" htmlFor="dr-blk">Blockers or help needed</label>
-              <textarea id="dr-blk" rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} onBlur={() => blockers !== (report?.blockers ?? '') && save({ blockers })} className="input" placeholder="Leave empty if none" /></div>
+              <textarea id="dr-blk" rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} onBlur={() => blockers !== (report?.blockers ?? '') && save({ blockers })} className="input" placeholder="What stops you from finishing? Leave empty if nothing." /></div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="w-32"><label className="label" htmlFor="dr-hrs">Hours worked</label>
                 <input id="dr-hrs" type="number" min="0" max="24" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} onBlur={() => String(hours) !== String(report?.hours ?? '') && save({ hours: hours === '' ? '' : Number(hours) })} className="input" /></div>
@@ -172,7 +172,7 @@ function TeamRow({ m, report, date }) {
         </td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
-        <td className="pr-4 pl-2">{report?.blockers?.trim() ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={13} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={13} /> Reviewed</span> : null}</td>
+        <td className="pr-4 pl-2">{blockerOf(report) ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={13} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={13} /> Reviewed</span> : null}</td>
       </tr>
       {open && (
         <tr className="bg-zinc-900/40"><td colSpan={7} className="px-4 pb-4 pt-1">
@@ -187,7 +187,7 @@ function TeamRow({ m, report, date }) {
             </div>
             {!report ? <p className="text-sm text-zinc-500">No report sent yet.</p> : <div className="space-y-2 text-sm">
               {report.summary && <p className="text-zinc-300"><span className="text-xs font-medium text-zinc-500">Added: </span>{report.summary}</p>}
-              {report.blockers && <p className="text-rose-300"><span className="text-xs font-medium text-zinc-500">Blockers: </span>{report.blockers}</p>}
+              {blockerOf(report) && <p className="text-rose-300"><span className="text-xs font-medium text-zinc-500">Blockers: </span>{report.blockers}</p>}
               <textarea aria-label="Note to them (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Note to them (optional)" className="input" />
               <button onClick={(e) => { e.stopPropagation(); update('dailyReports', report.id, { managerNote: note, reviewerId: me, reviewedAt: new Date().toISOString() }) }} className="btn-primary"><Check size={15} /> {report.reviewedAt ? 'Save note' : 'Mark reviewed'}</button>
             </div>}
@@ -207,7 +207,7 @@ function TeamView({ date, setDate }) {
   const ids = new Set(people.map((p) => p.id))
   const dayReports = dailyReports.filter((r) => r.date === date && ids.has(r.memberId))
   const sent = dayReports.filter((r) => r.submittedAt)
-  const rows = people.filter((m) => { const r = dayReports.find((x) => x.memberId === m.id); return only === 'unsent' ? !r?.submittedAt : only === 'blockers' ? r?.blockers?.trim() : true })
+  const rows = people.filter((m) => { const r = dayReports.find((x) => x.memberId === m.id); return only === 'unsent' ? !r?.submittedAt : only === 'blockers' ? blockerOf(r) : true })
   const total = (d) => people.reduce((n, m) => n + finishedOn(dayLists, m.id, d), 0)
   const days = lastDays(date, 14).filter((d) => !isWeekend(d))
   const trend = days.map((d) => {
@@ -227,7 +227,7 @@ function TeamView({ date, setDate }) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile label="Reports sent" value={`${sent.length}/${people.length}`} hint={`${people.length - sent.length} still to send. ${only === 'unsent' ? 'Showing only them.' : 'Click to see who.'}`} on={only === 'unsent'} onClick={() => setOnly(only === 'unsent' ? '' : 'unsent')} icon={Send} tone="text-brand-400" />
         <Tile label="To-dos finished" value={total(date)} hint={date === today() ? 'So far today' : 'That day'} icon={ListChecks} tone="text-emerald-400" />
-        <Tile label="Blockers" value={dayReports.filter((r) => r.blockers?.trim()).length} hint={only === 'blockers' ? 'Showing only these people.' : 'Click to see who.'} on={only === 'blockers'} onClick={() => setOnly(only === 'blockers' ? '' : 'blockers')} icon={AlertTriangle} tone="text-rose-400" />
+        <Tile label="Blockers" value={dayReports.filter((r) => blockerOf(r)).length} hint={only === 'blockers' ? 'Showing only these people.' : 'Click to see who.'} on={only === 'blockers'} onClick={() => setOnly(only === 'blockers' ? '' : 'blockers')} icon={AlertTriangle} tone="text-rose-400" />
         <Tile label="Hours logged" value={dayReports.reduce((n, r) => n + (Number(r.hours) || 0), 0)} hint="From sent reports" icon={Clock} tone="text-amber-400" />
       </div>
 

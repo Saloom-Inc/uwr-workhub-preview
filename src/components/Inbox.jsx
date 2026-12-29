@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Zap, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
+import { blockerOf } from '../data/daily'
 import { reportLate } from '../data/training'
 import { trialOf } from '../data/trials'
 import { dayItems, latestList } from '../data/todos'
@@ -47,8 +48,8 @@ export function useInbox() {
     const list = latestList(todoLists, me), open = list ? progress(list.lines) : { total: 0, done: 0 }
     if (left > 0) needs.push({ id: 'todo' + t0, icon: NotebookPen, tone: 'text-violet-400', title: `${left} to-do${left > 1 ? 's' : ''} for today`, meta: done ? `${done} finished so far today` : 'On your to-do list', to: '/daily' })
     else if (amTrainer && weekday && !done && open.total === open.done) needs.push({ id: 'plan' + t0, icon: NotebookPen, tone: 'text-violet-400', title: 'Plan your day', meta: 'Add your to-dos in My day', to: '/daily' })
-    dailyReports.filter((r) => r.memberId !== me && r.submittedAt && r.blockers?.trim() && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
-      .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: r.blockers.slice(0, 90), to: '/daily?view=team' }))
+    dailyReports.filter((r) => r.memberId !== me && r.submittedAt && blockerOf(r) && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
+      .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: blockerOf(r).slice(0, 90), to: '/daily?view=team' }))
     // Sales & Marketing
     const openLead = (l) => !['Paid', 'Active', 'Lost'].includes(l.status)
     const myCalls = leads.filter((l) => l.ownerId === me && openLead(l) && l.nextFollowUp && l.nextFollowUp <= t0)

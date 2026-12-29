@@ -2,6 +2,12 @@
 import { addDaysIso } from './dates'
 import { dayItems } from './todos'
 
+/** What is in the way, or '' when the person only wrote that nothing is ("nill", "none", "no blockers", "-"). */
+export const blockerOf = (r) => {
+  const text = r?.blockers?.trim() ?? ''
+  return /^(nil+|none|no|nope|nothing|na|n\/a|not applicable|0|(no|not any|nothing) (blockers?|issues?|problems?|help( needed)?|as of now|for now|today|now|yet)|all (good|ok|okay|fine|clear))?$/i.test(text.replace(/[\s.,!_-]+$/, '').replace(/^[\s.,!_-]+/, '')) ? '' : text
+}
+
 /** How many to-dos someone finished on a day. */
 export const finishedOn = (lists, memberId, date) => dayItems(lists, memberId, date).filter((i) => i.done).length
 
@@ -18,5 +24,5 @@ export const periodStats = (reports, lists, memberId, days) => {
   const mine = reports.filter((r) => r.memberId === memberId && days.includes(r.date))
   const sent = mine.filter((r) => r.submittedAt)
   const done = days.reduce((n, d) => n + finishedOn(lists, memberId, d), 0)
-  return { sent: sent.length, done, blockers: sent.filter((r) => r.blockers?.trim()).length }
+  return { sent: sent.length, done, blockers: sent.filter((r) => blockerOf(r)).length }
 }
