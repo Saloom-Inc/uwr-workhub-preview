@@ -180,5 +180,5 @@ await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l),
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
-console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 15 keyboard checks. No problems found.`)
+console.log(`Accessibility: ${PAGES.length} pages in light, dark and at 320px, and 16 keyboard checks. No problems found.`)
 process.exit(0)
