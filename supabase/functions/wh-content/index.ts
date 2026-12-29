@@ -231,10 +231,11 @@ Deno.serve(async (req) => {
   if (secret) {
     const { data } = await db.from('wh_settings').select('value').eq('key', 'cron_secret').maybeSingle()
     if (!data || data.value !== secret) return reply(401, { error: 'bad secret' })
-    // The database does not wait: answer now, finish in the background.
-    // deno-lint-ignore no-explicit-any
-    (globalThis as any).EdgeRuntime.waitUntil(contentRefresh().then(() => readCourses()).catch((e) => console.error(e)))
-    return reply(202, { started: true })
+    // Work first, answer after: work left for after the answer did not run (seen Dec 29). The database stops waiting; the work goes on.
+    try {
+      const { files } = await contentRefresh()
+      return reply(200, { files, ...await readCourses() })
+    } catch (e) { console.error(e); return reply(500, { error: 'failed' }) }
   }
 
   const user = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
