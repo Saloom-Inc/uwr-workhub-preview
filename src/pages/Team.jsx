@@ -44,8 +44,10 @@ function PersonArt({ n, busy }) {
 }
 
 export default function Team() {
-  const { members, tasks, trainings, content, add, update, remove, amOwner, canPreview, startPreview, me, previewing } = useStore()
+  const { members, tasks, trainings, content, add, update, remove, amOwner, canPreview, startPreview, me, previewing, myAccess } = useStore()
   const [editing, setEditing] = useState(null)
+  const [person, setPerson] = useState(null)
+  const mayEdit = myAccess === 'admin' // as in the database
   // Only the owner makes or changes admins (the database enforces this too). The owner always stays admin.
   const editingOwner = editing && editing !== 'new' && editing.isOwner
   const editingAdmin = editing && editing !== 'new' && editing.access === 'admin'
@@ -62,7 +64,7 @@ export default function Team() {
       <PageHeader
         title="Team"
         subtitle={`${members.length} people across ${teams.length} teams. People log in with their UWR Google or UWR Leave email.`}
-        action={<div className="flex flex-wrap items-center gap-2">{amOwner && <Link to="/access" className="btn-ghost"><KeyRound size={16} aria-hidden="true" /> Who can do what</Link>}<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button></div>}
+        action={<div className="flex flex-wrap items-center gap-2">{amOwner && <Link to="/access" className="btn-ghost"><KeyRound size={16} aria-hidden="true" /> Who can do what</Link>}{mayEdit && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button>}</div>}
       />
       {teams.map((team) => (
         <section key={team} className="mb-8">
@@ -75,7 +77,7 @@ export default function Team() {
               const items = content.filter((c) => c.ownerId === m.id && c.stage !== 'Published').length
               return (
                 <div key={m.id} className="cover-host anim-item lift panel relative flex flex-col">
-                  <button onClick={() => setEditing(m)} className="flex flex-1 items-stretch rounded-lg text-left">
+                  <button onClick={() => (mayEdit ? setEditing(m) : setPerson(m))} className="flex flex-1 items-stretch rounded-lg text-left">
                     <PersonArt n={members.indexOf(m)} busy={overdue > 0} />
                     <span className="flex min-w-0 flex-1 flex-col p-4">
                       <span className="font-display text-lg font-bold pr-20 leading-snug tracking-tight text-zinc-100">{m.name}</span>
@@ -104,6 +106,11 @@ export default function Team() {
           </div>
         </section>
       ))}
+      <Modal open={!!person} title={person?.name} onClose={() => setPerson(null)} width={420}>
+        {person && <dl className="space-y-3 text-sm">
+          {[['Job', person.role || 'No job title yet'], ['Team', [person.team, ...(person.alsoTeams || [])].join(', ')], ['Email', person.email && <a href={`mailto:${person.email}`} className="break-all text-brand-400 underline underline-offset-4">{person.email}</a>]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-zinc-500">{k}</dt><dd className="text-zinc-100">{v}</dd></div>)}
+        </dl>}
+      </Modal>
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}

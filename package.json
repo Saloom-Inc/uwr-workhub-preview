@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "test:ask": "node tests/ask.mjs",
     "test:a11y": "node tests/a11y.mjs"
   },
   "dependencies": {

@@ -58,4 +58,3 @@ const call = (fn) => async (job, more = {}) => {
 
 export const googleCall = call('wh-google')
 export const contentCall = call('wh-content')
-export const helpCall = call('wh-help')

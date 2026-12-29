@@ -1,14 +1,14 @@
-// The helper on every page: people ask how to do something and get the steps, with links.
-// With an Anthropic key on the server the answers come from Claude (supabase/functions/wh-help). Without one, or if it fails, from the list in guideList.js.
+// The helper on every page: people ask how to do something and get the steps, with links. The answers come from guideList.js, found by data/ask.js.
+// No AI service is behind it, because Mukhtar wants no paid AI.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { RotateCcw, SendHorizontal, X } from 'lucide-react'
 import Robot from './Robot'
 import { useStore } from '../data/store'
-import { AREAS, areaOf } from '../data/areas'
-import { canFollow, findGuides } from '../data/guide'
+import { areaOf } from '../data/areas'
+import { search } from '../data/ask'
+import { canFollow } from '../data/guide'
 import { GUIDES } from '../data/guideList'
-import { helpCall } from '../data/google'
 import { NAV_ITEMS, canSee } from '../data/nav'
 import { mayRequest } from '../data/requests'
 
@@ -30,50 +30,44 @@ function Answer({ text, onGo }) {
     : <K key={i} className={`space-y-1 pl-5 ${K === 'ol' ? 'list-decimal' : 'list-disc'}`}>{rows.map((r, n) => <li key={n}><Marks text={r} onGo={onGo} /></li>)}</K>))
 }
 
-/** The answer without AI: the steps that fit the words. */
-const fromList = (question, m) => {
-  const hits = findGuides(question), head = mayRequest(m)
-  if (!hits.length) return `I couldn’t find that. Try other words, for example “book a class” or “student report”.\n${m?.isOwner ? 'If WorkHub can’t do it yet, ask Claude to build it.' : head ? 'If WorkHub can’t do it yet, ask for it on [Requests](/requests).' : 'If WorkHub can’t do it yet, tell your head.'}`
-  const [g, ...rest] = hits
-  const page = NAV_ITEMS.find((n) => n.to === g.to.split('?')[0])
-  return [`**${g.title}**`, ...g.steps.map((s, i) => `${i + 1}. ${s}`),
-    canFollow(g, m) ? `[Open ${page.label}](${g.to})` : `You don’t have access to ${g.area ? areaOf(g.area).label : page.label} for this. ${head ? 'Ask for it on [Requests](/requests).' : 'Ask your head or Mukhtar.'}`,
-    rest.length ? `You can also ask about: ${rest.map((r) => r.title.toLowerCase()).join(', ')}.` : ''].filter(Boolean).join('\n')
+const pageOf = (to) => NAV_ITEMS.find((n) => n.to === to.split('?')[0])
+/** The answer as text, and other questions that are close to it. */
+const answerTo = (question, page, m) => {
+  const head = mayRequest(m), rest = question.toLowerCase().replace(/[^a-z ]/g, '').trim()
+  if (/^(hi|hello|hey|salam|good (morning|afternoon|evening))( there| bro)?$/.test(rest)) return { text: 'Hello! What do you want to do in WorkHub?', more: [] }
+  if (/^(ok |okay )?(thanks|thank you|thankyou|thx|ok|okay|great|got it|perfect)( bro| so much| a lot)?$/.test(rest)) return { text: 'You’re welcome. Ask me anytime.', more: [] }
+  const { hit, more } = search(question, page), others = more.map((d) => d.title)
+  if (!hit) return { more: others, text: `${others.length ? 'I’m not sure what you mean. Is it one of these?' : 'I don’t know that one. Try other words, for example “book a class” or “student report”.'}\n${m?.isOwner ? 'If WorkHub can’t do it yet, ask Claude to build it.' : head ? 'If WorkHub can’t do it yet, ask for it on [Requests](/requests).' : 'If it isn’t here, ask your head.'}` }
+  const dest = hit.to && pageOf(hit.to), may = hit.steps || hit.area ? canFollow(hit, m) : !dest || canSee(dest, m)
+  const last = may ? (dest && hit.page !== page ? `[Open ${dest.label}](${hit.to})` : '')
+    : dest?.owner ? '' : `You don’t have access to ${hit.area ? areaOf(hit.area).label : dest.label} for this. ${head ? 'Ask for it on [Requests](/requests).' : 'Ask your head or Mukhtar.'}`
+  return { more: others, text: [`**${hit.title}**`, hit.steps ? hit.steps.map((x, n) => `${n + 1}. ${x}`).join('\n') : hit.text, last].filter(Boolean).join('\n') }
 }
 
 const STARTERS = ['Book a class', 'Fill in a class report with feedback', 'Free trials', 'Add an enquiry', 'Plan posts', 'Find teaching files', 'Start a project', 'Give a task to someone', 'Own to-do list with subtasks', 'End-of-day report', 'Meeting minutes and actions']
 
+const Choices = ({ titles, onAsk }) => <ul className="flex flex-col items-start gap-2">{titles.map((t) => <li key={t}><button type="button" onClick={() => onAsk(t)} className="min-h-8 rounded-full bg-zinc-800 px-3.5 py-1.5 text-left text-sm text-zinc-100 transition-colors hover:bg-zinc-700">{t}</button></li>)}</ul>
+
 export default function AskWorkHub() {
-  const { myself, live, level, previewing } = useStore()
+  const { myself, previewing } = useStore()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [chat, setChat] = useState([])
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [ai, setAi] = useState(null)
-  const opener = useRef(null), input = useRef(null), end = useRef(null), turn = useRef(0)
+  const opener = useRef(null), input = useRef(null), end = useRef(null)
 
   useEffect(() => { if (open) input.current?.focus() }, [open])
-  useEffect(() => { if (open && live && ai === null) helpCall('status').then((d) => setAi(!!d?.ai)).catch(() => setAi(false)) }, [open, live, ai])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [chat, busy])
+  // Show the start of the newest answer, under its question.
+  useEffect(() => { end.current?.scrollIntoView({ block: 'start' }) }, [chat])
 
   const close = () => { setOpen(false); opener.current?.focus() }
-  const ask = async (question) => {
+  const ask = (question) => {
     const q = question.trim()
-    if (!q || busy) return
-    const mine = ++turn.current, next = [...chat, { role: 'user', content: q }]
-    setChat(next); setText(''); setBusy(true)
-    let answer = ''
-    if (live && ai !== false) {
-      try {
-        answer = (await helpCall('ask', { messages: next.map(({ role, content }) => ({ role, content })), page: `/${pathname.split('/')[1]}`, head: mayRequest(myself), levels: Object.fromEntries(AREAS.map((a) => [a.key, level(a.key)])) })).answer
-      } catch (e) { if (/lot of questions/.test(e.message)) answer = e.message }
-    }
-    if (mine !== turn.current) return // cleared meanwhile
-    setChat([...next, { role: 'assistant', content: answer || fromList(q, myself) }]); setBusy(false)
+    if (!q) return
+    setChat([...chat, { q, ...answerTo(q, `/${pathname.split('/')[1]}`, myself) }]); setText('')
     input.current?.focus()
   }
-  const clear = () => { turn.current++; setChat([]); setBusy(false); input.current?.focus() }
+  const clear = () => { setChat([]); input.current?.focus() }
   // On a phone the panel covers the page, so a link closes it. On a wider screen it stays, so the steps can be followed.
   const onGo = () => { if (window.innerWidth < 640) setOpen(false) }
   const starters = STARTERS.map((t) => GUIDES.find((g) => g.title === t)).filter((g) => g && canFollow(g, myself) && canSee(NAV_ITEMS.find((n) => n.to === g.to.split('?')[0]), myself)).slice(0, 5)
@@ -94,20 +88,23 @@ export default function AskWorkHub() {
           </header>
           <div className="flex-1 overflow-y-auto p-4 text-sm leading-relaxed text-zinc-200" tabIndex={0} role="region" aria-label="Questions and answers">
             <p>What do you want to do? Write it in your own words and I’ll show you the steps.</p>
-            {!chat.length && starters.length > 0 && <ul className="mt-3 flex flex-col items-start gap-2">{starters.map((g) => <li key={g.title}><button type="button" onClick={() => ask(g.title)} className="min-h-8 rounded-full bg-zinc-800 px-3.5 py-1.5 text-left text-sm text-zinc-100 transition-colors hover:bg-zinc-700">{g.title}</button></li>)}</ul>}
+            {!chat.length && starters.length > 0 && <div className="mt-3"><Choices titles={starters.map((g) => g.title)} onAsk={ask} /></div>}
             <div role="log" aria-label="Chat" className="mt-4 space-y-4">
-              {chat.map((m, i) => (m.role === 'user' ? <p key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-lg bg-sun px-3.5 py-2 text-on-sun"><span className="sr-only">You: </span>{m.content}</p>
-                : <div key={i} className="space-y-2 break-words"><span className="sr-only">WorkHub: </span><Answer text={m.content} onGo={onGo} /></div>))}
-              {busy && <p className="text-zinc-500">Looking it up…</p>}
+              {chat.map((m, i) => (
+                <div key={i} ref={i === chat.length - 1 ? end : null} className="scroll-mt-3 space-y-3">
+                  <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-lg bg-sun px-3.5 py-2 text-on-sun"><span className="sr-only">You: </span>{m.q}</p>
+                  <div className="space-y-2 break-words"><span className="sr-only">WorkHub: </span><Answer text={m.text} onGo={onGo} /></div>
+                  {m.more.length > 0 && <div><p className="mb-1.5 text-xs text-zinc-500">{m.text.startsWith('**') ? 'You can also ask' : 'Press the one you mean'}</p><Choices titles={m.more} onAsk={ask} /></div>}
+                </div>
+              ))}
             </div>
-            <span ref={end} />
           </div>
           <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="border-t border-zinc-700/70 p-3">
             <div className="flex items-end gap-2">
               <textarea ref={input} rows={1} maxLength={1000} aria-label="Your question" placeholder="How do I…" className="input field-sizing-content max-h-28 min-h-10 flex-1 resize-none" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text) } }} />
-              <button type="submit" disabled={busy || !text.trim()} aria-label="Send question" className="btn-primary h-10 w-10 shrink-0 justify-center p-0"><SendHorizontal size={17} /></button>
+              <button type="submit" disabled={!text.trim()} aria-label="Send question" className="btn-primary h-10 w-10 shrink-0 justify-center p-0"><SendHorizontal size={17} /></button>
             </div>
-            <p className="mt-2 text-xs text-zinc-500">{ai ? 'Answers come from AI and can be wrong. Don’t write parents’ or students’ details here.' : 'It finds the steps by your words. It can’t see your classes or students.'}{previewing ? ' You are previewing someone else.' : ''}</p>
+            <p className="mt-2 text-xs text-zinc-500">It knows how WorkHub works. It can’t look up your classes or students.{previewing ? ' You are previewing someone else.' : ''}</p>
           </form>
         </section>
       )}
