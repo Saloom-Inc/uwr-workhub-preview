@@ -11,7 +11,7 @@ import { FilterBar, IssueList, TypeIcon, useIssueFilter, useOpenIssue, SubtaskCo
 import { openCreate } from '../components/CreateIssue'
 import { TASK_STATUSES, TYPE_STYLE } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
-import { projectChain, projectFields } from './projectFields'
+import { projectFields } from './projectFields'
 
 const VIEWS = [['board', 'Board', Columns3], ['list', 'List', List], ['timeline', 'Timeline', GanttChart]]
 
@@ -67,7 +67,6 @@ export default function ProjectDetail() {
   const counted = projectTasks.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask') // same count as the project card
   const done = counted.filter((t) => t.status === 'Done').length
   const canAdd = canAddIssue(id, '', 'Task')
-  const above = projectChain(members, project.ownerId)
   const setView = (v) => { const n = new URLSearchParams(params); n.set('view', v); setParams(n) }
 
   return (
@@ -83,7 +82,6 @@ export default function ProjectDetail() {
           </div>
         }
       >
-        {project.ownerId && above.length > 0 && <p className="mt-2 text-sm font-medium text-inherit">Lead: {memberName(project.ownerId)}. Above the lead: {above.join(', then ')}.</p>}
         {project.description && <p className="mt-2 max-w-xl text-sm font-medium text-inherit">{project.description}</p>}
       </PageHeader>
 

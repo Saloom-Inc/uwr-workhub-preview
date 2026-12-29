@@ -5,7 +5,7 @@ import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, Pills, RecordForm, EmptyState, Ring } from '../components/ui'
 import { TEAMS } from '../data/constants'
 import { PROJECT_TYPES, planFor, taskCount } from '../data/projectTypes'
-import { projectFields, projectHeads } from './projectFields'
+import { projectFields } from './projectFields'
 import { dueLabel } from '../data/dates'
 
 /** A building plan: the project's key in big letters, and beams that go up as its tasks get done. */
@@ -26,7 +26,6 @@ function ProjectCover({ p, pct }) {
   )
 }
 
-const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 const TYPE_ICON = { blank: [Square, '#ffcf45'], research: [FlaskConical, '#8ccbf5'], patent: [Lightbulb, '#c3b3f5'], content: [BookOpen, '#ffab7a'] }
 
 /** Pick the kind of project first; it brings its own stages and first issues. */
@@ -70,7 +69,7 @@ function NewProject({ onClose }) {
         </div>
         {type.stages.length > 0 && <p className="mb-5 text-sm text-zinc-400">Adds {taskCount(type)} tasks in {type.stages.length} stages: {type.stages.map(([s]) => s).join(', ')}. Due dates are spread between the start and due date, or over {type.days} days if you leave them empty. You can change or delete anything later.</p>}
         {type.key === 'patent' && <p className="mb-5 rounded-lg bg-sun/25 px-3 py-2 text-sm text-zinc-200">Everyone with “Can view” in Projects can open this project. Keep the invention details in a private Drive folder, not here, until it is filed.</p>}
-        {mine && <p className="mb-5 text-sm text-zinc-300">You will lead this project: you add its issues and tasks and give them to people. {list(projectHeads(members, me))} can see and change it too.</p>}
+        {mine && <p className="mb-5 text-sm text-zinc-300">You will lead this project: you add its issues and tasks and give them to people.</p>}
         <RecordForm key={type.key === 'blank' ? 'blank' : 'typed'} fields={projectFields(members, mine)} initial={{ ownerId: me || '', status: 'Planning', team: type.key === 'blank' ? 'Operations' : 'Technical' }} submitLabel="Create project" onSubmit={create} />
       </>)}
     </Modal>
