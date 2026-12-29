@@ -17,7 +17,7 @@ const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/p
   '/students', '/students/st1', '/students/st1/report', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sales?tab=leads', '/sales?tab=pipeline',
   '/marketing', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
-  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/requests?check=steps', '/projects/p1', '/workshops?check=look',
+  '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/requests?check=steps', '/students?check=ask', '/projects/p1', '/workshops?check=look',
   '/sales?tab=actions', '/marketing?tab=content', '/marketing?tab=activities', '/marketing?tab=website', '/projects/p1?view=list', '/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
@@ -25,6 +25,7 @@ const asContentHead = async (page) => { await page.evaluate(() => sessionStorage
 const STATES = {
   '/requests?check=approve': async (page) => { await page.getByRole('button', { name: /^Approve Comp/ }).click(); await page.getByRole('dialog').waitFor() },
   '/requests?check=head': asContentHead,
+  '/students?check=ask': async (page) => { await page.getByRole('button', { name: 'Ask', exact: true }).click(); await page.getByRole('button', { name: 'Book a class', exact: true }).click(); await page.getByRole('link', { name: 'Open Sessions' }).waitFor() },
   '/requests?check=steps': async (page) => { await asContentHead(page); await page.getByRole('button', { name: 'New request' }).click(); await page.getByLabel('What should WorkHub do').fill('Add a new enquiry from a parent') },
   '/requests?check=ask': async (page) => { await asContentHead(page); await page.getByRole('button', { name: 'New request' }).click(); await page.getByRole('button', { name: 'Access to a page' }).click() },
   '/schools/sg1?check=log': async (page) => { await page.getByRole('button', { name: 'Add session report' }).click(); await page.getByRole('checkbox', { name: 'Maya S.' }).uncheck() },
@@ -115,6 +116,11 @@ async function keyboard() {
     const held = await page.evaluate(() => !!document.activeElement.closest('[role=dialog]'))
     await page.getByRole('button', { name: 'Close' }).focus(); await press('Escape')
     return inside && held && !await page.locator('[role=dialog]').count() && await focused() === title
+  })
+  await step('the helper opens, answers and gives focus back', async () => {
+    await page.getByRole('button', { name: 'Ask', exact: true }).focus(); await press('Enter'); await page.keyboard.type('student report'); await press('Enter')
+    const ok = await page.getByRole('log').getByRole('link', { name: 'Open Students' }).count() === 1; await press('Escape')
+    return ok && /Ask/.test(await focused())
   })
   await step('search opens, picks with arrows and returns focus', async () => {
     const b = page.getByRole('button', { name: /Search or jump/ }); await b.focus(); await press('Enter')

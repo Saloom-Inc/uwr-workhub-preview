@@ -43,6 +43,7 @@ import { TrialReportDue } from './components/TrialDialogs'
 import { useStore } from './data/store'
 import { logout } from './components/AuthGate'
 import Inbox from './components/Inbox'
+import AskWorkHub from './components/AskWorkHub'
 import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setStill, setTheme, useStill } from './data/theme'
 import { today } from './data/dates'
@@ -197,7 +198,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.4.1</span>
+            <span>v5.5</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -226,7 +227,7 @@ export default function App() {
           ))}
         </nav>
         <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
-          <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-16 pt-3 sm:px-6 lg:px-8">
+          <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-28 pt-3 sm:px-6 lg:px-8">
           {/* Whatever page is printed or saved as PDF carries the logos. A student report has them already. */}
           {!pathname.endsWith('/report') && <Letterhead printOnly />}
           {error && (
@@ -287,6 +288,7 @@ export default function App() {
         <CreateIssue />
         <CommandPalette />
         <Shortcuts />
+        {!loading && <AskWorkHub />}
       </div>
     </div>
     </ClickSpark>
