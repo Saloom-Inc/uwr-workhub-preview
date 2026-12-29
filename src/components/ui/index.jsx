@@ -107,7 +107,8 @@ export function Modal({ open, title, onClose, children, width = 520 }) {
  * Generic form driven by a field list.
  * field: { name, label, type: 'text'|'textarea'|'date'|'time'|'number'|'select', options: [values] or [{value,label}], full }
  */
-export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 'Save' }) {
+/** readOnly shows the same record without a way to change it. */
+export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 'Save', readOnly }) {
   const handle = (e) => {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
@@ -115,7 +116,7 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
     onSubmit(data)
   }
   return (
-    <form onSubmit={handle} className="grid grid-cols-2 gap-3">
+    <form onSubmit={handle}><fieldset disabled={readOnly} className="grid min-w-0 grid-cols-2 gap-3">
       {fields.map((f) => (
         f.type === 'checks' ? (
           <fieldset key={f.name} className="col-span-2">
@@ -145,11 +146,11 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
           )}
         </div>
       ))}
-      <div className="col-span-2 mt-2 flex items-center justify-between">
+      {!readOnly && <div className="col-span-2 mt-2 flex items-center justify-between">
         {onDelete ? <button type="button" onClick={onDelete} className="btn text-rose-400 hover:bg-rose-500/10">Delete</button> : <span />}
         <button type="submit" className="btn-primary">{submitLabel}</button>
-      </div>
-    </form>
+      </div>}
+    </fieldset></form>
   )
 }
 

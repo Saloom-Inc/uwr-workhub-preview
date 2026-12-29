@@ -232,19 +232,20 @@ export function TrialCard({ t, onReport, onOpen }) {
 
 /** Sales: where the trial of this enquiry stands. */
 export function LeadTrial({ lead, onRequest }) {
-  const { trials, update, memberName } = useStore()
+  const { trials, update, memberName, mayEdit } = useStore()
+  const edits = mayEdit('leads', lead)
   const courseName = useCourseName()
   const t = trialOf(trials, lead.id)
   const [asking, setAsking] = useState(false)
   const again = !t || ['Cancelled', 'No-show'].includes(t.status)
-  if (!t && ['Paid', 'Active', 'Lost'].includes(lead.status)) return null
+  if (!t && (!edits || ['Paid', 'Active', 'Lost'].includes(lead.status))) return null
   const where = t?.date ? `${slotText(t)} with ${memberName(t.trainerId)}${t.location ? `, ${t.location}` : ''}` : ''
   return (
     <section aria-labelledby="lead-trial" className="mb-5 rounded-lg bg-white/[0.04] p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="lead-trial" className="flex items-center gap-2 font-semibold text-zinc-100">Free trial {t && <Badge value={t.status} />}</h3>
-        {again && <button type="button" className="btn-primary" onClick={onRequest}>{t ? 'Request another trial' : 'Request trial'}</button>}
-        {isOpenTrial(t) && !asking && <button type="button" className="min-h-7 font-medium text-rose-400 hover:underline" onClick={() => setAsking(true)}>Cancel trial</button>}
+        {again && edits && <button type="button" className="btn-primary" onClick={onRequest}>{t ? 'Request another trial' : 'Request trial'}</button>}
+        {isOpenTrial(t) && edits && !asking && <button type="button" className="min-h-7 font-medium text-rose-400 hover:underline" onClick={() => setAsking(true)}>Cancel trial</button>}
       </div>
       {t?.status === 'Requested' && <p className="mt-1 text-zinc-400">{courseName(t.courseId) || 'Course not chosen yet'}. Operations is choosing a trainer and time.</p>}
       {t?.status === 'Booked' && <p className="mt-1 text-zinc-300">{where}. Tell the parent.</p>}

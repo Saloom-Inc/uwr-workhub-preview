@@ -5,7 +5,7 @@ import { useOpenParam } from '../components/useOpenParam'
 import { PhoneCall, Users, Target, FileText, ListChecks, LayoutGrid, Inbox, CheckCircle2, Banknote, AlertTriangle, Clock, MessageCircle, Search } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, Avatar, Modal, RecordForm } from '../components/ui'
-import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
+import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions, useRights } from '../components/growth'
 import { LEAD_STATUSES, LEAD_SOURCES, REASONS_LOST, OPEN_LEAD } from '../data/constants'
 import { LeadTrial, RequestTrial } from '../components/TrialDialogs'
 import { callBy, canRequest, isOpenTrial, trialOf } from '../data/trials'
@@ -54,8 +54,9 @@ function useLeadFields() {
 const fromLeadForm = (d) => ({ ...d, fee: d.fee === 0 || d.fee === '' ? '' : Number(d.fee), nextFollowUp: ['Paid', 'Active', 'Lost'].includes(d.status) ? '' : d.nextFollowUp })
 
 function LeadRow({ l, programName, onOpen, onTrial }) {
-  const { update, memberName, me, trials } = useStore()
+  const { update, memberName, me, trials, mayEdit } = useStore()
   const trial = trialOf(trials, l.id)
+  const edits = mayEdit('leads', l)
   const canAsk = canRequest(l, trial)
   const t0 = today()
   const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0
@@ -68,11 +69,11 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
       </button>
       <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : canAsk && l.status === 'Trial booked' ? 'Trial not requested' : l.status} />
       <div className="flex items-center gap-1">
-        {canAsk && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
+        {canAsk && edits && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
         {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={14} /></a>}
         {l.phone && <a href={waLink(l.phone, text)} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template"><MessageCircle size={14} /></a>}
-        {l.status === 'New' && <button onClick={() => update('leads', l.id, { status: 'Contacted', nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Contacted</button>}
-        <button onClick={() => update('leads', l.id, { nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" title="Move the follow-up 2 days on">+2 days</button>
+        {edits && l.status === 'New' && <button onClick={() => update('leads', l.id, { status: 'Contacted', nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Contacted</button>}
+        {edits && <button onClick={() => update('leads', l.id, { nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" title="Move the follow-up 2 days on">+2 days</button>}
       </div>
     </li>
   )
@@ -80,7 +81,7 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
 
 /** Trials the trainer has reported on: the parent is called within 48 hours. */
 function TrialCalls({ rows, openLead }) {
-  const { courses, update, memberName, me } = useStore()
+  const { courses, update, memberName, me, mayEdit } = useStore()
   return (
     <section aria-labelledby="trial-calls" className="anim-item panel p-5">
       <h2 id="trial-calls" className="font-display text-base font-bold tracking-tight text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
@@ -96,7 +97,7 @@ function TrialCalls({ rows, openLead }) {
             <div className="flex items-center gap-1">
               {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call" aria-label={`Call ${l.parentName}`}><PhoneCall size={14} /></a>}
               {l.phone && <a href={waLink(l.phone, TEMPLATES.trial(l, course || 'robotics', memberName(me)))} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template" aria-label={`WhatsApp ${l.parentName}`}><MessageCircle size={14} /></a>}
-              <button onClick={() => update('leads', l.id, { status: 'Follow-up', nextFollowUp: addDaysIso(today(), 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" aria-label={`Called ${l.parentName}`}>Called</button>
+              {mayEdit('leads', l) && <button onClick={() => update('leads', l.id, { status: 'Follow-up', nextFollowUp: addDaysIso(today(), 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" aria-label={`Called ${l.parentName}`}>Called</button>}
             </div>
           </li>
         )
@@ -176,7 +177,7 @@ function Today({ openLead, onTrial }) {
 }
 
 function Pipeline({ openLead, moveLead }) {
-  const { leads, programs } = useStore()
+  const { leads, programs, mayEdit } = useStore()
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? ''
   const cols = [...OPEN_LEAD, 'Paid']
   const since = addDaysIso(today(), -60)
@@ -196,7 +197,7 @@ function Pipeline({ openLead, moveLead }) {
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className={`text-[11px] ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
-                    <select value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px]" aria-label="Move to">
+                    <select disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px]" aria-label="Move to">
                       {LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </div>
@@ -212,7 +213,7 @@ function Pipeline({ openLead, moveLead }) {
 }
 
 function LeadLog({ onTrial, moveLead, saveLead }) {
-  const { leads, programs, memberName } = useStore()
+  const { leads, programs, memberName, mayEdit } = useStore()
   const fields = useLeadFields()
   const { programOpts } = useOptions()
   const asked = useSearchParams()[0].get('status')
@@ -243,7 +244,7 @@ function LeadLog({ onTrial, moveLead, saveLead }) {
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
         { key: 'source', label: 'Source' },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },
-        { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
+        { key: 'status', label: 'Status', render: (l) => <select aria-label={`Status of ${l.parentName}`} disabled={!mayEdit('leads', l)} value={l.status} onClick={(e) => e.stopPropagation()} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-36 py-0 text-xs">{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
         { key: 'nextFollowUp', label: 'Next follow-up', render: (l) => (isOpen(l) ? (l.nextFollowUp ? <span className={l.nextFollowUp < t0 ? 'font-medium text-rose-400' : l.nextFollowUp === t0 ? 'font-medium text-amber-400' : ''}>{fmtDate(l.nextFollowUp)}</span> : <span className="text-xs font-medium text-amber-400">Missing</span>) : <span className="text-zinc-500">–</span>) },
         { key: 'fee', label: 'Fee', render: (l) => (l.fee ? aed(l.fee) : '–') },
         { key: 'reasonLost', label: 'Reason lost', render: (l) => (l.status === 'Lost' ? l.reasonLost || <span className="text-xs text-amber-400">Add reason</span> : '') },
@@ -252,8 +253,7 @@ function LeadLog({ onTrial, moveLead, saveLead }) {
 }
 
 export default function Sales() {
-  const { leads, trials, update, add } = useStore()
-  const [tab, setTab] = useTab(TABS)
+  const { leads, trials, update, add, sees } = useStore()
   const [month, setMonth] = useState(monthStart())
   const [leadId, setLeadId] = useOpenParam('lead')
   const lead = leads.find((l) => l.id === leadId) || null
@@ -261,7 +261,9 @@ export default function Sales() {
   const [asking, setAsking] = useState(null)
   const fields = useLeadFields()
   const due = followUpsDue(leads).length + uncontacted(leads).filter((l) => !l.nextFollowUp || l.nextFollowUp > today()).length
-  const tabs = TABS.map((t) => (t.key === 'today' ? { ...t, count: due } : t))
+  // Targets and the team's weekly report are for people who see all of Sales.
+  const tabs = TABS.filter((t) => sees('sales') || !['targets', 'report'].includes(t.key)).map((t) => (t.key === 'today' ? { ...t, count: due } : t))
+  const [tab, setTab] = useTab(tabs)
   // Choosing "Trial booked" without a trial opens the request, so Operations always hears about it.
   const wantsTrial = (row, status) => status === 'Trial booked' && (!row || canRequest({ ...row, status }, trialOf(trials, row.id)))
   const moveLead = (l, status) => { if (wantsTrial(l, status)) setAsking(l); else update('leads', l.id, { status }) }
@@ -295,12 +297,13 @@ export default function Sales() {
   )
 }
 
-function LeadModal({ lead, onTrial, onClose, fields, save }) {
+function LeadModal({ lead, onTrial, onClose, fields: allFields, save }) {
   const { remove } = useStore()
+  const { edits, deletes, fields } = useRights('leads', allFields)
   return (
     <Modal open={!!lead} title={lead?.parentName || 'Lead'} onClose={onClose}>
       {lead?.id && <LeadTrial lead={lead} onRequest={() => onTrial(lead)} />}
-      {lead && <RecordForm fields={fields} initial={lead} onSubmit={save} onDelete={() => { remove('leads', lead.id); onClose() }} />}
+      {lead && <RecordForm fields={fields} initial={lead} onSubmit={save} readOnly={!edits(lead)} onDelete={deletes(lead) ? () => { remove('leads', lead.id); onClose() } : undefined} />}
     </Modal>
   )
 }

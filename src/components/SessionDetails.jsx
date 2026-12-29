@@ -86,7 +86,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
 }
 
 export function TrialDetails({ t, onClose, onChange, onReport }) {
-  const { courses, students, memberName, can, inGrowth, me } = useStore()
+  const { courses, students, leads, memberName, can, me } = useStore()
   const runs = can('classes')
   const course = courses.find((c) => c.id === t.courseId), fit = courses.find((c) => c.id === t.fitCourseId)
   const mayReport = (runs || t.trainerId === me) && (trialDue(t) || ['Done', 'No-show'].includes(t.status))
@@ -97,7 +97,7 @@ export function TrialDetails({ t, onClose, onChange, onReport }) {
         <Row label="Status"><Badge value={t.status} /></Row>
         <Row label="When">{t.date && when(t)}</Row>
         <Row label="Child">{[t.childName, t.grade].filter(Boolean).join(', ')}</Row>
-        <Row label="Parent">{t.parentName && (inGrowth ? <Link to={`/sales?lead=${t.leadId}`} className={LINK}>{t.parentName}, open the enquiry</Link> : t.parentName)}</Row>
+        <Row label="Parent">{t.parentName && (leads.some((l) => l.id === t.leadId) ? <Link to={`/sales?lead=${t.leadId}`} className={LINK}>{t.parentName}, open the enquiry</Link> : t.parentName)}</Row>
         <Row label="Course">{course ? <Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link> : 'Not chosen yet'}</Row>
         <Row label="Trainer">{t.trainerId && <Person name={memberName(t.trainerId)} />}</Row>
         <Row label="Place">{t.location && <Place text={t.location} />}</Row>

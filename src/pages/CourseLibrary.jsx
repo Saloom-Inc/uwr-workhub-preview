@@ -151,7 +151,7 @@ function CardMenu({ course, onEdit, onDelete }) {
       {open && (
         <div className="anim-pop panel absolute right-0 top-11 w-44 p-1.5 shadow-xl">
           <button className={`${item} text-zinc-200 hover:bg-white/[0.06]`} onClick={() => { setOpen(false); onEdit() }}><Pencil size={14} /> Edit</button>
-          <button className={`${item} text-rose-300 hover:bg-rose-500/10`} onClick={() => { setOpen(false); onDelete() }}><Trash2 size={14} /> Delete</button>
+          {onDelete && <button className={`${item} text-rose-300 hover:bg-rose-500/10`} onClick={() => { setOpen(false); onDelete() }}><Trash2 size={14} /> Delete</button>}
         </div>
       )}
     </div>
@@ -189,8 +189,9 @@ function CourseCard({ course: c, students = 0, runs, onEdit, onDelete }) {
 const isOnline = (c) => /online/i.test(c.format || '')
 
 export default function CourseLibrary() {
-  const { courses, programs, can } = useStore()
-  const runs = can('courses')
+  const { courses, programs, can, sees, heads, enrolments, trials, me } = useStore()
+  const runs = can('courses'), all = sees('courses')
+  const taught = new Set([...enrolments, ...trials].filter((x) => x.trainerId === me).flatMap((x) => [x.courseId, x.fitCourseId]))
   const stats = useCourseStats()
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('')
@@ -198,7 +199,7 @@ export default function CourseLibrary() {
   const [program, setProgram] = useState('')
   const [deleting, setDeleting] = useState(null)
   const [edit, modal] = useCourseEditor()
-  const visible = courses.filter((c) => runs || c.published !== false)
+  const visible = courses.filter((c) => (all || taught.has(c.id)) && (runs || c.published !== false))
   const levelOf = (c) => (LEVELS.includes(c.level) ? c.level : 'Other')
   const levels = [...LEVELS, 'Other'].filter((l) => visible.some((c) => levelOf(c) === l))
   const usedPrograms = programs.filter((p) => visible.some((c) => c.programId === p.id))
@@ -237,7 +238,7 @@ export default function CourseLibrary() {
         <AnimatePresence mode="popLayout" initial={false}>
           {list.map((c) => (
             <motion.li key={c.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
-              <CourseCard course={c} students={stats[c.id]?.students} runs={runs} onEdit={() => edit(c)} onDelete={() => setDeleting(c)} />
+              <CourseCard course={c} students={stats[c.id]?.students} runs={runs} onEdit={() => edit(c)} onDelete={heads('courses') ? () => setDeleting(c) : null} />
             </motion.li>
           ))}
         </AnimatePresence>
@@ -285,9 +286,9 @@ function OverviewCheck({ course: c }) {
 export function CourseSheet() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { courses, programs, students, enrolments, sessions, memberName, can, amTrainer } = useStore()
+  const { courses, programs, students, enrolments, sessions, memberName, can, sees, heads, amTrainer } = useStore()
   const runs = can('courses')
-  const canTeach = can('classes') || amTrainer
+  const canTeach = sees('classes') || amTrainer
   const stats = useCourseStats()
   const [edit, modal] = useCourseEditor()
   const [deleting, setDeleting] = useState(false)
@@ -340,7 +341,7 @@ export function CourseSheet() {
         <Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} />
         {runs && <span className="ml-auto flex items-center gap-2">
           <Button label="Edit" icon={<Pencil size={15} />} onClick={() => edit(c)} />
-          <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={15} /> Delete</button>
+          {heads('courses') && <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={15} /> Delete</button>}
         </span>}
       </div>
 

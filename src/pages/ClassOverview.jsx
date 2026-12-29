@@ -14,8 +14,8 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
 )
 
 export default function ClassOverview() {
-  const { students: allStudents, enrolments: allEnrolments, sessions: allSessions, courses, availability, members, memberName, can, me, dailyReports = [], dayLists = [], seesDay } = useStore()
-  const runs = can('classes')
+  const { students: allStudents, enrolments: allEnrolments, sessions: allSessions, courses, availability, members, memberName, sees, me, dailyReports = [], dayLists = [], seesDay } = useStore()
+  const runs = sees('classes')
   // Someone who plans the year or registers for competitions reads more students than their own; this page is about their own.
   const own = (rows) => (runs ? rows : rows.filter((r) => r.trainerId === me))
   const enrolments = own(allEnrolments), sessions = own(allSessions)

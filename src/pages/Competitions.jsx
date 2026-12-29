@@ -92,7 +92,7 @@ function Group({ title, sub, list, teams, mayEdit, mayMove, children }) {
 
 export function CompetitionDetail() {
   const { id } = useParams()
-  const { competitions, compTeams, entries, add, update, remove, can, me, memberName } = useStore()
+  const { competitions, compTeams, entries, add, update, remove, can, heads, me, memberName } = useStore()
   const runs = can('competitions')
   const [mode, setMode] = useState('')
   const [team, setTeam] = useState(null)
@@ -131,7 +131,7 @@ export function CompetitionDetail() {
       </div>
       <Modal open={mode === 'edit'} title="Edit competition" onClose={() => setMode('')}>
         <RecordForm fields={fields(coaches)} initial={c} onSubmit={async (d) => { if (await update('competitions', id, d)) setMode('') }}
-          onDelete={async () => { if (window.confirm(`Delete ${c.name} with its teams and its list of ${many(mine.length, 'student')}? The students themselves stay.`) && await remove('competitions', id)) navigate('/competitions') }} />
+          onDelete={!heads('competitions') ? undefined : async () => { if (window.confirm(`Delete ${c.name} with its teams and its list of ${many(mine.length, 'student')}? The students themselves stay.`) && await remove('competitions', id)) navigate('/competitions') }} />
       </Modal>
       <Modal open={!!team} title={team?.id ? 'Edit team' : 'Add team'} onClose={() => setTeam(null)}>
         <RecordForm initial={team || {}} submitLabel={team?.id ? 'Save' : 'Add team'}

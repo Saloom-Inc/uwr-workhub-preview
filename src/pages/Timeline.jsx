@@ -11,7 +11,7 @@ import { TEAMS } from '../data/constants'
 const TEAM_COLOR = { Operations: '#f59e0b', Technical: '#2f8cff', Sales: '#0a7a4c', Marketing: '#ea5338' }
 
 export default function PortfolioTimeline() {
-  const { projects, tasks, update, memberName, issueKey, canAddIssue } = useStore()
+  const { projects, tasks, update, memberName, issueKey, canAddIssue, mayChangeTask, can, me } = useStore()
   const [open, setOpen] = useState({})
   const [team, setTeam] = useState('All')
   const [hideDone, setHideDone] = useState(true)
@@ -27,13 +27,13 @@ export default function PortfolioTimeline() {
     items: shown.flatMap((p) => {
       const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic' && t.type !== 'Subtask')
       const row = {
-        id: 'p:' + p.id, project: p, label: `${p.key} ${p.name}`, start: p.start || '', end: p.due || '',
+        id: 'p:' + p.id, project: p, locked: !(can('projects') || p.ownerId === me), label: `${p.key} ${p.name}`, start: p.start || '', end: p.due || '',
         color: TEAM_COLOR[p.team] || '#2f8cff', progress: pt.length ? pt.filter((t) => t.status === 'Done').length / pt.length : 0,
         done: p.status === 'Completed', expandable: true, expanded: !!open[p.id], avatar: <Avatar name={memberName(p.ownerId)} size="h-5 w-5" />,
         ...(canAddIssue(p.id, '', 'Task') && { onAdd: () => openCreate({ projectId: p.id }), addLabel: `Add a task to ${p.name}`, addShown: true }),
       }
       if (!open[p.id]) return [row]
-      const kids = issueTimelineGroups(tasks.filter((t) => t.projectId === p.id), { by: 'epic', memberName, issueKey, tasks, canAddIssue })
+      const kids = issueTimelineGroups(tasks.filter((t) => t.projectId === p.id), { by: 'epic', memberName, issueKey, tasks, canAddIssue, mayChangeTask })
         .flatMap((g) => g.items).map((i) => ({ ...i, depth: (i.depth || 0) + 1 }))
       return [row, ...kids]
     }),

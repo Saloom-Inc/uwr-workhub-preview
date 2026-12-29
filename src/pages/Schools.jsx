@@ -18,7 +18,7 @@ const names = (text) => [...new Set(text.split(/[\n,;]+/).map((t) => t.trim()).f
 
 /** Set up or change a group. Only whoever is in charge of schools gets here. */
 function GroupForm({ group, kind, onClose }) {
-  const { members, add, update, remove, schoolLogs, error } = useStore()
+  const { members, add, update, remove, schoolLogs, error, heads } = useStore()
   const navigate = useNavigate()
   const activity = kind === 'activity'
   const [f, setF] = useState(() => ({ school: '', name: '', grades: '', start: '', end: '', startDate: today(), endDate: '', reportEvery: 'week', status: 'Active', note: '', trainerIds: [], days: [], ...group, students: (group?.students || []).join('\n') }))
@@ -58,7 +58,7 @@ function GroupForm({ group, kind, onClose }) {
         <div className="col-span-2"><label className="label" htmlFor="sg-note">Notes for the trainers (optional)</label><textarea id="sg-note" rows={2} className="input" value={f.note} onChange={set('note')} placeholder="Room, contact at the school, where the kits are" /></div>
         {problem && <div className="col-span-2"><Problem>{problem}</Problem></div>}
         {asking ? <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Delete this with its {many(reports, 'report')}, photos and files? This can’t be undone.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await remove('schoolGroups', group.id)) navigate('/schools') }}>Yes, delete it</button></span></div>
-          : <div className="col-span-2 flex items-center justify-between gap-2">{group ? <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}>Delete</button> : <span />}<button type="submit" className="btn-primary">{group ? 'Save' : 'Add'}</button></div>}
+          : <div className="col-span-2 flex items-center justify-between gap-2">{group && heads('schools') ? <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}>Delete</button> : <span />}<button type="submit" className="btn-primary">{group ? 'Save' : 'Add'}</button></div>}
       </form>
     </Modal>
   )
@@ -152,8 +152,8 @@ function LogForm({ group: g, log: opened, date, onClose }) {
 }
 
 export default function Schools() {
-  const { schoolGroups, schoolLogs, can, memberName } = useStore()
-  const runs = can('schools')
+  const { schoolGroups, schoolLogs, can, sees, memberName } = useStore()
+  const runs = can('schools'), all = sees('schools')
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
   const count = (k) => schoolGroups.filter((g) => g.kind === k && g.status !== 'Finished').length
@@ -162,10 +162,10 @@ export default function Schools() {
   const activity = tab === 'activity'
   return (
     <>
-      <PageHeader title="Schools" subtitle={runs ? 'After-school activities and school programs: who teaches where, what was covered and the materials used.' : 'The schools you teach at. Add a report after each session, or for each week or month.'}
+      <PageHeader title="Schools" subtitle={all ? 'After-school activities and school programs: who teaches where, what was covered and the materials used.' : 'The schools you teach at. Add a report after each session, or for each week or month.'}
         action={runs && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> {activity ? 'Add activity' : 'Add program'}</button>} />
       <div className="mb-5"><Pills label="Kind" value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} options={[['activity', 'After-school activities', count('activity')], ['program', 'School programs', count('program')]]} /></div>
-      {!list.length ? <EmptyState text={runs ? (activity ? 'No after-school activities yet. Press Add activity and choose the school, the days and the trainer.' : 'No school programs yet. Press Add program and choose the school and its trainers.') : 'You are not assigned to one yet. Whoever is in charge of Schools adds you, and it appears here.'} /> : (
+      {!list.length ? <EmptyState text={runs ? (activity ? 'No after-school activities yet. Press Add activity and choose the school, the days and the trainer.' : 'No school programs yet. Press Add program and choose the school and its trainers.') : all ? 'Nothing here yet.' : 'You are not assigned to one yet. Whoever is in charge of Schools adds you, and it appears here.'} /> : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((g) => {
             const st = reportState(g, schoolLogs), logs = schoolLogs.filter((l) => l.groupId === g.id && l.held)
@@ -212,7 +212,7 @@ function Report({ l, onEdit }) {
 }
 
 /** The students of an after-school group and how often each one came. */
-function Roster({ g, logs }) {
+function Roster({ g, logs, mayEdit }) {
   const { update } = useStore()
   const [text, setText] = useState(null)
   const [problem, setProblem] = useState('')
@@ -221,7 +221,7 @@ function Roster({ g, logs }) {
   const save = async (e) => { e.preventDefault(); if (await update('schoolGroups', g.id, { students: names(text) })) setText(null); else setProblem('That did not save. Try again.') }
   return (
     <section className="panel p-5">
-      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">Students ({g.students.length})</h2>{text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
+      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">Students ({g.students.length})</h2>{mayEdit && text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
       {text !== null ? <form onSubmit={save} className="mt-3 space-y-2"><label className="label" htmlFor="ro-names">One name per line</label><textarea id="ro-names" rows={10} className="input" value={text} onChange={(e) => setText(e.target.value)} />{problem && <Problem>{problem}</Problem>}<div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setText(null)}>Cancel</button><button type="submit" className="btn-primary">Save list</button></div></form>
         : all.length ? <ul className="mt-2 divide-y divide-zinc-800 text-sm">{all.map((n) => { const there = held.filter((l) => n in l.attendance); return <li key={n} className="flex items-center justify-between gap-3 py-2"><span className="text-zinc-200">{n}{!g.students.includes(n) && <span className="text-zinc-500">, left</span>}</span><span className="text-xs tabular-nums text-zinc-500">{there.length ? `${there.filter((l) => l.attendance[n] === 'Present').length} of ${there.length} sessions` : 'No sessions yet'}</span></li> })}</ul>
           : <p className="mt-2 text-sm text-zinc-500">Add the names once, then tick them off after each session.</p>}
@@ -267,7 +267,7 @@ export function SchoolDetail() {
           </section>
           {activity && <Materials owner={{ groupId: g.id }} mayAdd={(runs || mine) && !previewing} />}
         </div>
-        {activity && <Roster g={g} logs={logs} />}
+        {activity && <Roster g={g} logs={logs} mayEdit={runs || mine} />}
       </div>
       {editing && <GroupForm group={g} kind={g.kind} onClose={() => setEditing(false)} />}
       {(openLog || day) && (runs || mine || openLog) && <LogForm key={openLog?.id || day} group={g} log={openLog || there || null} date={day} onClose={() => { setOpenLog(null); setAddDate('') }} />}

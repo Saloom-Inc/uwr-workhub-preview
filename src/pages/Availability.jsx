@@ -157,7 +157,7 @@ function TeamWeek({ week, onEdit }) {
               return (
                 <tr key={m.id} className="border-b border-white/[0.04] last:border-0">
                   <td className="px-4 py-2.5">
-                    <button onClick={() => onEdit(m.id)} className="flex items-center gap-2 text-left hover:text-brand-400" title="Edit this week">
+                    <button disabled={!onEdit} onClick={() => onEdit(m.id)} className="flex items-center gap-2 text-left hover:text-brand-400" title={onEdit ? 'Edit this week' : undefined}>
                       <Avatar name={m.name} size="h-6 w-6" /><span className="font-medium">{m.name}</span>
                       {!mine.length && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400">Not submitted</span>}
                     </button>
@@ -182,10 +182,10 @@ function TeamWeek({ week, onEdit }) {
 }
 
 export default function Availability() {
-  const { me, can, members, memberName } = useStore()
-  const runs = can('classes')
+  const { me, can, sees, members, memberName } = useStore()
+  const runs = can('classes'), all = sees('classes')
   const [week, setWeek] = useState(mondayOf())
-  const [tab, setTab] = useState(runs ? 'team' : 'mine')
+  const [tab, setTab] = useState(all ? 'team' : 'mine')
   const [who, setWho] = useState(me)
   useEffect(() => { if (!who && me) setWho(me) }, [me, who]) // eslint-disable-line react-hooks/set-state-in-effect
   const edit = (id) => { setWho(id); setTab('mine') }
@@ -194,13 +194,13 @@ export default function Availability() {
     <>
       <PageHeader
         title="Availability"
-        subtitle={runs ? 'Trainers mark when they’re free each week. Find who can take a session.' : 'Mark when you’re free each week so operations can schedule your sessions.'}
+        subtitle={all ? 'Trainers mark when they’re free each week. Find who can take a session.' : 'Mark when you’re free each week so operations can schedule your sessions.'}
         action={<WeekNav week={week} setWeek={setWeek} />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        {runs && (
+        {all && (
           <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
-            {[['team', 'Team week', Users], ['mine', 'Edit a week', CalendarRange]].map(([k, label, Icon]) => (
+            {[['team', 'Team week', Users], ['mine', runs ? 'Edit a week' : 'My week', CalendarRange]].map(([k, label, Icon]) => (
               <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${tab === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={14} />{label}</button>
             ))}
           </div>
@@ -211,7 +211,7 @@ export default function Availability() {
           </select>
         )}
       </div>
-      {tab === 'team' && runs ? <TeamWeek week={week} onEdit={edit} /> : who ? <MyWeek key={`${who}-${week}`} week={week} memberId={who} /> : <p className="text-sm text-zinc-500">Ask an admin to add you to the team first. ({memberName(me)})</p>}
+      {tab === 'team' && all ? <TeamWeek week={week} onEdit={runs ? edit : null} /> : who ? <MyWeek key={`${who}-${week}`} week={week} memberId={who} /> : <p className="text-sm text-zinc-500">Ask an admin to add you to the team first. ({memberName(me)})</p>}
     </>
   )
 }

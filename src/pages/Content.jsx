@@ -26,7 +26,7 @@ const TYPE = { Curriculum: [Library, '#8fe0b8'], 'Lesson plan': [NotebookText, '
 const icon = (type) => { const I = (TYPE[type] || TYPE.Curriculum)[0]; return <I size={12} aria-hidden="true" /> }
 
 export default function Content() {
-  const { content, members, add, update, remove, memberName, isContent, me } = useStore()
+  const { content, members, add, update, remove, memberName, isContent, heads, me } = useStore()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'pipeline' ? 'pipeline' : 'files'
   const setView = (v) => setParams(v === 'pipeline' ? { view: v } : {})
@@ -84,7 +84,7 @@ export default function Content() {
           fields={fields(members)}
           initial={editing === 'new' ? { stage: 'Idea', type: 'Lesson plan' } : editing}
           onSubmit={(data) => { if (editing === 'new') add('content', data); else update('content', editing.id, data); setEditing(null) }}
-          onDelete={isContent && editing && editing !== 'new' ? () => { remove('content', editing.id); setEditing(null) } : undefined}
+          onDelete={heads('content') && editing && editing !== 'new' ? () => { remove('content', editing.id); setEditing(null) } : undefined}
         />
       </Modal>
     </>

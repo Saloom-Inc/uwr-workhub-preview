@@ -11,7 +11,8 @@ import { fmtDay } from '../data/dates'
 
 export default function YearLong() {
   const store = useStore()
-  const { plans, planStudents, students } = store
+  const { plans, planStudents, students, can, sees } = store
+  const runs = can('yearlong')
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'plans' ? 'plans' : 'students'
   const [openId, setOpenId] = useOpenParam()
@@ -27,8 +28,8 @@ export default function YearLong() {
   const opened = planStudents.find((x) => x.id === openId)
   return (
     <>
-      <PageHeader title="Year-long" subtitle="Every year-long student, the course they are on and the one that comes next."
-        action={<div className="flex flex-wrap items-center gap-2">
+      <PageHeader title="Year-long" subtitle={sees('yearlong') ? 'Every year-long student, the course they are on and the one that comes next.' : 'The year-long students you teach, the course they are on and the one that comes next.'}
+        action={runs && <div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost" onClick={() => setEditing('new')}><Plus size={16} /> New plan</button>
           <button className="btn-primary" onClick={() => setPutting({})}><UserPlus size={16} /> Add students</button>
         </div>} />
@@ -39,7 +40,7 @@ export default function YearLong() {
           <select aria-label="Plan" className="input h-9 w-52" value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">All plans</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </>}
       </div>
-      {!plans.length ? <EmptyState text="No plan yet. Press New plan, name it, and add its courses in the order students take them." /> : view === 'plans' ? (
+      {!plans.length ? <EmptyState text={runs ? 'No plan yet. Press New plan, name it, and add its courses in the order students take them.' : 'No plan yet.'} /> : view === 'plans' ? (
         <ul className="grid gap-4 lg:grid-cols-2">
           {plans.map((p) => {
             const n = planStudents.filter((x) => x.planId === p.id && ['Active', 'Paused'].includes(x.status)).length
@@ -47,17 +48,17 @@ export default function YearLong() {
               <li key={p.id} className="anim-item panel flex flex-col gap-4 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><h2 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{p.name}</h2><p className="text-sm text-zinc-500">{[p.audience, `${p.courseIds.length} courses`, `${n} ${n === 1 ? 'student' : 'students'} now`].filter(Boolean).join(', ')}</p></div>
-                  <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}><Pencil size={14} /> Edit</button>
+                  {runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}><Pencil size={14} /> Edit</button>}
                 </div>
                 <PlanNames ids={p.courseIds} />
                 {p.note && <p className="text-sm text-zinc-400">{p.note}</p>}
-                <div className="mt-auto flex flex-wrap gap-2"><button className="btn-ghost h-8 border border-white/10 px-3 text-xs" onClick={() => setPutting({ planId: p.id })} aria-label={`Add students to ${p.name}`}><UserPlus size={14} /> Add students</button>
+                <div className="mt-auto flex flex-wrap gap-2">{runs && <button className="btn-ghost h-8 border border-white/10 px-3 text-xs" onClick={() => setPutting({ planId: p.id })} aria-label={`Add students to ${p.name}`}><UserPlus size={14} /> Add students</button>}
                   {n > 0 && <button className="btn-ghost h-8 px-3 text-xs" onClick={() => { setPlan(p.id); setShow('current'); setParams({}) }} aria-label={`See students on ${p.name}`}>See students</button>}</div>
               </li>
             )
           })}
         </ul>
-      ) : rows.length === 0 ? <EmptyState text={show === 'need' ? 'Nobody is waiting for the next course.' : 'No students here yet. Press Add students.'} /> : (
+      ) : rows.length === 0 ? <EmptyState text={show === 'need' ? 'Nobody is waiting for the next course.' : runs ? 'No students here yet. Press Add students.' : 'No students here yet.'} /> : (
         <ul className="space-y-3">
           {rows.map(({ row, s, st }) => (
             <li key={row.id} className={`anim-item panel relative flex flex-wrap items-center gap-x-5 gap-y-3 p-4 ${st.need ? 'ring-2 ring-amber-500' : ''}`}>
@@ -72,8 +73,8 @@ export default function YearLong() {
               </div>
               <div className="flex items-center gap-2">
                 {row.status !== 'Active' && <Badge value={row.status} />}
-                <button className="btn-ghost h-9 px-3 text-sm" onClick={() => setOpenId(row.id)} aria-label={`Change plan for ${s.name}`}>Change plan</button>
-                {st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost border border-white/10'} h-9 px-3 text-sm`} onClick={() => setStarting(row)} aria-label={`Start next course for ${s.name}`}>Start next course</button>}
+                {runs && <button className="btn-ghost h-9 px-3 text-sm" onClick={() => setOpenId(row.id)} aria-label={`Change plan for ${s.name}`}>Change plan</button>}
+                {runs && st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost border border-white/10'} h-9 px-3 text-sm`} onClick={() => setStarting(row)} aria-label={`Start next course for ${s.name}`}>Start next course</button>}
               </div>
             </li>
           ))}
@@ -82,7 +83,7 @@ export default function YearLong() {
       {editing && <PlanEditor plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {putting && <PutOnPlan planId={putting.planId} onClose={() => setPutting(null)} />}
       {starting && <StartCourse row={starting} onClose={() => setStarting(null)} />}
-      {opened && <EditStudentPlan key={openId} row={opened} onClose={() => setOpenId('')} />}
+      {runs && opened && <EditStudentPlan key={openId} row={opened} onClose={() => setOpenId('')} />}
     </>
   )
 }

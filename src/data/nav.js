@@ -1,5 +1,5 @@
 import { teamsOf } from './teams'
-import { AREAS, levelOf } from './areas'
+import { AREAS, levelOf, mayWork } from './areas'
 import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound } from 'lucide-react'
 
 // Sidebar sections.
@@ -8,9 +8,9 @@ export const SECTIONS = [
     { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
     { to: '/issues', label: 'Issues', icon: ListChecks },
     { to: '/timeline', label: 'Timeline', icon: GanttChart },
-    { to: '/projects', label: 'Projects', icon: FolderKanban },
+    { to: '/projects', label: 'Projects', icon: FolderKanban, area: 'projects' },
     { to: '/meetings', label: 'Meetings', icon: UsersRound },
-    { to: '/courses', label: 'Courses', icon: BookOpenText },
+    { to: '/courses', label: 'Courses', icon: BookOpenText, area: 'courses' },
   ] },
   { title: 'Delivery', items: [
     { to: '/workshops', label: 'Workshops', icon: GraduationCap, area: 'workshops' },
@@ -53,7 +53,7 @@ export const canSee = (n, m) => {
   if (n.area) return levelOf(m, n.area) !== 'none'
   if (n.owner) return !!m?.isOwner
   // Student records: whoever teaches, or registers students for a year plan or a competition.
-  if (n.students) return levelOf(m, 'classes') !== 'none' || levelOf(m, 'yearlong') === 'manage' || levelOf(m, 'competitions') === 'manage'
+  if (n.students) return levelOf(m, 'classes') !== 'none' || levelOf(m, 'yearlong') !== 'none' || mayWork(levelOf(m, 'competitions'))
   if (n.roles) return n.roles.includes(m?.access)
   if (n.delivery) return ['ops', 'admin', 'trainer'].includes(m?.access) || !!m?.isTrainer || teamsOf(m).some((t) => ['Operations', 'Technical'].includes(t))
   return true
@@ -67,7 +67,7 @@ export const pinnedFor = (who) => {
   const pins = mainPins(who)
   if (who.myAccess === 'admin') return pins
   // Someone who also works for Sales or Marketing, or was put in charge of an area, gets that page up front too.
-  const also = AREAS.filter((a) => who.myself?.areas?.[a.key] === 'manage' || (GROWTH_TEAMS.map((t) => t.toLowerCase()).includes(a.key) && who.myTeams?.includes(a.label))).map((a) => a.to).filter((p) => !pins.includes(p))
+  const also = AREAS.filter((a) => mayWork(who.myself?.areas?.[a.key]) || (GROWTH_TEAMS.map((t) => t.toLowerCase()).includes(a.key) && who.myTeams?.includes(a.label))).map((a) => a.to).filter((p) => !pins.includes(p))
   return [...pins.slice(0, 2), ...also, ...pins.slice(2)]
 }
 const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {

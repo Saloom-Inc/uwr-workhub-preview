@@ -8,7 +8,7 @@ import Attachments from './Attachments'
 import { TypeIcon, relTime, useOpenIssue, isSub, subtasksOf } from './issues'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES } from '../data/constants'
 
-const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-200 outline-none hover:border-white/10 focus:border-brand-500 focus:bg-zinc-900'
+const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-200 outline-none enabled:hover:border-white/10 disabled:cursor-default disabled:opacity-100 focus:border-brand-500 focus:bg-zinc-900'
 
 function Row({ label, children }) {
   return (
@@ -55,8 +55,8 @@ export default function IssueDrawer() {
   const [params] = useSearchParams()
   const id = params.get('issue')
   const close = useOpenIssue()
-  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me, canAddIssue, can } = useStore()
-  const runs = can('projects')
+  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me, canAddIssue, heads, mayChangeTask } = useStore()
+  const runs = heads('projects')
   const [tab, setTab] = useState('comments')
   const [draft, setDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
@@ -91,6 +91,7 @@ export default function IssueDrawer() {
 
   const set = (patch) => { if (patch.status === 'Done' && issue.status !== 'Done') celebrate(); update('tasks', issue.id, patch) }
   const project = projects.find((p) => p.id === issue.projectId)
+  const mine = mayChangeTask(issue)
   const epics = tasks.filter((t) => t.projectId === issue.projectId && t.type === 'Epic' && t.id !== issue.id)
   const children = tasks.filter((t) => t.parentId === issue.id && !isSub(t))
   const subs = subtasksOf(tasks, issue.id)
@@ -136,6 +137,8 @@ export default function IssueDrawer() {
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          <fieldset disabled={!mine} className="min-w-0">
+          {!mine && <p className="mb-3 rounded-lg bg-zinc-800 px-3 py-2 text-sm text-zinc-300">You can read this and comment. The project lead and the people it is given to can change it.</p>}
           <Editable aria-label="Summary" value={issue.title} onSave={(title) => title.trim() && set({ title: title.trim() })} className="!text-xl !font-semibold" />
 
           <div className="mt-4 grid gap-1.5">
@@ -145,7 +148,7 @@ export default function IssueDrawer() {
             <Row label="Assignee">
               <div className="flex items-center gap-1">
                 <select aria-label="Assignee" value={issue.assigneeId || ''} onChange={(e) => set({ assigneeId: e.target.value })} className={sel}>{people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-                {me && issue.assigneeId !== me && <button onClick={() => set({ assigneeId: me })} className="whitespace-nowrap text-xs text-brand-400 hover:underline">Assign to me</button>}
+                {me && mine && issue.assigneeId !== me && <button onClick={() => set({ assigneeId: me })} className="whitespace-nowrap text-xs text-brand-400 hover:underline">Assign to me</button>}
               </div>
             </Row>
             <Row label="Reporter"><span className="flex items-center gap-2 px-2 text-sm text-zinc-300"><Avatar name={memberName(issue.reporterId)} size="h-5 w-5" />{memberName(issue.reporterId)}</span></Row>
@@ -171,7 +174,8 @@ export default function IssueDrawer() {
           </div>
 
           <h3 className="mb-1 mt-6 text-xs font-medium text-zinc-500">Description</h3>
-          <Editable aria-label="Description" multiline value={issue.description} onSave={(description) => set({ description })} placeholder="Add details, steps, links…" />
+          <Editable aria-label="Description" multiline value={issue.description} onSave={(description) => set({ description })} placeholder={mine ? 'Add details, steps, links…' : 'No description'} />
+          </fieldset>
 
           {issue.type !== 'Epic' && !isSub(issue) && (
             <div className="mt-6">
@@ -183,7 +187,7 @@ export default function IssueDrawer() {
               <ul className="divide-y divide-white/[0.05] rounded-lg border border-white/[0.08]">
                 {subs.map((c) => (
                   <li key={c.id} className="group flex items-center gap-2 px-3 py-2">
-                    <button onClick={() => update('tasks', c.id, { status: c.status === 'Done' ? 'To do' : 'Done' })} aria-label="Toggle done"
+                    <button disabled={!mayChangeTask(c)} onClick={() => update('tasks', c.id, { status: c.status === 'Done' ? 'To do' : 'Done' })} aria-label="Toggle done"
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.status === 'Done' ? 'border-emerald-600 bg-emerald-600 text-snow' : 'border-zinc-600 hover:border-brand-500'}`}>
                       {c.status === 'Done' && <Check size={11} strokeWidth={3} />}
                     </button>
@@ -191,7 +195,7 @@ export default function IssueDrawer() {
                       <span className="font-mono text-[11px] text-zinc-500">{issueKey(c)}</span>
                       <span className={`truncate ${c.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{c.title}</span>
                     </button>
-                    <select aria-label={`Assignee of ${c.title}`} value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
+                    <select aria-label={`Assignee of ${c.title}`} disabled={!mayChangeTask(c)} value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
                       {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
                   </li>

@@ -11,11 +11,11 @@ import { FilterBar, IssueList, TypeIcon, useIssueFilter, useOpenIssue, SubtaskCo
 import { openCreate } from '../components/CreateIssue'
 import { TASK_STATUSES, TYPE_STYLE } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
-import { projectFields } from './projectFields'
+import { projectChain, projectFields } from './projectFields'
 
 const VIEWS = [['board', 'Board', Columns3], ['list', 'List', List], ['timeline', 'Timeline', GanttChart]]
 
-export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, canAddIssue = () => true }) {
+export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, canAddIssue = () => true, mayChangeTask = () => true }) {
   const subProgress = (id) => { const k = tasks.filter((x) => x.parentId === id && x.type === 'Subtask'); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : null }
   const toItem = (t, depth = 0) => ({
     ...(t.type === 'Epic' && canAddIssue(t.projectId, '', 'Task') && { onAdd: () => openCreate({ projectId: t.projectId, parentId: t.id }), addLabel: `Add a task to ${t.title}`, addShown: true }),
@@ -23,7 +23,7 @@ export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, c
     id: t.id, label: `${issueKey(t)} ${t.title}`, start: t.start || '', end: t.due || '', depth,
     color: TYPE_STYLE[t.type]?.color || '#2f8cff', done: t.status === 'Done',
     progress: t.type === 'Epic' ? (() => { const k = tasks.filter((x) => x.parentId === t.id && !isSub(x)); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : 0 })() : t.status === 'Done' ? 1 : subProgress(t.id) ?? (t.status === 'Review' ? 0.75 : t.status === 'In progress' ? 0.4 : 0),
-    icon: <TypeIcon type={t.type} />, avatar: <Avatar name={memberName(t.assigneeId)} size="h-5 w-5" />, issue: t,
+    icon: <TypeIcon type={t.type} />, avatar: <Avatar name={memberName(t.assigneeId)} size="h-5 w-5" />, issue: t, locked: !mayChangeTask(t),
   })
   const sortD = (a, b) => (a.start || a.due || '9999').localeCompare(b.start || b.due || '9999')
   // A task followed by its subtasks, one level deeper.
@@ -54,7 +54,7 @@ export default function ProjectDetail() {
   const [params, setParams] = useSearchParams()
   const view = params.get('view') || 'board'
   const store = useStore()
-  const { projects, tasks, members, update, remove, memberName, issueKey, canAddIssue, can, me } = store
+  const { projects, tasks, members, update, remove, memberName, issueKey, canAddIssue, mayChangeTask, can, heads, me } = store
   const runs = can('projects')
   const openIssue = useOpenIssue()
   const [editing, setEditing] = useState(false)
@@ -67,13 +67,14 @@ export default function ProjectDetail() {
   const counted = projectTasks.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask') // same count as the project card
   const done = counted.filter((t) => t.status === 'Done').length
   const canAdd = canAddIssue(id, '', 'Task')
+  const above = projectChain(members, project.ownerId)
   const setView = (v) => { const n = new URLSearchParams(params); n.set('view', v); setParams(n) }
 
   return (
     <>
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="rounded-full bg-sun px-3 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
-        subtitle={[project.client, project.team, project.ownerId ? `led by ${memberName(project.ownerId)}` : 'no lead yet', project.start && project.due && `${fmtDate(project.start)} to ${fmtDate(project.due)}`, `${done} of ${counted.length} tasks done`].filter(Boolean).join(', ')}
+        subtitle={[project.client, project.team, !project.ownerId && 'no lead yet', project.start && project.due && `${fmtDate(project.start)} to ${fmtDate(project.due)}`, `${done} of ${counted.length} tasks done`].filter(Boolean).join(', ')}
         action={
           <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />
@@ -82,6 +83,7 @@ export default function ProjectDetail() {
           </div>
         }
       >
+        {project.ownerId && above.length > 0 && <p className="mt-2 text-sm font-medium text-inherit">Lead: {memberName(project.ownerId)}. Above the lead: {above.join(', then ')}.</p>}
         {project.description && <p className="mt-2 max-w-xl text-sm font-medium text-inherit">{project.description}</p>}
       </PageHeader>
 
@@ -99,7 +101,8 @@ export default function ProjectDetail() {
           columns={TASK_STATUSES}
           items={filtered.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask')}
           groupBy="status"
-          onMove={(taskId, status) => { if (status === 'Done' && tasks.find((x) => x.id === taskId)?.status !== 'Done') celebrate(); update('tasks', taskId, { status }) }}
+          canMove={mayChangeTask}
+          onMove={(taskId, status) => { if (!mayChangeTask(tasks.find((x) => x.id === taskId) || {})) return; if (status === 'Done' && tasks.find((x) => x.id === taskId)?.status !== 'Done') celebrate(); update('tasks', taskId, { status }) }}
           onAdd={canAdd ? (status) => openCreate({ projectId: id, status }) : undefined}
           renderCard={(t) => {
             const due = dueLabel(t.due, t.status === 'Done')
@@ -130,7 +133,7 @@ export default function ProjectDetail() {
       {view === 'list' && <IssueList issues={filtered} />}
       {view === 'timeline' && (
         <Timeline
-          groups={issueTimelineGroups(filtered, { by: groupBy, memberName, issueKey, tasks, canAddIssue })}
+          groups={issueTimelineGroups(filtered, { by: groupBy, memberName, issueKey, tasks, canAddIssue, mayChangeTask })}
           onChange={timelineChange(update)}
           onOpen={(item) => openIssue(item.id)}
         />
@@ -138,10 +141,10 @@ export default function ProjectDetail() {
 
       <Modal open={editing} title="Edit project" onClose={() => setEditing(false)}>
         <RecordForm
-          fields={projectFields(members)}
+          fields={projectFields(members, runs ? '' : me)}
           initial={project}
           onSubmit={(data) => { update('projects', id, data); setEditing(false) }}
-          onDelete={runs ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
+          onDelete={heads('projects') ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
         />
       </Modal>
     </>

@@ -52,7 +52,7 @@ function StudentCard({ s, progress, next, courses, memberName }) {
 }
 
 export default function Students() {
-  const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, can, me } = useStore()
+  const { students, enrolments, sessions, courses, plans, planStudents, competitions, entries, memberName, can, sees, me } = useStore()
   const runs = can('classes')
   const [group, setGroup] = useState('')
   const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'cards')
@@ -79,13 +79,13 @@ export default function Students() {
   return (
     <>
       <PageHeader title="Students"
-        subtitle={runs ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : can('yearlong') || can('competitions') ? 'Every student, for the area you are in charge of. Please keep these records private.' : 'Students you teach. Only their own trainer and the people in charge can see student records.'}
+        subtitle={runs || sees('classes') ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : sees('yearlong') || can('competitions') ? 'Every student, for the area you look after. Please keep these records private.' : 'Students you teach. Only their own trainer and the people in charge can see student records.'}
         action={runs && <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Import from Excel</button><button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button></div>} />
       {importing && <StudentImport onClose={() => setImporting(false)} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
           <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-          {runs && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
+          {sees('classes') && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
           {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-9 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
           <span className="ml-auto"><Pills label="Show as" value={view} onChange={setView} options={[['cards', 'Cards'], ['table', 'Table']]} /></span>
       </div>

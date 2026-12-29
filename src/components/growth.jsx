@@ -53,13 +53,28 @@ export const useOptions = () => {
   }
 }
 
+// Only whoever is in charge of the area deletes its records. Mirrors the "_lead_deletes" policies.
+const AREA_OF = { leads: 'sales', campaigns: 'marketing', mktContent: 'marketing', activities: 'marketing', websiteLog: 'marketing' }
+/** What I may do with the rows of a Sales or Marketing table, and its form fields: with "own only" I am the only owner to choose. */
+export function useRights(collection, fields = []) {
+  const { mayEdit, heads, level, me, memberName } = useStore()
+  const area = AREA_OF[collection], own = area && level(area) === 'own', col = collection === 'websiteLog' ? 'doneBy' : 'ownerId'
+  return {
+    edits: (row) => mayEdit(collection, row), deletes: (row) => (area ? heads(area) : mayEdit(collection, row)),
+    fields: own ? fields.map((f) => (f.name === col ? { ...f, options: [{ value: me, label: memberName(me) }], allowEmpty: false } : f)) : fields,
+    defaults: own ? { [col]: me } : {},
+  }
+}
+
 /**
  * A table of records with add / edit in a modal.
  * columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
  */
-export function CrudTable({ collection, rows, columns, fields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave }) {
+export function CrudTable({ collection, rows, columns, fields: allFields, title, hint, addLabel = 'Add', defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave }) {
   const { add, update, remove } = useStore()
   const [editing, setEditing] = useState(null)
+  const { edits, deletes, fields, defaults: mine } = useRights(collection, allFields)
+  const locked = !!editing && editing !== 'new' && !edits(editing)
   const save = (d) => {
     const data = fromForm(d)
     if (onSave) onSave(editing === 'new' ? null : editing, data)
@@ -70,7 +85,7 @@ export function CrudTable({ collection, rows, columns, fields, title, hint, addL
     <section className="anim-item panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>{hint && <p className="text-xs text-zinc-500">{hint}</p>}</div>
-        <div className="flex items-center gap-2">{extra}<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button></div>
+        <div className="flex items-center gap-2">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}</div>
       </div>
       {rows.length === 0 ? <div className="p-5 pt-0"><EmptyState text={empty} /></div> : (
         <div className="overflow-x-auto">
@@ -90,10 +105,10 @@ export function CrudTable({ collection, rows, columns, fields, title, hint, addL
           </table>
         </div>
       )}
-      <Modal open={!!editing} title={editing === 'new' ? addLabel : `Edit ${title.toLowerCase().replace(/s$/, '')}`} onClose={() => setEditing(null)}>
+      <Modal open={!!editing} title={editing === 'new' ? addLabel : locked ? title : `Edit ${title.toLowerCase().replace(/s$/, '')}`} onClose={() => setEditing(null)}>
         {editing && editing !== 'new' && before?.(editing, () => setEditing(null))}
-        {editing && <RecordForm fields={fields} initial={editing === 'new' ? defaults : toForm(editing)} onSubmit={save}
-          onDelete={editing !== 'new' ? () => { remove(collection, editing.id); setEditing(null) } : undefined} />}
+        {editing && <RecordForm fields={fields} readOnly={locked} initial={editing === 'new' ? { ...defaults, ...mine } : toForm(editing)} onSubmit={save}
+          onDelete={editing !== 'new' && deletes(editing) ? () => { remove(collection, editing.id); setEditing(null) } : undefined} />}
       </Modal>
     </section>
   )
@@ -115,7 +130,8 @@ const Bar = ({ pct, tone = 'bg-brand-500' }) => (
 
 /** Monthly targets per program. Sales sets focus and enrolment targets; Marketing sets the conversion rate. */
 export function TargetsTable({ mode, month, setMonth }) {
-  const { programs, targets, leads, add, update } = useStore()
+  const { programs, targets, leads, add, update, mayEdit } = useStore()
+  const edits = mayEdit('targets')
   const rows = targetRows(programs, targets, leads, month)
   const save = (r, patch) => (r.t ? update('targets', r.t.id, patch) : add('targets', { month, programId: r.program.id, focus: false, enrolmentTarget: 0, conversionRate: 0.3, ...patch }))
   const num = (v) => Math.max(0, Number(v) || 0)
@@ -141,12 +157,12 @@ export function TargetsTable({ mode, month, setMonth }) {
               <tr key={r.program.id + month} className={`border-t border-zinc-800 ${r.focus ? 'bg-brand-500/[0.04]' : ''}`}>
                 <td className="py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
                 <td className="px-3">
-                  {mode === 'sales'
+                  {mode === 'sales' && edits
                     ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
                     : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
                 </td>
                 <td className="px-3">
-                  {mode === 'sales'
+                  {mode === 'sales' && edits
                     ? <input aria-label="Target" type="number" min="0" defaultValue={r.target || ''} onBlur={(e) => num(e.target.value) !== r.target && save(r, { enrolmentTarget: num(e.target.value) })} className="input h-8 w-20" />
                     : <span className="tabular-nums">{r.target || '–'}</span>}
                 </td>
@@ -157,7 +173,7 @@ export function TargetsTable({ mode, month, setMonth }) {
                   <td className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
                   <td className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
                 </> : <>
-                  <td className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
+                  <td className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" disabled={!edits} type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
                   <td className="px-3 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
                   <td className="px-3">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
                   <td className="px-3 tabular-nums">{r.enrolled}</td>
@@ -174,7 +190,7 @@ export function TargetsTable({ mode, month, setMonth }) {
 
 /** Monday-review actions for a team. */
 export function ActionsPanel({ team }) {
-  const { teamActions, memberName, update } = useStore()
+  const { teamActions, memberName, update, mayEdit } = useStore()
   const { memberOpts } = useOptions()
   const rows = teamActions.filter((a) => a.team === team).sort((a, b) => (b.weekOf || '').localeCompare(a.weekOf || '') || (a.due || '').localeCompare(b.due || ''))
   const t0 = today()
@@ -195,7 +211,7 @@ export function ActionsPanel({ team }) {
         { key: 'ownerId', label: 'Owner', render: (r) => (r.ownerId ? <span className="flex items-center gap-2"><Avatar name={memberName(r.ownerId)} size="h-6 w-6" />{memberName(r.ownerId)}</span> : '–') },
         { key: 'due', label: 'Due', render: (r) => <span className={r.due && r.due < t0 && !['Done', 'Missed'].includes(r.status) ? 'font-medium text-rose-400' : ''}>{r.due ? fmtDate(r.due) : '–'}</span> },
         { key: 'status', label: 'Status', render: (r) => (
-          <select aria-label="Status" value={r.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+          <select aria-label="Status" disabled={!mayEdit('teamActions', r)} value={r.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         ) },
         { key: 'notes', label: 'Notes', render: (r) => <span className="text-xs text-zinc-500">{r.notes}</span> },
       ]} />
@@ -207,7 +223,8 @@ export function ActionsPanel({ team }) {
  * and the owner / ops admins review it.
  */
 export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions }) {
-  const { teamReports, add, update, me, isOps, memberName } = useStore()
+  const { teamReports, add, update, me, isOps, memberName, mayEdit } = useStore()
+  const edits = mayEdit('teamReports')
   const [week, setWeek] = useState(thisWeek())
   const report = teamReports.find((r) => r.team === team && r.weekStart === week)
   const live = numbersFor(week)
@@ -240,14 +257,14 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
         <div className="space-y-3">
           {questions.map(([k, label, rows = 2]) => (
             <div key={k}><label className="label" htmlFor={`q-${k}`}>{label}</label>
-              <textarea id={`q-${k}`} rows={rows} value={answers[k] ?? ''} onChange={(e) => setAnswers({ ...answers, [k]: e.target.value })} className="input" /></div>
+              <textarea id={`q-${k}`} readOnly={!edits} rows={rows} value={answers[k] ?? ''} onChange={(e) => setAnswers({ ...answers, [k]: e.target.value })} className="input" /></div>
           ))}
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-zinc-500">{report?.submittedAt ? `Sent by ${memberName(report.submittedBy)}, ${new Date(report.submittedAt).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not sent yet'}</p>
-            <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send to Mukhtar'}</button>
+            {edits && <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send to Mukhtar'}</button>}
           </div>
           {report?.reviewNote && <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Review</p>{report.reviewNote}</div>}
-          {isOps && report?.submittedAt && (
+          {isOps && edits && report?.submittedAt && (
             <div className="flex gap-2 border-t border-zinc-800 pt-3">
               <input aria-label="Decision or note for the team" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Decision or note for the team" className="input" />
               <button onClick={() => { update('teamReports', report.id, { reviewNote: note || report.reviewNote || 'Reviewed', reviewedAt: new Date().toISOString() }); setNote('') }} className="btn-primary shrink-0"><Check size={15} /> {report.reviewedAt ? 'Save' : 'Mark reviewed'}</button>

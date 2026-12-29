@@ -1,27 +1,40 @@
-// The owner's page for who is in charge of what, who can look, and who has no access. Every change is enforced by the database.
+// The owner's page for who does what in each area: five options, the same everywhere. Every change is enforced by the database.
 import { useState } from 'react'
 import { ArrowRight, Eye, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Modal, PageHeader, People, Pills } from '../components/ui'
 import { useOpenParam } from '../components/useOpenParam'
-import { AREAS, areaOf, levelName, levelOf, levelsFor, usualLevel, withLevel } from '../data/areas'
+import { AREAS, LEVELS, areaOf, levelMeans, levelName, levelOf, mayWork, usualLevel, withLevel } from '../data/areas'
 import { ACCESS_LABEL } from './Team'
 
 const first = (m) => m.name.split(' ')[0]
 const job = (m) => (m.isOwner ? 'Owner' : ACCESS_LABEL[m.access] || 'Member')
 /** Names in a sentence: Ali, Liya and Sara. */
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
-const TONE = { manage: 'bg-sun font-semibold text-on-sun', view: 'bg-zinc-800 text-zinc-200', none: 'text-zinc-500' }
+const TONE = { manage: 'bg-sun font-semibold text-on-sun', work: 'bg-brand-500/15 font-medium text-zinc-100', view: 'bg-zinc-800 text-zinc-200', own: 'text-zinc-300 ring-1 ring-inset ring-zinc-500', none: 'text-zinc-500' }
 const Level = ({ area, level }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs ${TONE[level]}`}>{levelName(area, level)}</span>
 
 function LevelSelect({ id, label, member, area, value, onChange }) {
   const usual = usualLevel(member, area)
   return (
-    <select id={id} aria-label={label} className="input h-9 w-48 shrink-0 py-0 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
-      {levelsFor(member, area).map((l) => <option key={l} value={l}>{levelName(area, l)}{l === usual ? ' (usual)' : ''}</option>)}
+    <select id={id} aria-label={label} className="input h-9 w-56 shrink-0 py-0 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+      {LEVELS.map((l) => <option key={l} value={l}>{levelName(area, l)}{l === usual ? ' (usual)' : ''}</option>)}
     </select>
   )
 }
+
+/** What each option means in an area, in the order of the list. */
+const Meanings = ({ area, open }) => (
+  <details open={open} className="mt-3 rounded-lg bg-zinc-800 px-3.5 py-2.5 text-sm text-zinc-200">
+    <summary className="min-h-6 cursor-pointer font-medium">What the options mean</summary>
+    <dl className="mt-2 space-y-1.5">
+      {LEVELS.map((l) => <div key={l} className="sm:flex sm:gap-3"><dt className="w-44 shrink-0 font-medium text-zinc-100">{area ? levelName(area, l) : l === 'own' ? 'Own … only' : levelName('classes', l)}</dt><dd className="text-zinc-300">{area ? levelMeans(area, l) : l === 'own' ? 'Sees and updates only their own: their classes, projects, enquiries and so on.' : levelMeans('classes', l)}</dd></div>)}
+    </dl>
+  </details>
+)
+/** Who can open every student record at this level. */
+const opensRecords = (area, level) => !!areaOf(area).records && (mayWork(level) || (level === 'view' && area !== 'competitions'))
+const RecordsNote = ({ children }) => <p className="mt-3 flex gap-2 text-sm text-zinc-200"><ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" /><span>{children}</span></p>
 
 /** Saves the changed people one by one and stops at the first that fails, so the page never claims more than was saved. */
 function useSave(onClose) {
@@ -45,12 +58,15 @@ const Foot = ({ problem, busy, n, onClose }) => (
   </div>
 )
 
+/** Where someone in charge goes when another person takes over: student records close, the rest stays open to look at. */
+const stepBack = (m, area) => (['sales', 'marketing'].includes(area) ? 'work' : ['classes', 'yearlong'].includes(area) ? (m.isTrainer || m.access === 'trainer' ? 'own' : 'none') : 'view')
+
 /** One area: hand it to one person, or set everyone's level. */
 function AreaEditor({ area: a, onClose }) {
   const { members } = useStore()
   const people = members.filter((m) => m.access !== 'admin')
   // The order stays as it was when this opened, so a row doesn't jump away while you change it.
-  const [order] = useState(() => { const rank = { manage: 0, view: 1, none: 2 }; return [...people].sort((x, y) => rank[levelOf(x, a.key)] - rank[levelOf(y, a.key)] || x.name.localeCompare(y.name)).map((m) => m.id) })
+  const [order] = useState(() => { const rank = { manage: 0, work: 1, view: 2, own: 3, none: 4 }; return [...people].sort((x, y) => rank[levelOf(x, a.key)] - rank[levelOf(y, a.key)] || x.name.localeCompare(y.name)).map((m) => m.id) })
   const [draft, setDraft] = useState({})
   const [to, setTo] = useState('')
   const { busy, save, problem } = useSave(onClose)
@@ -61,18 +77,18 @@ function AreaEditor({ area: a, onClose }) {
     const next = { ...draft }
     rows.forEach((m) => {
       if (m.id === to) next[m.id] = 'manage'
-      // The others keep looking where that exists, otherwise they lose the page.
-      else if (now(m) === 'manage') next[m.id] = levelsFor(m, a.key).find((l) => l === 'view') || levelsFor(m, a.key).find((l) => l !== 'manage')
+      else if (now(m) === 'manage') next[m.id] = stepBack(m, a.key)
     })
     setDraft(next); setTo('')
   }
-  const works = ['sales', 'marketing'].includes(a.key)
+  const newlyOpen = changed.filter((m) => opensRecords(a.key, now(m)) && !opensRecords(a.key, levelOf(m, a.key)))
+  const cutOff = a.key === 'classes' ? changed.filter((m) => now(m) === 'none' && (m.isTrainer || m.access === 'trainer')) : []
   return (
     <Modal open title={a.label} onClose={onClose} width={620}>
       <form onSubmit={(e) => { e.preventDefault(); save(changed.map((m) => [m.id, { areas: withLevel(m, a.key, now(m)) }])) }}>
-        <p className="text-sm text-zinc-300">{works ? a.does : `The person in charge ${a.does[0].toLowerCase()}${a.does.slice(1)}`}</p>
-        {a.records && <p className="mt-2 text-sm text-zinc-300"><ShieldCheck size={15} aria-hidden="true" className="mr-1.5 inline" />Anyone in charge here can open student records, with parents’ phone numbers.</p>}
-        {!works && (
+        <p className="text-sm text-zinc-300">{`The person in charge ${a.does[0].toLowerCase()}${a.does.slice(1)}`}</p>
+        <Meanings area={a.key} />
+        {a.records && <RecordsNote>{a.key === 'competitions' ? '“Works here” and “In charge”' : '“Can view”, “Works here” and “In charge”'} open every student record, with parents’ phone numbers.</RecordsNote>}
           <div className="mt-4 rounded-lg bg-zinc-800 p-3.5">
             <label className="label" htmlFor="ac-to">Hand it over to one person</label>
             <div className="flex flex-wrap gap-2">
@@ -81,7 +97,6 @@ function AreaEditor({ area: a, onClose }) {
             </div>
             <p className="mt-2 text-xs text-zinc-400">Everyone else in charge steps back. Check the list below, then save.</p>
           </div>
-        )}
         <ul className="mt-3 divide-y divide-zinc-700/70">
           {rows.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
@@ -92,6 +107,8 @@ function AreaEditor({ area: a, onClose }) {
           ))}
         </ul>
         <p className="mt-2 text-xs text-zinc-500">Admins always have everything, so they are not listed.</p>
+        {newlyOpen.length > 0 && <RecordsNote>{list(newlyOpen.map(first))} will be able to open every student record.</RecordsNote>}
+        {cutOff.length > 0 && <RecordsNote>{list(cutOff.map(first))} won’t be able to open Sessions, so can’t send class reports. Choose “Own classes only” if they still teach.</RecordsNote>}
         <Foot problem={problem} busy={busy} n={changed.length} onClose={onClose} />
       </form>
     </Modal>
@@ -106,8 +123,9 @@ function PersonEditor({ member: m, onClose }) {
   const [draft, setDraft] = useState({})
   const { busy, save, problem } = useSave(onClose)
   const next = { ...m, access, isTrainer: m.isTrainer || access === 'trainer' }
-  const now = (k) => { const l = draft[k] ?? levelOf(next, k); return levelsFor(next, k).includes(l) ? l : usualLevel(next, k) }
+  const now = (k) => draft[k] ?? levelOf(next, k)
   const admin = access === 'admin'
+  const records = !admin && AREAS.filter((a) => opensRecords(a.key, now(a.key)))
   const moved = admin ? [] : AREAS.filter((a) => now(a.key) !== levelOf(m, a.key))
   const n = moved.length + (access !== (m.access || 'member') ? 1 : 0)
   const submit = (e) => {
@@ -124,6 +142,7 @@ function PersonEditor({ member: m, onClose }) {
           {m.id !== me && !previewing && <button type="button" className="btn-ghost" onClick={() => { startPreview(m.id); onClose() }}><Eye size={16} aria-hidden="true" /> See WorkHub as {first(m)}</button>}
         </div>
         <p className="mt-2 text-xs text-zinc-500">The job sets the usual levels. Change any of them below.</p>
+        {!admin && <Meanings />}
         {admin ? <p className="mt-4 rounded-lg bg-zinc-800 p-3.5 text-sm text-zinc-200">An admin has everything: all student records, Sales, Marketing and the team list.</p> : (
           <ul className="mt-3 divide-y divide-zinc-700/70">
             {AREAS.map(({ key, label, icon: Icon }) => (
@@ -134,6 +153,7 @@ function PersonEditor({ member: m, onClose }) {
             ))}
           </ul>
         )}
+        {records.length > 0 && <RecordsNote>With this, {first(m)} can open every student record (because of {list(records.map((a) => a.label))}).</RecordsNote>}
         <Foot problem={problem} busy={busy} n={n} onClose={onClose} />
       </form>
     </Modal>
@@ -154,8 +174,8 @@ export default function Access() {
       {view !== 'people' ? (
         <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
           {AREAS.map(({ key, label, icon: Icon }) => {
-            const others = members.filter((m) => m.access !== 'admin'), lead = others.filter((m) => levelOf(m, key) === 'manage'), look = others.filter((m) => levelOf(m, key) === 'view')
-            const all = look.length + lead.length === others.length
+            const others = members.filter((m) => m.access !== 'admin'), at = (l) => others.filter((m) => levelOf(m, key) === l), lead = at('manage')
+            const rest = [[at('work').length, 'work here'], [at('view').length, 'can view'], [at('own').length, 'see only their own']].filter(([n]) => n).map(([n, t]) => `${n} ${t.replace(/^work/, n === 1 ? 'works' : 'work').replace(/^see/, n === 1 ? 'sees' : 'see')}`)
             return (
               <li key={key}>
                 <button type="button" onClick={() => setOpen(key)} className="group flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-left hover:bg-white/[0.04]">
@@ -164,7 +184,7 @@ export default function Access() {
                   <span className="flex min-w-56 flex-1 items-center gap-3">
                     {lead.length > 0 && <span aria-hidden="true"><People names={lead.map((m) => m.name)} max={4} /></span>}
                     <span className="text-sm"><span className="block font-medium text-zinc-100">{lead.length ? list(lead.map(first)) : 'Only the admins'}</span>
-                      <span className="block text-zinc-500">{key === 'classes' ? `${look.length} trainers see their own classes` : look.length ? (all ? 'Everyone else can view' : `${look.length} more can view`) : 'Nobody else can see it'}</span></span>
+                      <span className="block text-zinc-500">{rest.length ? list(rest) : 'Nobody else can see it'}</span></span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-400">Change <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></span>
                 </button>

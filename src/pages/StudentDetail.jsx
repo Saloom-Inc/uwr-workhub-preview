@@ -24,7 +24,7 @@ function ClassTrack({ done, booked, planned }) {
 
 export default function StudentDetail() {
   const { id } = useParams()
-  const { students, enrolments, sessions, media, courses, members, memberName, update, remove, add, can, me } = useStore()
+  const { students, enrolments, sessions, media, courses, members, memberName, update, remove, add, can, heads, me } = useStore()
   const runs = can('classes')
   const [editing, setEditing] = useState(false)
   const [enrol, setEnrol] = useState(null)
@@ -141,11 +141,11 @@ export default function StudentDetail() {
 
       <Modal open={editing} title="Edit student" onClose={() => setEditing(false)}>
         <RecordForm fields={studentFields} initial={{ ...s, notifyGuardian: String(s.notifyGuardian !== false) }} onSubmit={(d) => { update('students', id, { ...d, notifyGuardian: d.notifyGuardian !== 'false' }); setEditing(false) }}
-          onDelete={() => { if (window.confirm(`Delete ${s.name} with all their sessions and feedback? This can't be undone.`)) { remove('students', id); window.history.back() } }} />
+          onDelete={!heads('classes') ? undefined : () => { if (window.confirm(`Delete ${s.name} with all their sessions and feedback? This can't be undone.`)) { remove('students', id); window.history.back() } }} />
       </Modal>
       <Modal open={!!enrol} title={enrol === 'new' ? 'Enrol in a course' : 'Edit enrolment'} onClose={() => setEnrol(null)}>
         <RecordForm fields={enrolFields} initial={enrol === 'new' ? { courseId: courses[0]?.id, trainerId: trainerOptions[0]?.value, sessionsPlanned: courses[0]?.sessionsPlanned || 12, startDate: t0, status: 'Active' } : enrol} onSubmit={saveEnrol}
-          onDelete={enrol && enrol !== 'new' ? () => { if (window.confirm('Remove this enrolment and its sessions?')) { remove('enrolments', enrol.id); setEnrol(null) } } : undefined} />
+          onDelete={heads('classes') && enrol && enrol !== 'new' ? () => { if (window.confirm('Remove this enrolment and its sessions?')) { remove('enrolments', enrol.id); setEnrol(null) } } : undefined} />
       </Modal>
       {booking && <BookSession open enrolmentId={booking} onClose={() => setBooking(null)} />}
       {feedback && <SessionFeedback session={feedback} onClose={() => setFeedback(null)} />}

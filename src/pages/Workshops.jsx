@@ -27,7 +27,7 @@ function Facts({ t, trainer }) {
 }
 
 export default function Workshops() {
-  const { trainings, members, add, update, remove, memberName, can, me } = useStore()
+  const { trainings, members, add, update, remove, memberName, can, heads, me } = useStore()
   const runs = can('workshops')
   const [tab, setTab] = useState('Upcoming')
   const [openId, setOpenId] = useOpenParam()
@@ -74,7 +74,7 @@ export default function Workshops() {
           fields={fields(runs ? members : members.filter((m) => m.id === me))}
           initial={editing === 'new' ? { status: 'Scheduled', mode: 'On-site', durationHrs: 2 } : editing}
           onSubmit={(data) => { if (editing === 'new') add('trainings', data); else update('trainings', editing.id, data); setEditing(null) }}
-          onDelete={runs && editing && editing !== 'new' ? () => { remove('trainings', editing.id); setEditing(null) } : undefined}
+          onDelete={heads('workshops') && editing && editing !== 'new' ? () => { remove('trainings', editing.id); setEditing(null) } : undefined}
         />}
       </Modal>
     </>

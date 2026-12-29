@@ -141,7 +141,7 @@ function ContentCalendar() {
 }
 
 function Campaigns() {
-  const { campaigns, leads, programs, isOps, update } = useStore()
+  const { campaigns, leads, programs, isOps, update, mayEdit } = useStore()
   const { programOpts } = useOptions()
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
@@ -168,7 +168,7 @@ function Campaigns() {
         { key: 'cpe', label: 'Per enquiry', render: (c) => { const k = campaignStats(c, leads); return k.cpe == null ? '–' : aed(k.cpe) } },
         { key: 'cpen', label: 'Per enrolment', render: (c) => { const k = campaignStats(c, leads); return k.cpen == null ? '–' : aed(k.cpen) } },
         { key: 'approved', label: 'Brief', render: (c) => (c.approved ? <span className="flex items-center gap-1 text-xs text-emerald-400"><BadgeCheck size={14} /> Approved</span>
-          : isOps ? <button onClick={(e) => { e.stopPropagation(); update('campaigns', c.id, { approved: true }) }} className="btn h-7 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Approve</button>
+          : isOps && mayEdit('campaigns') ? <button onClick={(e) => { e.stopPropagation(); update('campaigns', c.id, { approved: true }) }} className="btn h-7 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Approve</button>
             : <span className="text-xs text-amber-400">Awaiting Mukhtar</span>) },
       ]} />
   )
@@ -247,8 +247,10 @@ function Website() {
 }
 
 export default function Marketing() {
-  const { leads, mktContent } = useStore()
-  const [tab, setTab] = useTab(TABS)
+  const { leads, mktContent, sees } = useStore()
+  // Numbers, targets and campaigns are for people who see all of Marketing.
+  const tabs = TABS.filter((t) => sees('marketing') || ['content', 'activities', 'website', 'actions'].includes(t.key))
+  const [tab, setTab] = useTab(tabs)
   const [month, setMonth] = useState(monthStart())
   const numbersFor = (week) => {
     const [from, to] = weekRange(week)
@@ -262,7 +264,7 @@ export default function Marketing() {
   return (
     <>
       <PageHeader title="Marketing" subtitle="Bring in enough good enquiries for every program's target. Success is enquiries that become paid students, not likes." />
-      <Tabs tabs={TABS} tab={tab} setTab={setTab} />
+      <Tabs tabs={tabs} tab={tab} setTab={setTab} />
       {tab === 'overview' && <Overview />}
       {tab === 'targets' && <TargetsTable mode="marketing" month={month} setMonth={setMonth} />}
       {tab === 'content' && <ContentCalendar />}

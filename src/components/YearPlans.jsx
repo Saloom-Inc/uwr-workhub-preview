@@ -58,7 +58,7 @@ export function CourseOrder({ value, onChange, fixed = [], id = 'co-add' }) {
 const Problem = ({ children }) => (children ? <p role="alert" className="text-sm font-medium text-rose-400">{children}</p> : null)
 
 export function PlanEditor({ plan, onClose }) {
-  const { add, update, remove, planStudents } = useStore()
+  const { add, update, remove, planStudents, heads } = useStore()
   const [f, setF] = useState({ name: plan?.name || '', audience: plan?.audience || '', courseIds: plan?.courseIds || [], note: plan?.note || '' })
   const [problem, setProblem] = useState('')
   const used = plan ? planStudents.filter((x) => x.planId === plan.id).length : 0
@@ -80,7 +80,7 @@ export function PlanEditor({ plan, onClose }) {
         <div><label className="label" htmlFor="pl-note">Note (optional)</label><textarea id="pl-note" rows={2} className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
         {used > 0 && <p className="text-xs text-zinc-500">{used} {used === 1 ? 'student is' : 'students are'} on this plan and keep their own order. A change here is for students you add from now on.</p>}
         <Problem>{problem}</Problem>
-        <div className="flex items-center justify-between">{plan && !used ? <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={del}>Delete plan</button> : <span />}<button type="submit" className="btn-primary">{plan ? 'Save' : 'Create the plan'}</button></div>
+        <div className="flex items-center justify-between">{plan && !used && heads('yearlong') ? <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={del}>Delete plan</button> : <span />}<button type="submit" className="btn-primary">{plan ? 'Save' : 'Create the plan'}</button></div>
       </form>
     </Modal>
   )

@@ -3,7 +3,7 @@
 // The rest of the app only uses useStore().
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { isHead, teamsOf } from './teams'
-import { levelOf } from './areas'
+import { levelOf, maySee, mayWork } from './areas'
 import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
 import { askLists } from './asks'
@@ -205,15 +205,32 @@ export function StoreProvider({ children }) {
   const myTeam = meRow?.team || ''
   // The main team first, then the others this person also works on. Mirrors wh_my_teams.
   const myTeams = useMemo(() => teamsOf(meRow), [meRow])
-  // Mirrors wh_area and wh_manages: my level in an area, and whether I am in charge of it. Set by the owner on the Access page.
-  const { sees, can } = useMemo(() => {
-    const row = meRow || { access: myAccess }
-    return { sees: (area) => levelOf(row, area) !== 'none', can: (area) => levelOf(row, area) === 'manage' }
+  // My level in each area, set by the owner on the Access page. Mirrors wh_area, wh_sees (may read everything),
+  // wh_manages (may add and change everything) and wh_leads_area (in charge: may delete).
+  const { level, sees, can, heads } = useMemo(() => {
+    const row = meRow || { access: myAccess }, level = (area) => levelOf(row, area)
+    return { level, sees: (area) => maySee(level(area)), can: (area) => mayWork(level(area)), heads: (area) => level(area) === 'manage' }
   }, [meRow, myAccess])
   const isContent = can('content')
   // Mirrors wh_in_growth: anyone who works in Sales or Marketing.
   // Shown once the Sales & Marketing tables exist (programs are seeded by the migration).
   const inGrowth = (can('sales') || can('marketing')) && (!live || db.programs.length > 0)
+  // Whether I may change a row (or add one, without a row) in Sales and Marketing, where every table opens in the same form.
+  const mayEdit = useCallback((collection, row) => {
+    const mine = (area, col = 'ownerId') => can(area) || (level(area) === 'own' && (!row || row[col] === me))
+    if (collection === 'leads') return mine('sales')
+    if (collection === 'mktContent' || collection === 'activities') return mine('marketing')
+    if (collection === 'websiteLog') return mine('marketing', 'doneBy')
+    if (collection === 'campaigns') return can('marketing')
+    if (collection === 'teamActions') return can('sales') || can('marketing') || myTeams.includes(row?.team) || row?.ownerId === me
+    return can('sales') || can('marketing') // targets and weekly reports
+  }, [can, level, me, myTeams])
+  // Mirrors wh_may_change_task.
+  const mayChangeTask = useCallback((t) => {
+    if (can('projects') || (me && (t.assigneeId === me || t.reporterId === me))) return true
+    const p = db.projects.find((x) => x.id === t.projectId), parent = db.tasks.find((x) => x.id === t.parentId)
+    return !!p && (!p.ownerId || p.ownerId === me) || (parent?.type !== 'Epic' && !!me && parent?.assigneeId === me)
+  }, [can, db.projects, db.tasks, me])
   // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
   // whoever is assigned an issue can add subtasks to it.
   const canAddIssue = useCallback((projectId, parentId, type) => {
@@ -244,20 +261,27 @@ export function StoreProvider({ children }) {
   const shown = useMemo(() => {
     if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
     const mine = (r) => r.trainerId === me
-    const classes = can('classes'), records = classes || can('yearlong'), everyone = records || can('competitions')
+    const classes = sees('classes'), records = classes || sees('yearlong'), everyone = records || can('competitions')
     const enrolments = records ? db.enrolments : db.enrolments.filter(mine)
     // Mirrors wh_can_see_student: my own students, and the ones I coach in a competition.
     const coached = db.entries.filter((e) => e.status !== 'Withdrawn' && (db.competitions.find((c) => c.id === e.competitionId)?.coachId === me || db.compTeams.find((t) => t.id === e.teamId)?.coachId === me))
     const studentIds = new Set([...enrolments, ...coached].map((e) => e.studentId))
     const ofMine = (rows) => (everyone ? rows : rows.filter((r) => studentIds.has(r.studentId)))
-    const groups = can('schools') ? db.schoolGroups : db.schoolGroups.filter((g) => g.trainerIds.includes(me)), groupIds = new Set(groups.map((g) => g.id))
+    const groups = sees('schools') ? db.schoolGroups : db.schoolGroups.filter((g) => g.trainerIds.includes(me)), groupIds = new Set(groups.map((g) => g.id))
     const schoolLogs = db.schoolLogs.filter((l) => groupIds.has(l.groupId)), logIds = new Set(schoolLogs.map((l) => l.id))
     const sessionsSeen = records ? db.sessions : db.sessions.filter(mine), sessionIds = new Set(sessionsSeen.map((s) => s.id))
     const meetingSeen = (m) => isOps || (m.teams || []).some((t) => myTeams.includes(t)) || (m.attendees || []).includes(me)
     const meetings = db.meetings.filter(meetingSeen)
     const meetingIds = new Set(meetings.map((m) => m.id))
-    const growth = (rows) => (inGrowth ? rows : [])
-    const only = (area, rows) => (can(area) ? rows : [])
+    const growth = (rows) => (sees('sales') || sees('marketing') ? rows : [])
+    const only = (area, rows, col) => (sees(area) ? rows : col && level(area) === 'own' ? rows.filter((r) => r[col] === me) : [])
+    const leadRows = only('sales', db.leads, 'ownerId'), leadIds = new Set(leadRows.map((l) => l.id))
+    // Mirrors wh_my_projects and wh_my_courses.
+    const onTask = (t) => t.assigneeId === me || t.reporterId === me
+    const myProjects = new Set([...db.projects.filter((p) => p.ownerId === me).map((p) => p.id), ...db.tasks.filter(onTask).map((t) => t.projectId)])
+    const tasksSeen = sees('projects') ? db.tasks : db.tasks.filter((t) => onTask(t) || myProjects.has(t.projectId)), taskIds = new Set(tasksSeen.map((t) => t.id))
+    const taught = new Set([...db.enrolments.filter(mine).map((e) => e.courseId), ...db.trials.filter(mine).flatMap((t) => [t.courseId, t.fitCourseId])])
+    const onTasks = (rows) => rows.filter((r) => taskIds.has(r.taskId))
     return {
       ...db,
       enrolments,
@@ -265,32 +289,35 @@ export function StoreProvider({ children }) {
       planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
       sessions: sessionsSeen, schoolGroups: groups, schoolLogs,
       media: db.media.filter((x) => sessionIds.has(x.sessionId) || logIds.has(x.logId) || groupIds.has(x.groupId)),
-      trials: classes || can('sales') ? db.trials : db.trials.filter(mine),
+      trials: classes || sees('sales') ? db.trials : db.trials.filter((t) => mine(t) || leadIds.has(t.leadId)),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
       todoLists: db.todoLists.filter((t) => seesDay(t.memberId)),
       asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
-      leads: only('sales', db.leads), targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent),
-      activities: only('marketing', db.activities), websiteLog: only('marketing', db.websiteLog), teamReports: growth(db.teamReports),
+      leads: leadRows, targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),
+      activities: only('marketing', db.activities, 'ownerId'), websiteLog: only('marketing', db.websiteLog, 'doneBy'), teamReports: growth(db.teamReports),
+      projects: sees('projects') ? db.projects : db.projects.filter((p) => myProjects.has(p.id)), tasks: tasksSeen,
+      comments: onTasks(db.comments), attachments: onTasks(db.attachments), activity: onTasks(db.activity),
+      courses: classes || ['courses', 'yearlong'].some(sees) || ['sales', 'marketing'].some((a) => level(a) !== 'none') ? db.courses : db.courses.filter((c) => taught.has(c.id)),
       trainings: sees('workshops') ? db.trainings : db.trainings.filter(mine),
       content: sees('content') ? db.content : db.content.filter((c) => c.ownerId === me || c.reviewerId === me),
       competitions: sees('competitions') ? db.competitions : db.competitions.filter((c) => c.coachId === me), compTeams: sees('competitions') ? db.compTeams : db.compTeams.filter((t) => t.coachId === me),
       meetings,
       teamActions: db.teamActions.filter((a) => inGrowth || myTeams.includes(a.team) || a.ownerId === me || meetingIds.has(a.meetingId)),
     }
-  }, [previewing, db, me, isOps, can, sees, myTeams, inGrowth, seesDay])
+  }, [previewing, db, live, me, isOps, can, sees, level, myTeams, inGrowth, seesDay])
 
   // Everything that counts for a day: people's own lists plus the to-dos given to them.
   const dayLists = useMemo(() => [...shown.todoLists, ...askLists(shown.asks)], [shown.todoLists, shown.asks])
 
   const value = useMemo(
     () => ({
-      ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
+      ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
       add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, dayLists, add, update, remove, bulk, reset, memberName, issueKey, me, meRow, can, sees, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, dayLists, add, update, remove, bulk, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

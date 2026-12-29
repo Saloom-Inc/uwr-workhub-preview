@@ -19,14 +19,14 @@ const KIND_STYLE = {
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function CalendarPage() {
-  const { tasks, trainings, content, projects, competitions, sessions, trials, students, can, me } = useStore()
+  const { tasks, trainings, content, projects, competitions, sessions, trials, students, sees, me } = useStore()
   const [wide, setWide] = useState('')
   const student = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d })
 
   const events = [
     ...competitions.flatMap((c) => [[c.eventDate, c.name], [c.registerBy, `Register by today: ${c.name}`]].filter(([d]) => d).map(([date, label]) => ({ date, label, kind: 'competition', to: `/competitions/${c.id}` }))),
-    ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (can('classes') || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
+    ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (sees('classes') || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
       .map((x) => ({ date: x.date, label: `${x.start} ${x.childName ? `Trial: ${x.childName}` : student(x.studentId)}`, kind: x.childName ? 'trial' : 'session', to: `/sessions?open=${x.id}` })),
     ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task', to: `/issues?issue=${t.id}` })),
     ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/workshops?open=${t.id}` })),

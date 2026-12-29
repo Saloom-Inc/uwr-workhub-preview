@@ -98,13 +98,15 @@ export default function StudentReport() {
   const urls = useMediaUrls(store.media.filter((m) => m.kind === 'photo' && store.sessions.some((s) => s.id === m.sessionId && s.studentId === id)))
   if (!student) return <p className="text-zinc-400">Student not found. <Link className="text-brand-400" to="/students">Back to students</Link></p>
   const r = buildReport(student, store)
+  // Mirrors wh_works_with_student: someone who may only look can't make a link for parents.
+  const works = ['classes', 'yearlong', 'competitions'].some(store.can) || store.enrolments.some((e) => e.studentId === id && e.trainerId === store.me) || store.entries.some((e) => e.studentId === id && e.status !== 'Withdrawn' && [store.competitions.find((c) => c.id === e.competitionId), store.compTeams.find((t) => t.id === e.teamId)].some((x) => x?.coachId === store.me))
   const photos = r.all.flatMap((s) => store.media.filter((m) => m.sessionId === s.id && m.kind === 'photo').map((m) => ({ ...m, src: urls[m.id], date: s.date, topics: s.topics }))).filter((p) => p.src)
 
   return (
     <div className="mx-auto max-w-3xl">
       <div className="print-hide mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
-        <div className="flex gap-2"><ShareLink student={student} /><button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
+        <div className="flex gap-2">{works && <ShareLink student={student} />}<button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
       <ReportView student={student} r={r} photos={photos} />
     </div>
