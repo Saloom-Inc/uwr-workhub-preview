@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Plus, Search, LogOut, X, Loader2, Sun, Moon, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pause, Play } from 'lucide-react'
+import { Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -54,7 +54,7 @@ import { canSee, navItemFor } from './data/nav'
 const Moved = ({ to }) => <Navigate to={to + useLocation().search} replace />
 
 const ROLE_LABEL = { admin: 'Admin', ops: 'Ops admin', trainer: 'Trainer', member: 'Member' }
-const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark']]
+const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'Auto']]
 
 function ThemeSwitch() {
   const [choice, setChoice] = useState(getThemeChoice)
@@ -95,7 +95,7 @@ function UserMenu({ compact = false, up = false }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className={`anim-pop panel absolute z-50 w-72 p-1.5 shadow-xl ${up ? 'bottom-12 left-0' : 'right-0 top-11'}`}>
+          <div className={`anim-pop panel absolute z-50 w-60 p-1.5 shadow-xl ${up ? 'bottom-12 left-0' : 'right-0 top-11'}`}>
             <p className="px-2.5 py-2 text-xs text-zinc-500">{live ? 'Live workspace, shared with the team' : 'Demo data, saved in this browser'}</p>
             <div className="px-1.5 pb-1.5"><ThemeSwitch /></div>
             <button onClick={() => setStill(!still)} aria-pressed={still} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]">{still ? <Play size={15} /> : <Pause size={15} />} {still ? 'Play animations' : 'Pause animations'}</button>
