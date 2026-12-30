@@ -9,6 +9,8 @@ import { fmtDate, toHm, toMin, today } from '../data/dates'
 import { RATING_WORDS, courseHours, isTrainer, rankTrainers, sessionDue } from '../data/training'
 import { LengthEffect, cancelByDefault } from './ClassLength'
 import { lengthText, lengthsWith, planLength, replan, usualMinutes } from '../data/classLength'
+import { leaveTill } from '../data/leave'
+import { LeaveFlag } from './Leave'
 import { slotText, trialDue } from '../data/trials'
 
 const LINK = 'font-medium text-brand-400 underline underline-offset-4'
@@ -19,14 +21,16 @@ const when = (x) => `${slotText({ date: x.date })}, ${x.start}–${x.end}`
 
 /** Move a class, or give it to someone else. The database refuses a trainer who is already booked. */
 function ChangeSession({ x, enrolment, course, onDone, onBack }) {
-  const { members, availability, sessions, trials, update, setClassLength, memberName, error } = useStore()
+  const { members, availability, leave, sessions, trials, update, setClassLength, memberName, error } = useStore()
   const [f, setF] = useState({ date: x.date, start: x.start, minutes: toMin(x.end) - toMin(x.start), trainerId: x.trainerId, location: x.location || '' })
   const [problem, setProblem] = useState('')
   const [rest, setRest] = useState(true)
   const [cancel, setCancel] = useState(null)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
-  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, ignoreId: x.id })
-  const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, ignoreId: x.id, batchId: f.date === x.date && f.start === x.start && f.trainerId === x.trainerId ? x.batchId : '' })
+  const chosen = ranked.find((r) => r.m.id === f.trainerId), busy = chosen?.st === 'busy'
+  // A class booked before the leave can still get another time or place that day; it just can't be moved onto leave.
+  const away = chosen?.st === 'leave' && !(f.trainerId === x.trainerId && f.date === x.date)
   // Another length changes how many classes are left, because the hours of the course stay the same.
   const was = toMin(x.end) - toMin(x.start), longer = Number(f.minutes) !== was
   const changed = { ...x, date: f.date, start: f.start, end, trainerId: f.trainerId, location: f.location.trim() }
@@ -58,14 +62,16 @@ function ChangeSession({ x, enrolment, course, onDone, onBack }) {
         <LengthEffect plan={plan} cancel={drop} setCancel={rest ? setCancel : null} /></fieldset>}
       <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={x.trainerId} usualNote="(now)" /></div>
       <div><label className="label" htmlFor="cs-place">Place or link</label><input id="cs-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Room 2, school, or Meet link" /></div>
-      {(busy || problem) && <p role="alert" className="text-sm font-medium text-rose-400">{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : problem}</p>}
-      <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onBack}>Back</button><button type="submit" className="btn-primary" disabled={busy || !f.trainerId}>Save the change</button></div>
+      {x.batchId && <p className="text-xs text-zinc-500">This student has the class in a batch. Another day, time or trainer moves only this student, out of the class of the batch.</p>}
+      {(busy || away || problem) && <p role="alert" className="text-sm font-medium text-rose-400">{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : away ? `${memberName(f.trainerId)} is on leave ${leaveTill(chosen.away)}. Choose another trainer or day.` : problem}</p>}
+      <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onBack}>Back</button><button type="submit" className="btn-primary" disabled={busy || away || !f.trainerId}>Save the change</button></div>
     </form>
   )
 }
 
 export function SessionDetails({ x, onClose, onReport, onMoved }) {
-  const { students, enrolments, courses, sessions, memberName, can, me, update } = useStore()
+  const { students, enrolments, courses, sessions, batches, memberName, can, me, update } = useStore()
+  const batch = batches.find((b) => b.id === x.batchId)
   const runs = can('classes')
   const [mode, setMode] = useState('view')
   const student = students.find((s) => s.id === x.studentId)
@@ -82,7 +88,8 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="When">{when(x)}</Row>
           <Row label="Student">{student && <><Link to={`/students/${x.studentId}`} className={LINK}>{student.name}</Link>{[student.grade, student.school].filter(Boolean).map((t) => `, ${t}`)}</>}</Row>
           <Row label="Course">{course && <><Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>, class {nth} of {enrolment.sessionsPlanned}</>}</Row>
-          <Row label="Trainer"><Person name={memberName(x.trainerId)} /></Row>
+          <Row label="Batch">{batch && <Link to={`/sessions?batch=${batch.id}`} className={LINK}>{batch.name}</Link>}</Row>
+          <Row label="Trainer"><Person name={memberName(x.trainerId)} /><LeaveFlag x={x} className="mt-1" /></Row>
           <Row label="Place">{x.location && <Place text={x.location} />}</Row>
           <Row label="Attendance">{x.attendance}</Row>
           <Row label="Covered">{x.topics}</Row>
@@ -119,7 +126,7 @@ export function TrialDetails({ t, onClose, onChange, onReport }) {
         <Row label="Child">{[t.childName, t.grade].filter(Boolean).join(', ')}</Row>
         <Row label="Parent">{t.parentName && (leads.some((l) => l.id === t.leadId) ? <Link to={`/sales?lead=${t.leadId}`} className={LINK}>{t.parentName}, open the enquiry</Link> : t.parentName)}</Row>
         <Row label="Course">{course ? <Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link> : 'Not chosen yet'}</Row>
-        <Row label="Trainer">{t.trainerId && <Person name={memberName(t.trainerId)} />}</Row>
+        <Row label="Trainer">{t.trainerId && <><Person name={memberName(t.trainerId)} /><LeaveFlag x={t} className="mt-1" /></>}</Row>
         <Row label="Place">{t.location && <Place text={t.location} />}</Row>
         <Row label="Parent prefers">{t.preferred?.length > 0 && t.preferred.map(slotText).join(' or ')}</Row>
         <Row label="Note">{t.note}</Row>

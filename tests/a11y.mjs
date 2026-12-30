@@ -13,8 +13,8 @@ const server = await preview({ build: { outDir }, preview: { port: 4195 } })
 const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
-const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/workshops', '/content', '/content?folder=c1', '/content?folder=c1s1', '/content?view=pipeline', '/calendar', '/availability', '/mission',
-  '/students', '/students/st1', '/students/st1/report', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sessions?check=day', '/sessions?check=gone', '/daily?view=team&check=marked', '/daily?view=team&check=assigned', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
+const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/workshops', '/content', '/content?folder=c1', '/content?folder=c1s1', '/content?view=pipeline', '/calendar', '/availability', '/availability?show=lv1', '/availability?check=away', '/sessions?check=leave', '/mission',
+  '/students', '/students/st1', '/students/st1/report', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sessions?check=day', '/sessions?view=batches', '/sessions?batch=b1', '/sessions?batch=new', '/sessions?batch=b1&check=add', '/sessions?batch=b1&check=remove', '/sessions?batch=b1&check=book', '/sessions?batch=b1&check=class', '/sessions?check=gone', '/daily?view=team&check=marked', '/daily?view=team&check=assigned', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
   '/marketing', '/marketing?check=claude', '/marketing?check=claude-looking', '/marketing?tab=cost', '/marketing?tab=sheets', '/marketing?tab=sheets&check=connect', '/marketing?tab=spend', '/marketing?tab=spend&check=type', '/sales?tab=sources', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
   '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/requests?check=steps', '/students?check=ask', '/projects/p1', '/workshops?check=look',
@@ -24,7 +24,12 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const openClaude = async (page) => { await page.getByRole('button', { name: 'Ask', exact: true }).click(); await page.getByRole('button', { name: 'Claude', exact: true }).click() }
 const asContentHead = async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm4')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')) }
 const alert = async (page, name) => { await page.getByRole('button', { name: /^Inbox/ }).click(); await page.locator('.anim-pop button', { hasText: name }).first().click() }
+const inDialog = (name) => async (page) => { await page.getByRole('dialog').getByRole('button', { name }).first().click() }
 const STATES = {
+  // Sara is on leave: her own week, and booking a class for her then.
+  '/availability?check=away': async (page) => { await page.getByRole('button', { name: 'Edit a week' }).click(); await page.getByLabel('Person').selectOption('m6'); for (let i = 0; i < 3 && !await page.getByText('Sara M. is on leave').count(); i++) await page.getByRole('button', { name: 'Next week' }).click(); await page.getByText('Sara M. is on leave').waitFor() },
+  '/sessions?check=leave': async (page) => { await page.getByRole('button', { name: 'Book session' }).click(); const d = await page.evaluate(() => JSON.parse(localStorage.getItem('uwr-workhub-v7')).leave[0].start); await page.locator('#se-student-and-course').selectOption('e2'); await page.locator('#se-date').fill(d); await page.getByText('Sara M. is on leave until').waitFor() },
+  '/sessions?batch=b1&check=add': inDialog('Add students'), '/sessions?batch=b1&check=remove': inDialog(/^Remove Omar/), '/sessions?batch=b1&check=book': inDialog('Book classes'), '/sessions?batch=b1&check=class': inDialog(/15:00$/),
   // Alerts, pressed on the page they lead to.
   '/sessions?check=day': async (page) => { await alert(page, 'has finished for that day'); await page.getByRole('heading', { name: /^Reports from/ }).waitFor() },
   '/sessions?check=gone': async (page) => { await alert(page, 'a student who left'); await page.getByRole('dialog').waitFor() },
@@ -95,6 +100,8 @@ async function sweep(theme, width, list) {
     // the click-spark layer lies over the whole page and stops axe reading any colours, so take it out first.
     await page.addStyleTag({ content: '.pointer-events-none.absolute.inset-0, canvas { display: none !important }' })
     await page.addScriptTag({ content: axe })
+    // A focused field can leave the page scrolled, with the tabs hidden above it. axe then reads the wrong colour behind them, so start from the top.
+    await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('main')?.scrollTo(0, 0) })
     const found = await page.evaluate(async (values) => {
       const r = await window.axe.run(document, { runOnly: { type: 'tag', values } })
       const blind = r.incomplete.filter((x) => x.id === 'color-contrast').flatMap((x) => x.nodes).length

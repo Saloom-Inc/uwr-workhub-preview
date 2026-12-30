@@ -1,5 +1,6 @@
 // Book a session (ops admins) with a live availability check, and log feedback after it (trainers).
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Repeat, Send } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { Photos } from './Media'
@@ -7,6 +8,7 @@ import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
 import { classWord, lengthText, lengthsWith, planLength, replan, usualMinutes } from '../data/classLength'
 import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, rankTrainers, isTrainer } from '../data/training'
+import { leaveTill } from '../data/leave'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const enrolmentLabel = (e, { students, courses }) =>
@@ -16,11 +18,11 @@ export const enrolmentLabel = (e, { students, courses }) =>
 export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(student’s trainer)' }) {
   return (
     <div role="radiogroup" aria-label="Trainer" className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1">
-      {ranked.map(({ m, st }) => (
+      {ranked.map(({ m, st, away }) => (
         <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
           <input type="radio" name="trainer" checked={value === m.id} onChange={() => onChange(m.id)} />
           <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">{usualNote}</span>}</span>
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}{away && ` ${leaveTill(away)}`}</span>
         </label>
       ))}
       {!ranked.length && <p className="p-2 text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}
@@ -29,7 +31,7 @@ export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(
 }
 
 export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate, rest }) {
-  const { enrolments, students, courses, members, availability, sessions, trials, add, update } = useStore()
+  const { enrolments, students, courses, members, availability, leave, sessions, trials, add, update, memberName } = useStore()
   const active = enrolments.filter((e) => e.status === 'Active')
   // For one student, go on a week after the last class, at the same time and place. rest: book all that is left of the course.
   const [f, setF] = useState(() => {
@@ -49,10 +51,11 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
   const toBook = enrolment ? planLength({ enrolment, course, sessions }).missing : 0
   const repeats = [...new Set([1, 2, 4, 6, 8, 10, 12, 16, ...(toBook > 0 && toBook <= 52 ? [toBook] : [])])].sort((a, b) => a - b)
   const end = toHm(toMin(f.start) + minutes)
-  const ctx = { availability, sessions, trials }
+  const ctx = { availability, leave, sessions, trials }
   const trainers = useMemo(() => members.filter((m) => isTrainer(m) || m.id === enrolment?.trainerId), [members, enrolment])
   const ranked = rankTrainers(trainers, f.date, f.start, end, ctx)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const chosen = ranked.find((r) => r.m.id === trainerId)
   const student = students.find((s) => s.id === enrolment?.studentId)
   const parentNote = !student ? '' : student.notifyGuardian === false ? 'Parent alerts are off for this student.' : !student.guardianEmail && !student.guardianPhone ? 'No parent email or phone on file.' : ''
   const bookingNotify = f.tellTrainer && f.tellParent ? 'both' : f.tellTrainer ? 'trainer' : f.tellParent ? 'parent' : 'none'
@@ -65,7 +68,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
     const skipped = []
     for (let i = 0; i < Number(f.repeat); i++) {
       const date = addDaysIso(f.date, i * 7)
-      if (trainerSlotStatus(trainerId, date, f.start, end, ctx) === 'busy') { skipped.push(fmtDate(date)); continue }
+      if (['busy', 'leave'].includes(trainerSlotStatus(trainerId, date, f.start, end, ctx))) { skipped.push(fmtDate(date)); continue }
       const rec = await add('sessions', { enrolmentId: enrolment.id, studentId: enrolment.studentId, trainerId, date, start: f.start, end, location: f.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '', ...(bookingNotify !== 'both' && { bookingNotify }) })
       if (rec) { ok++; booked.push(rec) } else skipped.push(fmtDate(date))
     }
@@ -76,7 +79,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
       if (await update('enrolments', enrolment.id, next)) note = ` The course is ${next.courseHours} hours, so it is now ${classWord(next.sessionsPlanned)} in total.`
     }
     setBusy(false)
-    setResult(`Booked ${ok} session${ok === 1 ? '' : 's'}.${note}${skipped.length ? ` Skipped (trainer busy): ${skipped.join(', ')}.` : ''}`)
+    setResult(`Booked ${ok} session${ok === 1 ? '' : 's'}.${note}${skipped.length ? ` Skipped (trainer busy or on leave): ${skipped.join(', ')}.` : ''}`)
   }
 
   return (
@@ -97,6 +100,8 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
           <div className="col-span-2">
             <p className="label">Trainer for {f.start}–{end}</p>
             <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
+            {chosen?.st === 'leave' && <p role="alert" className="mt-1.5 text-sm font-medium text-rose-400">{memberName(trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</p>}
+            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/sessions?view=batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{repeats.map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}{n === toBook ? ' (rest of the course)' : ''}</option>)}</select></div>
@@ -107,7 +112,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
             </div>
             {f.tellParent && parentNote && <p className="mt-1 text-xs text-zinc-500">{parentNote}</p>}
           </fieldset>
-          <div className="col-span-2 mt-2 flex justify-end"><button className="btn-primary" disabled={busy || !trainerId} onClick={book}>{busy ? 'Booking…' : Number(f.repeat) > 1 ? `Book ${f.repeat} sessions` : 'Book session'}</button></div>
+          <div className="col-span-2 mt-2 flex justify-end"><button className="btn-primary" disabled={busy || !trainerId || (chosen?.st === 'leave' && Number(f.repeat) === 1)} onClick={book}>{busy ? 'Booking…' : Number(f.repeat) > 1 ? `Book ${f.repeat} sessions` : 'Book session'}</button></div>
         </div>
       )}
     </Modal>

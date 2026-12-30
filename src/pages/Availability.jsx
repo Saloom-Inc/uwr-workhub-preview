@@ -1,8 +1,10 @@
 // Trainers mark when they are free each week; ops admins see everyone's week and find a free trainer.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Copy, Eraser, Save, Search, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Eraser, Save, Search, Check, CalendarOff } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, PageHeader, Pills } from '../components/ui'
+import LeaveList from '../components/Leave'
+import { leaveDates, leaveHalf, leaveOn } from '../data/leave'
 import { mondayOf, addDaysIso, DAY_NAMES, toMin, toHm, fmtDate } from '../data/dates'
 
 const FROM = 7 * 60, TO = 21 * 60, STEP = 30
@@ -45,7 +47,8 @@ function WeekNav({ week, setWeek }) {
 }
 
 function MyWeek({ week, memberId }) {
-  const { availability, bulk, memberName } = useStore()
+  const { availability, leave, bulk, memberName, me } = useStore()
+  const away = leave.filter((l) => l.memberId === memberId && l.start <= addDaysIso(week, 6) && l.end >= week)
   const saved = useMemo(() => availability.filter((a) => a.memberId === memberId && a.weekStart === week), [availability, memberId, week])
   const [cells, setCells] = useState(() => toCells(saved))
   const [dirty, setDirty] = useState(false)
@@ -82,6 +85,7 @@ function MyWeek({ week, memberId }) {
 
   return (
     <div className="panel p-4">
+      {away.map((l) => <p key={l.id} id={`item-${l.id}`} className="mb-3 flex items-center gap-2 rounded-lg bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-400"><CalendarOff size={15} className="shrink-0" aria-hidden="true" /> {memberId === me ? 'You are' : `${memberName(memberId)} is`} on leave: {leaveDates(l)}. Nobody can book a class then, also where the week is marked free.</p>)}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-zinc-400">
           {saved.length ? <>Saved for {memberName(memberId)}: <b className="text-zinc-200">{hours(saved)} hours</b> free this week.</> : <>Nothing saved for this week yet. <span className="sm:hidden">Tap each half hour when you’re free, or a day’s name for the whole day.</span><span className="max-sm:hidden">Click or drag to mark when you’re free. With the keyboard, use the arrows and Space.</span></>}
@@ -108,10 +112,10 @@ function MyWeek({ week, memberId }) {
                 const k = key(day, s), on = cells.has(k)
                 return (
                   <button key={k} type="button" data-cell={`${day}-${SLOTS.indexOf(s)}`} tabIndex={at.day === day && at.slot === SLOTS.indexOf(s) ? 0 : -1}
-                    aria-pressed={on} aria-label={`${DAY_NAMES[day]} ${toHm(s)}, free`}
+                    aria-pressed={on} aria-label={`${DAY_NAMES[day]} ${toHm(s)}, free${leaveOn(away, memberId, addDaysIso(week, day), toHm(s), toHm(s + STEP)) ? ', on leave' : ''}`}
                     onFocus={() => setAt({ day, slot: SLOTS.indexOf(s) })} onKeyDown={(e) => moveCell(e, k)}
                     onMouseDown={() => down(k)} onMouseEnter={() => enter(k)}
-                    className={`h-6 max-sm:h-7 focus-visible:relative focus-visible:z-10 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
+                    className={`h-6 max-sm:h-7 focus-visible:relative focus-visible:z-10 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${leaveOn(away, memberId, addDaysIso(week, day), toHm(s), toHm(s + STEP)) ? (on ? 'bg-rose-500/40' : 'bg-rose-500/15') : on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
                 )
               })}
             </div>
@@ -123,15 +127,16 @@ function MyWeek({ week, memberId }) {
 }
 
 function TeamWeek({ week, onEdit }) {
-  const { availability, members } = useStore()
+  const { availability, leave, members } = useStore()
   const rows = availability.filter((a) => a.weekStart === week)
   const people = members.filter((m) => isTrainer(m) || rows.some((r) => r.memberId === m.id))
   const [q, setQ] = useState({ day: 0, from: '09:00', to: '11:00' })
-  const free = people.filter((m) => rows.some((r) => r.memberId === m.id && r.day === Number(q.day) && toMin(r.start) <= toMin(q.from) && toMin(r.end) >= toMin(q.to)))
+  const free = people.filter((m) => rows.some((r) => r.memberId === m.id && r.day === Number(q.day) && toMin(r.start) <= toMin(q.from) && toMin(r.end) >= toMin(q.to)) && !leaveOn(leave, m.id, addDaysIso(week, Number(q.day)), q.from, q.to))
   const submitted = people.filter((m) => rows.some((r) => r.memberId === m.id)).length
 
   return (
     <div className="space-y-4">
+      <LeaveList />
       <div className="panel flex flex-wrap items-end gap-3 p-4">
         <div className="max-sm:w-full"><label className="label" htmlFor="av-day">Day</label><select id="av-day" className="input h-9 w-40 max-sm:w-full" value={q.day} onChange={(e) => setQ({ ...q, day: e.target.value })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d} {fmtDate(addDaysIso(week, i))}</option>)}</select></div>
         <div><label className="label" htmlFor="av-from">From</label><input id="av-from" type="time" step="1800" className="input h-9 w-32" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></div>
@@ -164,6 +169,7 @@ function TeamWeek({ week, onEdit }) {
                   </td>
                   {DAY_NAMES.map((_, day) => (
                     <td key={day} data-label={`${DAY_NAMES[day]} ${fmtDate(addDaysIso(week, day))}`} className="px-2 py-2.5 align-top">
+                      {[leaveOn(leave, m.id, addDaysIso(week, day))].filter(Boolean).map((l) => <span key={l.id} className="mb-1 block w-fit rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-medium text-rose-400">On leave {leaveHalf(l)}</span>)}
                       {mine.filter((r) => r.day === day).sort((a, b) => a.start.localeCompare(b.start)).map((r) => (
                         <span key={r.id} className="mb-1 block w-fit rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-400">{r.start}–{r.end}</span>
                       ))}

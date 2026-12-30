@@ -18,7 +18,7 @@ export const studentFields = [
   { name: 'status', label: 'Status', type: 'select', options: STUDENT_STATUSES },
   { name: 'school', label: 'School' },
   { name: 'grade', label: 'Grade or age' },
-  { name: 'className', label: 'Class or group (optional)' },
+  { name: 'className', label: 'Class at school (optional)' },
   { name: 'guardianName', label: 'Parent / guardian' },
   { name: 'guardianPhone', label: 'Guardian phone' },
   { name: 'guardianEmail', label: 'Guardian email', type: 'email' },

@@ -82,6 +82,18 @@ async function emailOf(memberId: string | null) {
 async function sessionUpsert(sessionId: string, preferred?: string | null) {
   const { data: s } = await db.from('wh_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!s) return { skipped: 'no session' }
+  // A batch has one row for each student but is one class: only one of them carries the event, so the trainer gets one invitation.
+  let batch: { name: string } | null = null
+  let others: { id: string; google_event_id: string }[] = []
+  if (s.batch_id) {
+    const [{ data: b }, { data: rows }] = await Promise.all([
+      db.from('wh_batches').select('name').eq('id', s.batch_id).maybeSingle(),
+      db.from('wh_sessions').select('id,google_event_id').eq('batch_id', s.batch_id).eq('date', s.date).eq('start_time', s.start_time).neq('status', 'Cancelled').neq('id', s.id).order('id'),
+    ])
+    batch = b
+    others = rows ?? []
+    if (s.status !== 'Cancelled' && !s.google_event_id && (others.some((o) => o.google_event_id) || others.some((o) => o.id < s.id))) return { skipped: 'the batch has one event' }
+  }
   const owner = await eventOwner(s, preferred)
   if (!owner) return { skipped: 'nobody connected' }
   const token = (await accessToken(owner))!
@@ -91,6 +103,8 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
       try { await g(token, 'DELETE', `${CAL}/${s.google_event_id}?sendUpdates=all`) } catch (e) { if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e }
     }
     await db.from('wh_sessions').update({ google_event_id: '', google_owner_id: null }).eq('id', s.id)
+    // This student left, the class goes on: the next one carries the event.
+    if (sameOwner && others.length && !others.some((o) => o.google_event_id)) await sessionUpsert(others[0].id, preferred)
     return { cancelled: true }
   }
   const [{ data: st }, { data: en }] = await Promise.all([
@@ -101,13 +115,13 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
   const trainerEmail = s.trainer_id && s.trainer_id !== owner ? await emailOf(s.trainer_id) : ''
   const hm = (t: string) => String(t).slice(0, 5)
   const event = {
-    summary: `${st?.name ?? 'Student'} · ${course?.name ?? 'Session'}${s.status === 'Completed' ? ' ✓' : ''}`,
+    summary: `${batch?.name ?? st?.name ?? 'Student'} · ${course?.name ?? 'Session'}${s.status === 'Completed' ? ' ✓' : ''}`,
     location: s.location || undefined,
     description: [
-      st?.school ? `School: ${st.school}${st.class_name ? ` (${st.class_name})` : ''}` : '',
+      batch ? 'A batch. The list of students is in WorkHub.' : st?.school ? `School: ${st.school}${st.class_name ? ` (${st.class_name})` : ''}` : '',
       `Status: ${s.status}`,
-      `Student page: ${APP}/students/${s.student_id}`,
-      st?.drive_folder_url ? `Drive folder: ${st.drive_folder_url}` : '',
+      batch ? `Batch: ${APP}/sessions?batch=${s.batch_id}` : `Student page: ${APP}/students/${s.student_id}`,
+      !batch && st?.drive_folder_url ? `Drive folder: ${st.drive_folder_url}` : '',
       'After the session, log attendance and feedback in WorkHub.',
       'Managed by UWR WorkHub. Change it in WorkHub, not here.',
     ].filter(Boolean).join('\n'),
