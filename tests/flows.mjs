@@ -52,7 +52,7 @@ const flows = {
     need(JSON.stringify((await db()).sessions.filter((s) => s.status === 'Completed')).includes('Tested the robot arm'), 'report not saved')
   },
   async 'make a batch'({ page, open, dialog, db }) {
-    await open('/sessions?view=batches', 'New batch')
+    await open('/batches', 'New batch')
     await dialog().getByLabel('Batch name').fill('Test batch')
     await dialog().getByLabel('Course').selectOption({ index: 1 })
     await dialog().getByLabel('Sun').check()
@@ -62,12 +62,22 @@ const flows = {
     await page.waitForTimeout(500)
     need((await db()).batches.some((b) => b.name === 'Test batch'), 'batch not saved')
   },
-  async 'create an issue'({ open, dialog, db }) {
-    await open('/issues', 'Create issue')
-    await dialog().getByLabel('Summary').fill('Test issue')
+  async 'find batches and year-long under Programs, also from an old link'({ page }) {
+    await page.goto(`${BASE}/sessions?batch=b1`)
+    await page.waitForURL(/\/batches\?batch=b1$/); await page.locator('dialog[open]').getByText('Python afternoon').first().waitFor()
+    await page.goto(`${BASE}/batches`)
+    const menu = page.getByRole('navigation', { name: 'Pages' }).first()
+    for (const name of ['Year-long', 'Batches']) await menu.getByRole('link', { name }).waitFor()
+    need(!await menu.getByRole('link', { name: 'Issues' }).count(), 'Issues is still in the menu')
+    await page.goto(`${BASE}/projects`); await page.locator('main').getByRole('link', { name: 'All tasks' }).click()
+    await page.getByRole('heading', { name: 'All tasks', level: 1 }).waitFor()
+  },
+  async 'create a task'({ open, dialog, db }) {
+    await open('/issues', 'Create task')
+    await dialog().getByLabel('Summary').fill('Test task')
     await dialog().getByRole('button', { name: 'Create', exact: true }).click()
     await dialog().waitFor({ state: 'detached' })
-    need((await db()).tasks.some((t) => t.title === 'Test issue'), 'issue not saved')
+    need((await db()).tasks.some((t) => t.title === 'Test task'), 'task not saved')
   },
   async 'change status, priority and assignee in the list and in the timeline'({ page, db }) {
     const task = async () => (await db()).tasks.find((t) => t.projectId === 'p1' && t.number === 2)
@@ -143,7 +153,7 @@ const flows = {
   },
 }
 
-const PAGES = ['/', '/daily', '/issues', '/projects', '/timeline', '/meetings', '/calendar', '/sessions', '/sessions?view=batches', '/students', '/year-long', '/availability', '/class-overview', '/workshops', '/competitions', '/schools', '/courses', '/content', '/sales', '/marketing', '/team', '/access', '/requests', '/automations', '/integrations']
+const PAGES = ['/', '/daily', '/issues', '/projects', '/timeline', '/meetings', '/calendar', '/sessions', '/batches', '/students', '/year-long', '/availability', '/class-overview', '/workshops', '/competitions', '/schools', '/courses', '/content', '/sales', '/marketing', '/team', '/access', '/requests', '/automations', '/integrations']
 
 async function fresh() {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), page = await ctx.newPage(), errors = []

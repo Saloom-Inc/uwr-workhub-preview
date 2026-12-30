@@ -77,7 +77,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative max-sm:w-full">
         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input aria-label="Search issues" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md max-sm:h-10 max-sm:w-full border border-field bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
+        <input aria-label="Search tasks" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search tasks" className="h-8 w-44 rounded-md max-sm:h-10 max-sm:w-full border border-field bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
       </label>
       <div role="group" aria-label="Assignee" className="flex flex-wrap gap-1">
         {members.map((m) => (
@@ -98,7 +98,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
       <select aria-label="Type" value={filter.type} onChange={(e) => set('type', e.target.value)} className={sel}><option value="">Any type</option>{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
       <select aria-label="Status" value={filter.status} onChange={(e) => set('status', e.target.value)} className={sel}><option value="">Any status</option>{TASK_STATUSES.map((t) => <option key={t}>{t}</option>)}</select>
       <select aria-label="Priority" value={filter.priority} onChange={(e) => set('priority', e.target.value)} className={sel}><option value="">Any priority</option>{PRIORITIES.map((t) => <option key={t}>{t}</option>)}</select>
-      <button onClick={() => set('mine', !filter.mine)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.mine ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Only my issues</button>
+      <button onClick={() => set('mine', !filter.mine)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.mine ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Only my tasks</button>
       <button onClick={() => set('hideDone', !filter.hideDone)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide done</button>
       {extra}
     </div>
@@ -137,7 +137,7 @@ export function IssueList({ issues, total = issues.length, showProject = false }
     return { rows: out, parents: Object.keys(kids) }
   }, [issues, sort, store, shut])
   const allShut = parents.length > 0 && parents.every((id) => shut[id])
-  if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
+  if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No tasks match.</div>
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full text-sm max-sm:block">
@@ -178,7 +178,7 @@ export function IssueList({ issues, total = issues.length, showProject = false }
           })}
         </tbody>
       </table>
-      <p className="border-t border-white/10 px-4 py-2.5 text-xs text-zinc-500">{issues.length} of {total} issues</p>
+      <p className="border-t border-white/10 px-4 py-2.5 text-xs text-zinc-500">{issues.length} of {total} tasks</p>
     </div>
   )
 }

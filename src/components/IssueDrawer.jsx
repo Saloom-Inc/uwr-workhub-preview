@@ -35,7 +35,7 @@ function describe(a, memberName, issues) {
   const name = (id) => (id ? memberName(id) : 'nobody')
   const epic = (id) => issues.find((t) => t.id === id)?.title || 'none'
   switch (a.field) {
-    case 'created': return 'created this issue'
+    case 'created': return 'created this task'
     case 'description': return 'updated the description'
     case 'assignee': return <>assigned it to <b>{name(a.newValue)}</b>{a.oldValue ? <> (was {name(a.oldValue)})</> : null}</>
     case 'epic': return <>moved it under <b>{epic(a.newValue)}</b></>
@@ -85,7 +85,7 @@ export default function IssueDrawer() {
     return (
       <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-xl border-l border-zinc-700 bg-zinc-900 p-6">
         <button onClick={() => close(null)} aria-label="Close" className="btn-ghost float-right p-1"><X size={18} /></button>
-        <p className="text-sm text-zinc-400">This issue was deleted or you don't have access.</p>
+        <p className="text-sm text-zinc-400">This task was deleted or you don't have access.</p>
       </aside>
     )
   }
@@ -121,7 +121,7 @@ export default function IssueDrawer() {
   return (
     <>
       <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
-      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={`Issue ${issueKey(issue)}`} onKeyDown={keepFocusInside} className="anim-drawer outline-none fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={`Task ${issueKey(issue)}`} onKeyDown={keepFocusInside} className="anim-drawer outline-none fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
@@ -132,7 +132,7 @@ export default function IssueDrawer() {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <button title="Copy link" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="btn-ghost p-2"><Link2 size={16} /></button>
-            {(runs || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
+            {(runs || issue.reporterId === me || project?.ownerId === me) && <button title="Delete task" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
             <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={18} /></button>
           </div>
         </header>
@@ -215,7 +215,7 @@ export default function IssueDrawer() {
           {issue.type === 'Epic' && (
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-medium text-zinc-500">Issues in this epic</h3>
+                <h3 className="text-xs font-medium text-zinc-500">Tasks in this epic</h3>
                 <span className="text-xs text-zinc-500">{doneKids}/{children.length} done</span>
               </div>
               <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-brand-500" style={{ width: `${children.length ? (doneKids / children.length) * 100 : 0}%` }} /></div>
@@ -229,7 +229,7 @@ export default function IssueDrawer() {
                     </button>
                   </li>
                 ))}
-                {!children.length && <li className="px-3 py-2 text-sm text-zinc-500">No issues yet. Pick this epic on an issue to add it.</li>}
+                {!children.length && <li className="px-3 py-2 text-sm text-zinc-500">No tasks yet. Pick this epic on a task to add it.</li>}
               </ul>
             </div>
           )}

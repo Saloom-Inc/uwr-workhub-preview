@@ -68,7 +68,7 @@ export default function HomeTiles() {
       { label: 'Trial', n: openLeads.filter((l) => l.status.startsWith('Trial')).length, color: HUE.sun },
       { label: 'Unpaid', n: openLeads.filter((l) => l.status === 'Enrolled - unpaid').length, color: HUE.gray }]} /> },
     { to: '/courses', label: 'Courses', n: seen.length, art: <Split empty="No courses yet." parts={[...byLevel, { label: 'Other', n: others, color: HUE.gray }]} /> },
-    { to: '/issues', label: isOps ? 'Open issues' : 'My open issues', n: open.length, art: <Split empty="All clear." parts={TASK_STATUSES.slice(0, 3).map((s, i) => ({ label: s, n: open.filter((t) => t.status === s).length, color: [HUE.gray, HUE.blue, HUE.sun][i] }))} /> },
+    { to: '/issues', label: isOps ? 'Open tasks' : 'My open tasks', n: open.length, art: <Split empty="All clear." parts={TASK_STATUSES.slice(0, 3).map((s, i) => ({ label: s, n: open.filter((t) => t.status === s).length, color: [HUE.gray, HUE.blue, HUE.sun][i] }))} /> },
     { to: '/meetings', label: 'Meetings coming up', n: nextMeeting, art: <p className="text-xs text-zinc-500">Minutes become this week’s to-dos.</p> },
   ].filter((t) => canSee(NAV_ITEMS.find((n) => n.to === t.to), view.myself)).slice(0, 4)
 

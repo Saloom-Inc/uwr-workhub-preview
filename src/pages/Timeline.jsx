@@ -50,7 +50,7 @@ export default function PortfolioTimeline() {
 
   return (
     <>
-      <PageHeader title="Timeline" subtitle="Every project on one roadmap. Expand a project to see its epics and issues. Press + to add a task, drag bars to reschedule." phoneSubtitle="Every project on one roadmap. Expand a project to see its epics and issues, and tap one to open it." />
+      <PageHeader title="Timeline" subtitle="Every project on one roadmap. Expand a project to see its epics and tasks. Press + to add a task, drag bars to reschedule." phoneSubtitle="Every project on one roadmap. Expand a project to see its epics and tasks, and tap one to open it." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Pills label="Team" value={team} onChange={setTeam} options={['All', ...TEAMS].map((t) => [t, t])} />
         <button aria-pressed={hideDone} onClick={() => setHideDone((h) => !h)} className={`rounded-full px-3 py-1 text-sm ${hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide completed</button>

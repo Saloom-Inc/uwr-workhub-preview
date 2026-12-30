@@ -3,7 +3,7 @@ import { BAR_COLORS, PROJECT_STATUSES, TEAMS } from '../data/constants'
 /** With `leadId`, that person is the lead and nobody else can be chosen: only whoever works in Projects decides who leads. */
 export const projectFields = (members, leadId) => [
   { name: 'name', label: 'Project name', required: true, full: true },
-  { name: 'key', label: 'Key (e.g. GRN, used in issue numbers)' },
+  { name: 'key', label: 'Key (e.g. GRN, used in task numbers)' },
   { name: 'client', label: 'Client or school' },
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
   { name: 'status', label: 'Status', type: 'select', options: PROJECT_STATUSES },

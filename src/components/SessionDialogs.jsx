@@ -101,7 +101,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
             <p className="label">Trainer for {f.start}–{end}</p>
             <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
             {chosen?.st === 'leave' && <p role="alert" className="mt-1.5 text-sm font-medium text-rose-400">{memberName(trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</p>}
-            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/sessions?view=batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
+            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{repeats.map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}{n === toBook ? ' (rest of the course)' : ''}</option>)}</select></div>

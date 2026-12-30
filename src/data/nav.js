@@ -1,7 +1,7 @@
 import { teamsOf } from './teams'
 import { mayRequest } from './requests'
 import { AREAS, levelOf, mayWork } from './areas'
-import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus } from 'lucide-react'
+import { Boxes, Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus } from 'lucide-react'
 
 /** The left menu: pages on their own, then groups that open and close. */
 export const TOP = [
@@ -10,8 +10,9 @@ export const TOP = [
 ]
 export const GROUPS = [
   { key: 'work', title: 'Work', icon: FolderKanban, items: [
-    { to: '/issues', label: 'Issues', icon: ListChecks },
     { to: '/projects', label: 'Projects', icon: FolderKanban, area: 'projects' },
+    // Not in the menu: tasks live inside their project. Projects, Home and alerts lead here.
+    { to: '/issues', label: 'All tasks', icon: ListChecks, hidden: true },
     { to: '/timeline', label: 'Timeline', icon: GanttChart },
     { to: '/meetings', label: 'Meetings', icon: UsersRound },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
@@ -19,11 +20,12 @@ export const GROUPS = [
   { key: 'classes', title: 'Classes', icon: School, items: [
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, area: 'classes' },
     { to: '/students', label: 'Students', icon: School, students: true },
-    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
     { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
     { to: '/class-overview', label: 'Class overview', icon: BarChart3, area: 'classes' },
   ] },
   { key: 'programs', title: 'Programs', icon: Trophy, items: [
+    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
+    { to: '/batches', label: 'Batches', icon: Boxes, area: 'classes' },
     { to: '/workshops', label: 'Workshops', icon: GraduationCap, area: 'workshops' },
     { to: '/competitions', label: 'Competitions', icon: Trophy, area: 'competitions' },
     { to: '/schools', label: 'Schools', icon: Building2, area: 'schools' },

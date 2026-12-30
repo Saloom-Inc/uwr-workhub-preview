@@ -103,7 +103,7 @@ function Builder({ rule, onClose }) {
             {t.fields.includes('time') && <div><label className="label" htmlFor="au-time">By (Dubai time)</label><input id="au-time" type="time" className="input" value={r.config.time || '20:00'} onChange={(e) => setC('time', e.target.value)} /></div>}
             {t.fields.includes('who_group') && <Pick id="au-grp" label="Who" value={r.config.who || 'trainers'} onChange={(v) => setC('who', v)} opts={[['trainers', 'Trainers'], ['everyone', 'Everyone']]} />}
             {t.fields.includes('project_id') && <Pick id="au-proj" label="Project" value={r.config.project_id} onChange={(v) => setC('project_id', v)} opts={[['', 'Any project'], ...projectOpts]} />}
-            {t.fields.includes('type') && <Pick id="au-type" label="Issue type" value={r.config.type} onChange={(v) => setC('type', v)} opts={[['', 'Any type'], ...ISSUE_TYPES.map((x) => [x, x])]} />}
+            {t.fields.includes('type') && <Pick id="au-type" label="Task type" value={r.config.type} onChange={(v) => setC('type', v)} opts={[['', 'Any type'], ...ISSUE_TYPES.map((x) => [x, x])]} />}
           </div>
         </fieldset>
 
@@ -138,7 +138,7 @@ function Builder({ rule, onClose }) {
           {r.action === 'comment' && <div><label className="label" htmlFor="au-text">Comment</label><textarea id="au-text" rows={2} className="input" value={r.params.text || ''} onChange={(e) => setP('text', e.target.value)} /><p className="mt-1 text-xs text-zinc-500">You can use {PLACEHOLDERS.task.join(' ')}</p></div>}
           {r.action === 'create_task' && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2"><label className="label" htmlFor="au-title">Issue title</label><input id="au-title" className="input" value={r.params.title || ''} onChange={(e) => setP('title', e.target.value)} placeholder={kind === 'lead' ? 'Call {parent} about {student}' : 'Follow up: {title}'} /></div>
+              <div className="col-span-2"><label className="label" htmlFor="au-title">Task title</label><input id="au-title" className="input" value={r.params.title || ''} onChange={(e) => setP('title', e.target.value)} placeholder={kind === 'lead' ? 'Call {parent} about {student}' : 'Follow up: {title}'} /></div>
               <Pick id="au-tproj" label="In project" value={r.params.project_id} onChange={(v) => setP('project_id', v)} opts={[['', kind === 'task' ? 'The same project' : 'Choose a project'], ...projectOpts]} />
               <Pick id="au-tass" label="Assign to" value={r.params.assignee} onChange={(v) => setP('assignee', v)} opts={[['', 'Nobody'], ...roleOpts.filter(([k]) => !['managers', 'owner'].includes(k)), ['owner', 'The owner'], ...memberOpts]} />
               <div><label className="label" htmlFor="au-due">Due in (days)</label><input id="au-due" type="number" min="0" max="60" className="input" value={r.params.due_days ?? 1} onChange={(e) => setP('due_days', Number(e.target.value))} /></div>

@@ -87,8 +87,8 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Classes, trials, trainers’ leave, workshops, competitions, issues, content and project dates. Click any of them to open it."
-        phoneSubtitle="Classes, trials, workshops, issues and dates. Tap a day to see what is on."
+        subtitle="Classes, trials, trainers’ leave, workshops, competitions, tasks, content and project dates. Click any of them to open it."
+        phoneSubtitle="Classes, trials, workshops, tasks and dates. Tap a day to see what is on."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CalendarSubscribe />
