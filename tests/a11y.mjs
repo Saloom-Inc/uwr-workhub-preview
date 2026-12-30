@@ -190,11 +190,15 @@ async function keyboard() {
     return await page.title() === 'Courses | UWR WorkHub' && await focused() === 'main'
   })
   await step('Ctrl+Shift+M turns Minimal on and off, also while typing, and the menu does not offer it', async () => {
-    const look = () => page.evaluate(() => document.documentElement.className.match(/theme-(dark|minimal)/)?.[1] ?? 'light')
-    await go('/'); await page.evaluate(() => document.activeElement.blur()); await press('Shift+D'); const a = await look(); await press('Control+Shift+KeyM'); const b = await look()
-    await press('Control+K'); await press('Control+Shift+KeyM'); const c = await look(); await press('Escape'); await press('Shift+D')
-    await page.getByRole('button', { name: /Mukhtar.*Owner/ }).first().click(); await page.waitForTimeout(300)
-    return a === 'dark' && b === 'minimal' && c === 'dark' && await page.getByText('Dark', { exact: true }).count() > 0 && !await page.getByText('Minimal', { exact: true }).count()
+    // Waits for the look, because the other checks run at the same time.
+    const is = (want) => page.waitForFunction((w) => (document.documentElement.className.match(/theme-(dark|minimal)/)?.[1] ?? 'light') === w, want)
+    await go('/'); await page.evaluate(() => document.activeElement.blur()); await press('Shift+D'); await is('dark'); await press('Control+Shift+KeyM'); await is('minimal')
+    await press('Control+K'); await press('Control+Shift+KeyM'); await is('dark'); await press('Escape'); await press('Shift+D'); await is('light')
+    await page.getByRole('button', { name: /Mukhtar.*Owner/ }).first().click()
+    // Auto follows the computer, also when it changes, and Minimal gives it back.
+    await page.getByText('Auto', { exact: true }).click(); await is('light'); await page.emulateMedia({ colorScheme: 'dark' }); await is('dark')
+    await press('Control+Shift+KeyM'); await is('minimal'); await press('Control+Shift+KeyM'); await is('dark'); await page.emulateMedia({ colorScheme: 'light' }); await is('light')
+    return await page.getByText('Auto', { exact: true }).count() > 0 && !await page.getByText('Minimal', { exact: true }).count()
   })
   await page.context().close()
 }

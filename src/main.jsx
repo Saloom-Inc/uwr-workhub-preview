@@ -22,7 +22,7 @@ initTheme()
 function Root({ children }) {
   const mode = useThemeChoice()
   const still = useStill()
-  return <Theme theme={mode === 'minimal' ? minimalTheme : circuitTheme} mode={mode === 'dark' ? 'dark' : 'light'}><MotionConfig reducedMotion={still ? 'always' : 'user'}>{children}</MotionConfig></Theme>
+  return <Theme theme={mode === 'minimal' ? minimalTheme : circuitTheme} mode={mode === 'minimal' ? 'light' : mode}><MotionConfig reducedMotion={still ? 'always' : 'user'}>{children}</MotionConfig></Theme>
 }
 
 createRoot(document.getElementById('root')).render(

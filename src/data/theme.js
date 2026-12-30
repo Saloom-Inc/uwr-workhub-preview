@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-// Light, dark or minimal (a light look in blue and slate, only by shortcut). The dark palette is the same token set Mission Control uses.
+// Light / dark / follow the computer, and minimal (a light look in blue and slate, only by shortcut). The dark palette is the same token set Mission Control uses.
 const KEY = 'wh-theme'
 const media = () => window.matchMedia?.('(prefers-color-scheme: dark)')
 
 // Paper is white, so printing always uses the light look.
 let printing = false
-// "Auto" was a choice before Minimal took its place: whoever had it keeps following the computer until they pick another.
-export const getThemeChoice = () => {
-  if (printing) return 'light'
-  const kept = localStorage.getItem(KEY) || 'light'
-  return kept === 'system' ? (media()?.matches ? 'dark' : 'light') : kept
-}
-export const isDark = (choice = getThemeChoice()) => choice === 'dark'
+export const getThemeChoice = () => (printing ? 'light' : localStorage.getItem(KEY) || 'light')
+export const isDark = (choice = getThemeChoice()) => choice === 'dark' || (choice === 'system' && !!media()?.matches)
 
 export function applyTheme(choice = getThemeChoice()) {
   const dark = isDark(choice)
@@ -42,7 +37,7 @@ export function initTheme() {
   applyMotion()
   const print = (on) => () => { printing = on; applyTheme(); window.dispatchEvent(new Event('wh-theme')) }
   window.addEventListener('beforeprint', print(true)); window.addEventListener('afterprint', print(false))
-  media()?.addEventListener?.('change', () => { if (localStorage.getItem(KEY) === 'system') { applyTheme(); window.dispatchEvent(new Event('wh-theme')) } })
+  media()?.addEventListener?.('change', () => { if (getThemeChoice() === 'system') applyTheme() })
 }
 
 // React hook: true while the app is in dark mode.
@@ -57,7 +52,7 @@ export function useIsDark() {
   return dark
 }
 
-// React hook: the stored choice ('light' | 'dark' | 'minimal'), for the Astryx <Theme mode>.
+// React hook: the stored choice ('light' | 'dark' | 'system' | 'minimal'), for the Astryx <Theme mode>.
 export function useThemeChoice() {
   const [choice, setChoice] = useState(getThemeChoice)
   useEffect(() => {
