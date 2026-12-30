@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "uwr-workhub",
   "display_name": "UWR WorkHub",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Work in UWR WorkHub from Claude: leads, ad spend, cost per lead, campaigns and posts.",
   "long_description": "Open WorkHub in your browser, press Ask, choose Claude and press Connect. Claude then works in that page with your own rights. Phone numbers and emails from the lead log are left out of what Claude reads.",
   "author": { "name": "Unique World Robotics" },

@@ -55,9 +55,9 @@ export async function readTab({ id, gid = '', tab = '' }, { fetch, token = '', e
 }
 
 /** Reads one connected sheet and hands its rows to save(). Says what went wrong instead of throwing, so one broken sheet doesn't stop the others. */
-export async function syncSheet(sheet, { fetch, token, email, save, fail }) {
+export async function syncSheet(sheet, { fetch, token, email, save, fail, read = readTab }) {
   try {
-    const { rows } = await readTab({ id: sheet.spreadsheet_id, gid: sheet.gid, tab: sheet.tab }, { fetch, token, email })
+    const { rows } = await read({ id: sheet.spreadsheet_id, gid: sheet.gid, tab: sheet.tab }, { fetch, token, email })
     const h = headerAt(rows)
     if (h < 0) throw new Say('The column names are gone from the top of this tab.')
     const heads = rows[h].map((x) => String(x).trim()), lost = ['phone', 'email', 'name'].filter((f) => sheet.mapping[f] && !heads.includes(sheet.mapping[f])).map((f) => sheet.mapping[f])
