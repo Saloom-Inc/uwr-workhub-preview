@@ -1,6 +1,7 @@
 // To-dos given to me, and the ones I gave to others.
 import { useState } from 'react'
-import { Check, UserPlus } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Check, Circle, UserPlus } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { useStore } from '../data/store'
 import { fmtDate, today } from '../data/dates'
@@ -72,7 +73,7 @@ export function GivenToMe() {
       <h2 id="given-to-me" className="font-display text-xl font-bold tracking-tight text-zinc-100">Assigned to you <span className="ml-1 text-base text-zinc-500">{left ? `${left} to do` : 'all done'}</span></h2>
       <ul className="mt-2 divide-y divide-zinc-800">
         {mine.map((a) => (
-          <li key={a.id} className="flex items-start gap-2 py-2.5">
+          <li key={a.id} id={`item-${a.id}`} className="flex items-start gap-2 py-2.5">
             <button type="button" role="checkbox" aria-checked={!!a.doneAt} aria-label={a.title} disabled={!!previewing} onClick={() => update('asks', a.id, { doneAt: a.doneAt ? '' : new Date().toISOString() })} className="flex h-7 w-7 shrink-0 items-center justify-center rounded">
               <span className={`flex h-[1.15rem] w-[1.15rem] items-center justify-center rounded border-[1.5px] ${a.doneAt ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-zinc-500 bg-zinc-900'}`}>{a.doneAt && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span>
             </button>
@@ -88,12 +89,32 @@ export function GivenToMe() {
   )
 }
 
+/** Team view: what a person was asked to do and has not finished. */
+export function StillAssigned({ asks }) {
+  const { me, memberName } = useStore()
+  if (!asks.length) return null
+  return (
+    <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">Assigned, still to do</h3>
+      <ul className="space-y-2">
+        {asks.map((a) => (
+          <li key={a.id} className="flex items-start gap-2 text-sm">
+            <Circle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-zinc-500" />
+            <div className="min-w-0"><p className="break-words text-zinc-200">{a.title}</p>
+              {a.note && <p className="whitespace-pre-line break-words text-zinc-400">{a.note}</p>}
+              <p className="text-xs text-zinc-500">From {a.fromId === me ? 'you' : a.fromId ? memberName(a.fromId) : 'someone who left'}{a.due && ', '}<Due a={a} /></p></div>
+          </li>
+        ))}
+      </ul></div>
+  )
+}
+
 /** My day: what I asked others to do, for those who may assign. */
 export function GivenByMe() {
   const { me, members, asks, remove, memberName, previewing } = useStore()
   const [form, setForm] = useState(null)
   const [taking, setTaking] = useState('')
-  const [all, setAll] = useState(false)
+  const show = useSearchParams()[0].get('show')
+  const [all, setAll] = useState(() => !!show && asks.some((a) => a.id === show && a.fromId === me && !a.doneAt))
   const row = members.find((m) => m.id === me)
   const people = members.filter((m) => canAsk(row, m)).sort((a, b) => a.name.localeCompare(b.name))
   const given = asks.filter((a) => a.fromId === me)
@@ -110,7 +131,7 @@ export function GivenByMe() {
       {!open.length && !done.length && <p className="mt-2 text-sm text-zinc-500">Give someone a to-do. They get an alert, and you get one when it is done.</p>}
       {open.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">
         {(all ? open : open.slice(0, 3)).map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+          <li key={a.id} id={`item-${a.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
             <Avatar name={memberName(a.memberId)} size="h-7 w-7" />
             <div className="min-w-0 flex-1"><p className="break-words text-sm text-zinc-100">{a.title}</p><p className="text-xs text-zinc-500">{memberName(a.memberId)}{a.due && ', '}<Due a={a} /></p></div>
             {!previewing && (taking === a.id
@@ -121,7 +142,7 @@ export function GivenByMe() {
       </ul>}
       {open.length > 3 && <button type="button" aria-expanded={all} className="min-h-7 text-sm font-medium text-brand-400 hover:underline" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${open.length}`}</button>}
       {done.length > 0 && <details className="mt-2 text-sm"><summary className="min-h-7 cursor-pointer font-medium text-zinc-300">Finished in the last 7 days, {done.length}</summary>
-        <ul className="mt-1 space-y-1.5">{done.map((a) => <li key={a.id} className="flex items-start gap-2 text-zinc-300"><Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" /><span className="min-w-0 break-words">{a.title}<span className="text-zinc-500">, {memberName(a.memberId)}, {fmtDate(dayOf(a.doneAt))}</span></span></li>)}</ul>
+        <ul className="mt-1 space-y-1.5">{done.map((a) => <li key={a.id} id={`item-${a.id}`} className="flex items-start gap-2 text-zinc-300"><Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" /><span className="min-w-0 break-words">{a.title}<span className="text-zinc-500">, {memberName(a.memberId)}, {fmtDate(dayOf(a.doneAt))}</span></span></li>)}</ul>
       </details>}
       {form && <AssignForm ask={form.id ? form : null} people={people} onClose={() => setForm(null)} />}
     </section>
