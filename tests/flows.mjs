@@ -1,0 +1,153 @@
+// The daily work, clicked through in the demo build: fill in the form, save, reload, and check that it is really there.
+// Also opens every page as every person, to see that nobody lands on a broken page.
+// Run: npm run test:flows   (ONLY=batch checks just the flows with that word, without the people)
+import { build, preview } from 'vite'
+import { chromium } from 'playwright'
+
+process.env.VITE_DEMO = '1'
+const outDir = 'node_modules/.demo-flows'
+await build({ build: { outDir, emptyOutDir: true }, logLevel: 'error' })
+const server = await preview({ build: { outDir }, preview: { port: 4196 } })
+const BASE = 'http://localhost:4196'
+const browser = await chromium.launch()
+const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+const need = (ok, what) => { if (!ok) throw new Error(what) }
+
+const flows = {
+  async 'add a student with a course'({ page, open, dialog, db }) {
+    await open('/students', 'Add student')
+    await dialog().getByLabel('Student name').fill('Test Child')
+    await dialog().getByLabel('Guardian phone').fill('0500000000')
+    await dialog().getByLabel(/^Course/).selectOption({ index: 1 })
+    await dialog().getByRole('button', { name: 'Add student' }).click()
+    await dialog().waitFor({ state: 'detached' })
+    const s = (await db()).students.find((x) => x.name === 'Test Child')
+    need(s, 'student not saved')
+    need((await db()).enrolments.some((e) => e.studentId === s.id), 'course not saved')
+    await page.goto(`${BASE}/students/${s.id}`)
+    await page.getByRole('heading', { name: 'Test Child' }).first().waitFor()
+  },
+  async 'book a class, but not while the trainer is on leave'({ page, open, dialog, db }) {
+    const before = (await db()).sessions.length
+    await open('/sessions', 'Book session')
+    const book = dialog().getByRole('button', { name: 'Book session' })
+    await dialog().getByLabel('Student and course').selectOption({ index: 1 })
+    await dialog().getByLabel('Start').fill('08:00')
+    await dialog().getByLabel('Date').fill(day(12)) // the demo trainer's leave
+    await dialog().getByRole('radio', { name: /Sara M\./ }).check()
+    need(await book.isDisabled(), 'a trainer on leave can be booked')
+    await dialog().getByLabel('Date').fill(day(20))
+    await book.click()
+    await page.getByText('Booked 1 session').waitFor()
+    const now = (await db()).sessions
+    need(now.length === before + 1 && now.some((s) => s.date === day(20) && s.start === '08:00'), 'class not saved')
+  },
+  async 'write a class report'({ page, dialog, db }) {
+    await page.goto(`${BASE}/sessions`)
+    await page.locator('main').getByRole('button', { name: /^Log feedback/ }).first().click()
+    await dialog().locator('textarea').first().fill('Tested the robot arm')
+    for (const t of await dialog().locator('textarea').all()) if (!await t.inputValue()) await t.fill('Good work today')
+    await dialog().getByRole('button', { name: /Save and complete/ }).click()
+    await page.waitForTimeout(500)
+    need(JSON.stringify((await db()).sessions.filter((s) => s.status === 'Completed')).includes('Tested the robot arm'), 'report not saved')
+  },
+  async 'make a batch'({ page, open, dialog, db }) {
+    await open('/sessions?view=batches', 'New batch')
+    await dialog().getByLabel('Batch name').fill('Test batch')
+    await dialog().getByLabel('Course').selectOption({ index: 1 })
+    await dialog().getByLabel('Sun').check()
+    await dialog().getByLabel('Start').fill('08:00')
+    await dialog().getByRole('radio', { name: /Sara M\./ }).check()
+    await dialog().getByRole('button', { name: /Next/ }).click()
+    await page.waitForTimeout(500)
+    need((await db()).batches.some((b) => b.name === 'Test batch'), 'batch not saved')
+  },
+  async 'create an issue'({ open, dialog, db }) {
+    await open('/issues', 'Create issue')
+    await dialog().getByLabel('Summary').fill('Test issue')
+    await dialog().getByRole('button', { name: 'Create', exact: true }).click()
+    await dialog().waitFor({ state: 'detached' })
+    need((await db()).tasks.some((t) => t.title === 'Test issue'), 'issue not saved')
+  },
+  async 'start a project'({ page, open, dialog, db }) {
+    await open('/projects', 'New project')
+    await dialog().getByLabel('Project name').fill('Test project')
+    await dialog().getByRole('button', { name: 'Create project' }).click()
+    await page.waitForTimeout(500)
+    need((await db()).projects.some((p) => p.name === 'Test project'), 'project not saved')
+  },
+  async 'add a competition'({ page, open, dialog, db }) {
+    await open('/competitions', 'Add competition')
+    await dialog().locator('input').first().fill('Test cup')
+    await dialog().getByLabel('Register by').fill(day(30))
+    await dialog().getByRole('button', { name: 'Add competition' }).click()
+    await page.waitForTimeout(500)
+    need((await db()).competitions.some((c) => c.name === 'Test cup'), 'competition not saved')
+  },
+  async 'start meeting minutes'({ page, open, dialog, db }) {
+    const before = (await db()).meetings.length
+    await open('/meetings', 'New meeting')
+    await dialog().getByRole('button', { name: 'Start minutes' }).click()
+    await page.waitForTimeout(500)
+    need((await db()).meetings.length === before + 1, 'meeting not saved')
+  },
+  async 'move a lead on'({ page, db }) {
+    const count = async () => (await db()).leads.filter((l) => l.status === 'Contacted').length
+    await page.goto(`${BASE}/sales`)
+    const before = await count()
+    await page.locator('main').getByRole('button', { name: 'Contacted' }).first().click()
+    await page.waitForTimeout(500)
+    need(await count() === before + 1, 'lead did not move')
+  },
+  async 'approve a request'({ page, db }) {
+    await page.goto(`${BASE}/requests`)
+    await page.locator('main').getByRole('button', { name: /^Approve Export all tasks/ }).click()
+    await page.waitForTimeout(400)
+    const yes = page.locator('dialog[open]').getByRole('button', { name: /Approve/ })
+    if (await yes.count()) await yes.first().click()
+    await page.waitForTimeout(400)
+    need((await db()).requests.some((r) => /Export all tasks/.test(r.title) && r.status === 'Approved'), 'request not approved')
+  },
+}
+
+const PAGES = ['/', '/daily', '/issues', '/projects', '/timeline', '/meetings', '/calendar', '/sessions', '/sessions?view=batches', '/students', '/year-long', '/availability', '/class-overview', '/workshops', '/competitions', '/schools', '/courses', '/content', '/sales', '/marketing', '/team', '/access', '/requests', '/automations', '/integrations']
+
+async function fresh() {
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), page = await ctx.newPage(), errors = []
+  page.setDefaultTimeout(6000)
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(BASE); await page.waitForSelector('main h1')
+  const dialog = () => page.locator('dialog[open]')
+  const db = async () => { await page.waitForTimeout(150); return page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('uwr-workhub-'))))) }
+  const open = async (path, button) => { await page.goto(BASE + path); await page.locator('main').getByRole('button', { name: button }).first().click(); await dialog().waitFor() }
+  return { ctx, page, errors, dialog, db, open }
+}
+
+const results = await Promise.all(Object.entries(flows).filter(([n]) => n.includes(process.env.ONLY || '')).map(async ([name, run]) => {
+  const t = await fresh()
+  try { await run(t); if (t.errors.length) throw new Error(t.errors[0]); return [name, ''] } catch (e) { return [name, e.message.split('\n').slice(0, 3).join(' ')] } finally { await t.ctx.close() }
+}))
+
+// Preview each person from the Team page, then walk through the pages with the menu's own links (a reload would end the preview).
+const probe = await fresh(), people = process.env.ONLY ? [] : (await probe.db()).members
+await probe.ctx.close()
+results.push(...await Promise.all(people.map(async (m) => {
+  const t = await fresh(), name = `every page as ${m.name}`
+  try {
+    await t.page.goto(`${BASE}/team`)
+    const see = t.page.locator(`[title="See WorkHub as ${m.name}"]`)
+    if (await see.count()) { await see.first().click(); await t.page.getByText(`Previewing as ${m.name}`).waitFor() }
+    for (const path of PAGES) {
+      await t.page.evaluate((p) => { window.history.pushState({}, '', p); window.dispatchEvent(new PopStateEvent('popstate', { state: {} })) }, path)
+      await t.page.waitForTimeout(120)
+      need((await t.page.locator('main').innerText()).trim().length > 20, `${path} is empty`)
+      need(!t.errors.length, `${path}: ${t.errors[0]}`)
+    }
+    return [name, '']
+  } catch (e) { return [name, e.message.split('\n')[0]] } finally { await t.ctx.close() }
+})))
+
+await browser.close()
+await server.close()
+results.forEach(([name, problem]) => console.log(problem ? `FAILED  ${name}: ${problem}` : `ok      ${name}`))
+process.exit(results.some(([, p]) => p) ? 1 : 0)
