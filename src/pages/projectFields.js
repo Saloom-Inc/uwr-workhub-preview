@@ -1,4 +1,4 @@
-import { PROJECT_STATUSES, TEAMS } from '../data/constants'
+import { BAR_COLORS, PROJECT_STATUSES, TEAMS } from '../data/constants'
 
 /** With `leadId`, that person is the lead and nobody else can be chosen: only whoever works in Projects decides who leads. */
 export const projectFields = (members, leadId) => [
@@ -10,5 +10,6 @@ export const projectFields = (members, leadId) => [
   { name: 'ownerId', label: 'Lead', type: 'select', allowEmpty: !leadId, options: members.filter((m) => !leadId || m.id === leadId).map((m) => ({ value: m.id, label: m.name })) },
   { name: 'start', label: 'Start date', type: 'date' },
   { name: 'due', label: 'Due date', type: 'date' },
+  { name: 'color', label: 'Bar colour in the timeline', type: 'select', options: [{ value: '', label: 'Usual, by team' }, ...BAR_COLORS.map(([value, label]) => ({ value, label }))] },
   { name: 'description', label: 'Description', type: 'textarea' },
 ]

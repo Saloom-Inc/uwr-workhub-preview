@@ -8,8 +8,9 @@ import Timeline from '../components/Timeline'
 import QuickAdd from '../components/QuickAdd'
 import { Avatar, Badge, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { FilterBar, IssueList, TypeIcon, useIssueFilter, useOpenIssue, SubtaskCount, isSub } from '../components/issues'
+import { AssigneeCell, PriorityCell, StatusCell } from '../components/IssueCells'
 import { openCreate } from '../components/CreateIssue'
-import { TASK_STATUSES, TYPE_STYLE } from '../data/constants'
+import { TASK_STATUSES, barColor, usualColor } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
 import { projectFields } from './projectFields'
 
@@ -21,9 +22,11 @@ export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, c
     ...(t.type === 'Epic' && canAddIssue(t.projectId, '', 'Task') && { onAdd: () => openCreate({ projectId: t.projectId, parentId: t.id }), addLabel: `Add a task to ${t.title}`, addShown: true }),
     ...(t.type !== 'Epic' && !isSub(t) && canAddIssue(t.projectId, t.id, 'Subtask') && { onAdd: () => openCreate({ projectId: t.projectId, type: 'Subtask', parentId: t.id, assigneeId: t.assigneeId || '' }), addLabel: `Add a subtask to ${t.title}` }),
     id: t.id, label: `${issueKey(t)} ${t.title}`, start: t.start || '', end: t.due || '', depth,
-    color: TYPE_STYLE[t.type]?.color || '#2f8cff', done: t.status === 'Done',
+    color: barColor(t.color, usualColor(t.type)), usual: usualColor(t.type), picked: t.color || '', done: t.status === 'Done',
     progress: t.type === 'Epic' ? (() => { const k = tasks.filter((x) => x.parentId === t.id && !isSub(x)); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : 0 })() : t.status === 'Done' ? 1 : subProgress(t.id) ?? (t.status === 'Review' ? 0.75 : t.status === 'In progress' ? 0.4 : 0),
     icon: <TypeIcon type={t.type} />, avatar: <Avatar name={memberName(t.assigneeId)} size="h-5 w-5" />, issue: t, locked: !mayChangeTask(t),
+    cells: { status: <StatusCell t={t} />, priority: <PriorityCell t={t} />, assignee: <AssigneeCell t={t} /> },
+    small: { status: <StatusCell t={t} />, priority: <PriorityCell t={t} small />, assignee: <AssigneeCell t={t} small /> },
   })
   const sortD = (a, b) => (a.start || a.due || '9999').localeCompare(b.start || b.due || '9999')
   // A task followed by its subtasks, one level deeper.
@@ -31,7 +34,7 @@ export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, c
   if (by === 'assignee') {
     const ids = [...new Set(issues.map((t) => t.assigneeId || ''))]
     issues = issues.filter((t) => t.type !== 'Epic')
-    return ids.map((id) => ({ id: id || 'none', label: memberName(id), sub: `${issues.filter((t) => (t.assigneeId || '') === id).length} issues`, items: issues.filter((t) => (t.assigneeId || '') === id).sort(sortD).map((t) => toItem(t)) }))
+    return ids.map((id) => ({ id: id || 'none', label: id ? memberName(id) : 'Unassigned', sub: `${issues.filter((t) => (t.assigneeId || '') === id).length} issues`, items: issues.filter((t) => (t.assigneeId || '') === id).sort(sortD).map((t) => toItem(t)) }))
   }
   // by epic: each epic followed by its issues, then issues without an epic
   const ids = new Set(issues.map((t) => t.id))
@@ -128,11 +131,12 @@ export default function ProjectDetail() {
           }}
         />
       )}
-      {view === 'list' && <IssueList issues={filtered} />}
+      {view === 'list' && <IssueList issues={filtered} total={projectTasks.length} />}
       {view === 'timeline' && (
         <Timeline
           groups={issueTimelineGroups(filtered, { by: groupBy, memberName, issueKey, tasks, canAddIssue, mayChangeTask })}
           onChange={timelineChange(update)}
+          onColor={(item, color) => update('tasks', item.id, { color })}
           onOpen={(item) => openIssue(item.id)}
         />
       )}

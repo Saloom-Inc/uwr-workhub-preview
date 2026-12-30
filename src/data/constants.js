@@ -54,3 +54,8 @@ export const TYPE_STYLE = {
   Epic: { color: '#a855f7', bg: 'bg-violet-500/15 text-violet-300' },
   Subtask: { color: '#64748b', bg: 'bg-zinc-800 text-zinc-300' },
 }
+
+// Colours someone can give a bar in the timeline. The database keeps the first word (supabase/v38_bar_color.sql).
+export const BAR_COLORS = [['blue', 'Blue', '#2f8cff'], ['teal', 'Teal', '#14b8a6'], ['green', 'Green', '#10b981'], ['yellow', 'Yellow', '#f5b70b'], ['orange', 'Orange', '#f97316'], ['red', 'Red', '#f43f5e'], ['pink', 'Pink', '#ec4899'], ['purple', 'Purple', '#a855f7'], ['grey', 'Grey', '#64748b']]
+export const barColor = (key, usual) => BAR_COLORS.find(([k]) => k === key)?.[2] ?? usual
+export const usualColor = (type) => TYPE_STYLE[type]?.color || '#2f8cff'

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { ChevronDown, ChevronRight, Columns3, Plus } from 'lucide-react'
+import BarColor from './BarColor'
 import { toIso, today } from '../data/dates'
 
 /** Phones get a narrow name column, so the bars are on screen. */
@@ -16,10 +17,29 @@ const diff = (a, b) => Math.round((parse(b) - parse(a)) / DAY)
  * Gantt-style timeline.
  * groups: [{ id, label, sub?, items: [item] }]
  * item: { id, label, start, end, color, progress? (0-1), done?, depth?, avatar?, meta?, expandable?, expanded?, onAdd?, addLabel?, addShown? }
+ * item.cells: { status, priority, assignee }, and item.small: the same three for a narrow screen, where they go under the name.
+ * item.picked: the colour someone chose for the bar, item.usual: the colour without it. onColor(item, colour) is called after choosing one.
  * onChange(item, { start, end }) is called after dragging a bar or its edges. onOpen(item) on click.
  */
-export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth: wideLeft = 300 }) {
-  const leftWidth = useNarrow() ? 152 : wideLeft
+const COLUMNS = [['status', 'Status', 132], ['priority', 'Priority', 112], ['assignee', 'Assignee', 156]]
+const COLUMNS_WIDTH = COLUMNS.reduce((n, c) => n + c[2], 0)
+
+export default function Timeline({ groups, onChange, onOpen, onToggle, onColor, leftWidth: wideLeft = 300, who = 'Assignee' }) {
+  const phone = useNarrow()
+  const [details, setDetails] = useState(() => localStorage.getItem('wh-timeline-details') !== 'off')
+  const toggleDetails = () => setDetails((d) => { localStorage.setItem('wh-timeline-details', d ? 'off' : 'on'); return !d })
+  // Own columns where there is room beside the bars, otherwise a second line under the name.
+  const box = useRef(null)
+  const [room, setRoom] = useState(false)
+  useLayoutEffect(() => {
+    const fit = () => setRoom(box.current.clientWidth >= wideLeft + COLUMNS_WIDTH + 280)
+    fit()
+    const seen = new ResizeObserver(fit); seen.observe(box.current)
+    return () => seen.disconnect()
+  }, [wideLeft])
+  const columns = details && room, under = details && !room
+  const nameWidth = phone ? (details ? 176 : 152) : wideLeft
+  const leftWidth = nameWidth + (columns ? COLUMNS_WIDTH : 0)
   const [zoom, setZoom] = useState('Weeks')
   const [drag, setDrag] = useState(null) // { id, mode, x0, start, end, ds, de }
   const [collapsed, setCollapsed] = useState({})
@@ -81,10 +101,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
   }
 
   return (
-    <div className="panel overflow-hidden">
+    <div ref={box} className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <p className="text-xs text-zinc-500 max-sm:hidden">{onChange ? 'Drag a bar to move it, drag its ends to change dates.' : ''}</p>
         <div className="flex gap-1">
+          <button onClick={toggleDetails} aria-pressed={details} title="Show status, priority and assignee" className={`mr-2 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${details ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}><Columns3 size={13} aria-hidden="true" /> Details</button>
           {Object.keys(ZOOMS).map((z) => (
             <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2.5 py-1 text-xs ${zoom === z ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{z}</button>
           ))}
@@ -94,7 +115,10 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
         <div style={{ width: leftWidth + width }} className="relative">
           {/* header */}
           <div className="sticky top-0 z-20 flex border-b border-zinc-700 bg-zinc-900">
-            <div style={{ width: leftWidth }} className="sticky left-0 z-30 shrink-0 border-r border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-500">Work</div>
+            <div style={{ width: leftWidth }} className="sticky left-0 z-30 flex shrink-0 border-r border-zinc-700 bg-zinc-900 text-xs font-medium text-zinc-500">
+              <span className="px-3 py-2" style={{ width: nameWidth }}>Work</span>
+              {columns && COLUMNS.map(([k, label, w]) => <span key={k} className="border-l border-zinc-700 px-3 py-2" style={{ width: w }}>{k === 'assignee' ? who : label}</span>)}
+            </div>
             <div className="relative" style={{ width }}>
               <div className="flex h-6">
                 {months.map((m) => (
@@ -141,15 +165,22 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                   const w = s ? (diff(s, e) + 1) * dayW : 0
                   const milestone = !item.start && !!item.end
                   return (
-                    <div key={item.id} className="group relative flex h-10 border-b border-white/5 hover:bg-white/[0.02]">
-                      <div style={{ width: leftWidth, paddingLeft: leftWidth < 200 ? 8 + (item.depth || 0) * 8 : 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
+                    <div key={item.id} className={`group relative flex ${under ? 'h-16' : 'h-10'} border-b border-white/5 hover:bg-white/[0.02]`}>
+                      <div style={{ width: leftWidth }} className="sticky left-0 z-10 flex shrink-0 border-r border-zinc-700 bg-zinc-900">
+                      <div style={{ width: nameWidth, paddingLeft: phone ? 8 + (item.depth || 0) * 8 : 12 + (item.depth || 0) * 18 }} className="flex shrink-0 flex-col justify-center gap-1 pr-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         {item.expandable && (
                           <button onClick={() => onToggle?.(item)} aria-expanded={!!item.expanded} aria-label={`Show what is inside ${item.label}`} className="flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
+                        {onColor && !item.locked && <BarColor name={item.label} value={item.picked} color={item.color} usual={item.usual} onChange={(c) => onColor(item, c)} />}
                         {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center max-sm:hidden ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={15} aria-hidden="true" /></button>}
-                        <span className="contents max-sm:hidden">{item.avatar}</span>
+                        {!details && <span className="contents max-sm:hidden">{item.avatar}</span>}
+                      </div>
+                      {under && item.small && <div data-compact className="flex items-center gap-2.5 pl-1">{item.small.status}{item.small.priority}{item.small.assignee}</div>}
+                      </div>
+                      {columns && COLUMNS.map(([k, , w]) => <div key={k} style={{ width: w }} className="flex shrink-0 items-center border-l border-zinc-700/70 px-3 text-sm">{item.cells?.[k]}</div>)}
                       </div>
                       <div className="relative flex-1">
                         {s ? (

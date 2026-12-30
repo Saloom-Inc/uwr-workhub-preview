@@ -6,7 +6,8 @@ import { useStore } from '../data/store'
 import { Avatar } from './ui'
 import Attachments from './Attachments'
 import { TypeIcon, relTime, useOpenIssue, isSub, subtasksOf } from './issues'
-import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES } from '../data/constants'
+import { Swatches } from './BarColor'
+import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES, usualColor } from '../data/constants'
 
 const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-200 outline-none enabled:hover:border-white/10 disabled:cursor-default disabled:opacity-100 focus:border-brand-500 focus:bg-zinc-900'
 
@@ -156,6 +157,7 @@ export default function IssueDrawer() {
             <Row label="Due date"><input type="date" value={issue.due || ''} onChange={(e) => set({ due: e.target.value })} className={field} /></Row>
             <Row label="Estimate (h)"><Editable value={String(issue.estimate ?? '')} onSave={(v) => set({ estimate: v === '' ? '' : Number(v) || 0 })} placeholder="e.g. 4" /></Row>
             <Row label="Labels"><Editable value={(issue.labels || []).join(', ')} onSave={(v) => set({ labels: v.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="logistics, website" /></Row>
+            <Row label="Bar colour"><Swatches value={issue.color || ''} usual={usualColor(issue.type)} onChange={(color) => set({ color })} disabled={!mine} /></Row>
             {isSub(issue) && (
               <Row label="Parent">
                 <select value={issue.parentId || ''} onChange={(e) => set({ parentId: e.target.value })} className={sel}>

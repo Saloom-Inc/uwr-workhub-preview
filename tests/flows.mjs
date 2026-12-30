@@ -69,6 +69,39 @@ const flows = {
     await dialog().waitFor({ state: 'detached' })
     need((await db()).tasks.some((t) => t.title === 'Test issue'), 'issue not saved')
   },
+  async 'change status, priority and assignee in the list and in the timeline'({ page, db }) {
+    const task = async () => (await db()).tasks.find((t) => t.projectId === 'p1' && t.number === 2)
+    const old = await task(), who = old.assigneeId === 'm3' ? 'm2' : 'm3'
+    await page.goto(`${BASE}/projects/p1?view=list`)
+    await page.getByLabel('Status of GRN-2').selectOption('Review')
+    await page.getByLabel('Priority of GRN-2').selectOption('Low')
+    await page.getByLabel('Assignee of GRN-2').selectOption(who)
+    let now = await task()
+    need(now.status === 'Review' && now.priority === 'Low' && now.assigneeId === who, 'the list did not save it')
+    need(!page.url().includes('issue='), 'choosing a value also opened the task')
+    await page.goto(`${BASE}/timeline`)
+    await page.getByRole('button', { name: 'Expand all' }).click()
+    need(await page.getByLabel('Status of GRN-2').inputValue() === 'Review', 'the timeline shows something else')
+    await page.getByLabel('Status of GRN-2').selectOption('Done')
+    await page.getByLabel('Priority of GRN-2').selectOption('Urgent')
+    await page.getByLabel('Assignee of GRN-2').selectOption('')
+    now = await task()
+    need(now.status === 'Done' && now.priority === 'Urgent' && !now.assigneeId, 'the timeline did not save it')
+    // A colour for a task's bar and for a project's.
+    await page.getByRole('button', { name: /^Bar colour of GRN-2/ }).click()
+    await page.getByRole('button', { name: 'Pink' }).click()
+    await page.getByRole('button', { name: /^Bar colour of GRN Green/ }).click()
+    await page.getByRole('button', { name: 'Teal' }).click()
+    need((await task()).color === 'pink' && (await db()).projects.find((p) => p.id === 'p1').color === 'teal', 'the colour is not saved')
+    // Folding an epic hides what is inside it.
+    await page.goto(`${BASE}/projects/p1?view=list`)
+    await page.getByRole('button', { name: 'Show what is inside GRN-1' }).click()
+    need(!await page.getByLabel('Status of GRN-2').count(), 'the epic did not fold')
+    // Someone who may not change a task sees the values without menus.
+    await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm5')); await page.goto(`${BASE}/issues`); await page.waitForTimeout(700)
+    const menus = await page.getByLabel(/^Status of/).count(); await page.evaluate(() => sessionStorage.removeItem('wh-preview'))
+    need(menus < (await db()).tasks.length, 'everyone can change every task')
+  },
   async 'start a project'({ page, open, dialog, db }) {
     await open('/projects', 'New project')
     await dialog().getByLabel('Project name').fill('Test project')
