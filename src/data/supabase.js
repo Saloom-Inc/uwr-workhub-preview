@@ -1,5 +1,6 @@
 /* global __SUPABASE_URL__, __SUPABASE_KEY__ */
 import { cleanLines } from './outline'
+import { countedFetch } from './saving'
 import { createClient } from '@supabase/supabase-js'
 
 const url = __SUPABASE_URL__
@@ -7,7 +8,7 @@ const key = __SUPABASE_KEY__
 export const SUPABASE_URL = url
 
 export const supabase = url && key
-  ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })
+  ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: countedFetch } })
   : null
 
 // App collection name -> table and the columns we send (app field -> db column).
