@@ -22,7 +22,7 @@ const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hou
 function DateNav({ date, setDate }) {
   const t0 = today()
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setDate(addDaysIso(date, -1))} aria-label="Previous day"><ChevronLeft size={16} /></button>
       <input aria-label="Date" type="date" value={date} max={t0} onChange={(e) => e.target.value && setDate(e.target.value)} className="input h-9 w-40" />
       <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5 disabled:opacity-40" disabled={date >= t0} onClick={() => setDate(addDaysIso(date, 1))} aria-label="Next day"><ChevronRight size={16} /></button>
@@ -99,7 +99,7 @@ function MyDay({ date, setDate }) {
         <GivenByMe />
         <TodoPad suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
 
-        {!amOwner && <section className="anim-item panel p-5">
+        {!amOwner && <section id="item-report" className="anim-item panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{date === t0 ? 'End-of-day report' : `Report for ${dayLabel(date)}`}</h2>
             <DateNav date={date} setDate={setDate} />
@@ -151,7 +151,7 @@ function Tile({ label, value, hint, icon: Icon, tone, on, onClick }) {
 function TeamRow({ m, report, date }) {
   const { update, me, todoLists, dayLists } = useStore()
   const facts = useFacts(m.id, date)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(useSearchParams()[0].get('show') === m.id)
   const [note, setNote] = useState(report?.managerNote ?? '')
   const items = dayItems(dayLists, m.id, date), done = items.filter((i) => i.done)
   const list = latestList(todoLists, m.id), p = list ? progress(list.lines) : { total: 0, done: 0 }
@@ -161,7 +161,7 @@ function TeamRow({ m, report, date }) {
     : any ? { t: 'Not sent yet', c: 'bg-amber-500/10 text-amber-400' } : { t: 'Nothing yet', c: 'bg-zinc-800 text-zinc-400' }
   return (
     <>
-      <tr onClick={() => setOpen((o) => !o)} className="cursor-pointer border-t border-zinc-800 hover:bg-white/[0.03]">
+      <tr id={`item-${m.id}`} onClick={() => setOpen((o) => !o)} className="cursor-pointer border-t border-zinc-800 hover:bg-white/[0.03]">
         <td className="stack-main py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
         <td data-label="Report" className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
         <td data-label="Finished" className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
@@ -288,7 +288,8 @@ export default function Daily() {
   const [params, setParams] = useSearchParams()
   const leads = members.some((m) => m.id !== me && seesDay(m.id))
   const view = leads && params.get('view') === 'team' ? 'team' : 'me'
-  const [date, setDate] = useState(today())
+  const asked = params.get('date') || ''
+  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today() ? asked : today())
   return (
     <>
       <PageHeader title="My day" subtitle={amOwner ? 'Your to-dos, and how everyone’s day is going.' : 'Your to-dos and your end-of-day report.'}

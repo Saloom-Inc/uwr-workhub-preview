@@ -113,7 +113,10 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const person = myself || { access: myAccess, isOwner: false }
   const allowed = (n) => canSee(n, person)
-  const { pathname } = useLocation()
+  const { pathname, search, state } = useLocation()
+  // A click in the Inbox starts the page afresh, also when it is the page already open.
+  const [visit, setVisit] = useState('')
+  if (state?.visit && state.visit !== visit) setVisit(state.visit)
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
   const lastPath = useRef(pathname)
@@ -124,6 +127,22 @@ export default function App() {
     lastPath.current = pathname
     mainRef.current?.focus({ preventScroll: true })
   }, [pathname])
+  // ?show=<id> in a link: bring that item into view and mark it.
+  const show = new URLSearchParams(search).get('show')
+  useEffect(() => {
+    if (!show || loading) return undefined
+    let tries = 0, el = null
+    const timer = setInterval(() => {
+      el = document.getElementById(`item-${show}`)
+      if (!el && ++tries < 20) return
+      clearInterval(timer)
+      if (!el) return
+      const folded = el.closest('details'); if (folded) folded.open = true
+      el.classList.add('arrived'); el.tabIndex = -1
+      el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' })
+    }, 100)
+    return () => { clearInterval(timer); el?.classList.remove('arrived') }
+  }, [show, pathname, visit, loading])
   const hit = navItemFor(pathname)
   const closed = !!hit && hit.to !== '/' && !allowed(hit)
   if (pathname === '/mission' && !closed) return loading ? null : <Mission />
@@ -156,7 +175,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.9</span>
+            <span>v5.10</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -179,7 +198,7 @@ export default function App() {
           </div>
         </header>
         <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
-          <div key={pathname} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-36 pt-3 sm:px-6 lg:px-8">
+          <div key={pathname + visit} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-36 pt-3 sm:px-6 lg:px-8">
           {/* Whatever page is printed or saved as PDF carries the logos. A student report has them already. */}
           {!pathname.endsWith('/report') && <Letterhead printOnly />}
           <Crumbs className="mb-3 md:hidden" />
