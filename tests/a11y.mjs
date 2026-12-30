@@ -14,7 +14,7 @@ const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/workshops', '/content', '/content?folder=c1', '/content?folder=c1s1', '/content?view=pipeline', '/calendar', '/availability', '/mission',
-  '/students', '/students/st1', '/students/st1/report', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
+  '/students', '/students/st1', '/students/st1/report', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sessions?check=day', '/sessions?check=gone', '/daily?view=team&check=marked', '/daily?view=team&check=assigned', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
   '/marketing', '/marketing?check=claude', '/marketing?check=claude-looking', '/marketing?tab=cost', '/marketing?tab=sheets', '/marketing?tab=sheets&check=connect', '/marketing?tab=spend', '/marketing?tab=spend&check=type', '/sales?tab=sources', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
   '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/requests?check=steps', '/students?check=ask', '/projects/p1', '/workshops?check=look',
@@ -23,7 +23,13 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 // Extra states of a page that a plain visit doesn't show.
 const openClaude = async (page) => { await page.getByRole('button', { name: 'Ask', exact: true }).click(); await page.getByRole('button', { name: 'Claude', exact: true }).click() }
 const asContentHead = async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm4')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')) }
+const alert = async (page, name) => { await page.getByRole('button', { name: /^Inbox/ }).click(); await page.locator('.anim-pop button', { hasText: name }).first().click() }
 const STATES = {
+  // Alerts, pressed on the page they lead to.
+  '/sessions?check=day': async (page) => { await alert(page, 'has finished for that day'); await page.getByRole('heading', { name: /^Reports from/ }).waitFor() },
+  '/sessions?check=gone': async (page) => { await alert(page, 'a student who left'); await page.getByRole('dialog').waitFor() },
+  '/daily?view=team&check=assigned': async (page) => { await page.locator('#item-m3 button').click(); await page.getByText('Check the SPIKE kits and list missing parts').waitFor(); await page.getByText('From you').waitFor() },
+  '/daily?view=team&check=marked': async (page) => { await alert(page, 'sent their daily report'); await page.locator('.arrived').waitFor() },
   '/requests?check=approve': async (page) => { await page.getByRole('button', { name: /^Approve Comp/ }).click(); await page.getByRole('dialog').waitFor() },
   '/requests?check=head': asContentHead,
   '/marketing?check=claude': async (page) => { await openClaude(page) },
@@ -219,6 +225,9 @@ async function keyboard() {
   await page.context().close()
 }
 
+// ONLY=daily,sessions checks just the pages with that in their address, while fixing them.
+const only = process.env.ONLY?.split(',')
+if (only) PAGES.splice(0, PAGES.length, ...PAGES.filter((p) => only.some((o) => p.includes(o))))
 const half = Math.ceil(PAGES.length / 2)
 const parts = [PAGES.slice(0, half), PAGES.slice(half)]
 await Promise.all([keyboard(), phone(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l), sweep('minimal', 1360, l)])])

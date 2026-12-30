@@ -7,6 +7,7 @@ import { Avatar, Badge, PageHeader } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { BookTrial, TrialCard, TrialReport, TrialRequests } from '../components/TrialDialogs'
+import DayReports from '../components/DayReports'
 import { SessionDetails, TrialDetails } from '../components/SessionDetails'
 import { useOpenParam } from '../components/useOpenParam'
 import { trialDue } from '../data/trials'
@@ -16,7 +17,7 @@ import { sessionDue } from '../data/training'
 export default function Sessions() {
   const { sessions, trials, students, enrolments, courses, members, memberName, can, sees, me } = useStore()
   const runs = can('classes'), all = sees('classes')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useOpenParam()
   const openSession = sessions.find((x) => x.id === openId)
   const openTrial = trials.find((x) => x.id === openId)
@@ -25,6 +26,9 @@ export default function Sessions() {
   const openIt = (id) => { setWeek(week); setOpenId(id) }
   const closeIt = () => { setWeek(week); setOpenId('') }
   const [trainer, setTrainer] = useState(all ? params.get('trainer') || '' : me || '')
+  // An alert about a trainer's finished day carries both: show what they wrote.
+  const dayOf = params.get('trainer'), day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && dayOf && (all || dayOf === me) ? params.get('date') : ''
+  const closeDay = () => { setWeek(week); setParams((p) => { const next = new URLSearchParams(p); next.delete('trainer'); next.delete('date'); return next }, { replace: true }) }
   const [booking, setBooking] = useState('')
   const [feedback, setFeedback] = useState(null)
   const [report, setReport] = useState(null)
@@ -69,6 +73,7 @@ export default function Sessions() {
           <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button></span>
           {runs && <button className="btn-primary" onClick={() => setBooking(week > t0 ? week : t0)}><CalendarPlus size={16} /> Book session</button>}
         </div>} />
+      {day && <DayReports trainer={dayOf} date={day} onOpen={openIt} onClose={closeDay} />}
       {runs && <TrialRequests onOpen={openIt} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select aria-label="Trainer" className="input h-9 w-52" value={trainer} onChange={(e) => setTrainer(e.target.value)}>

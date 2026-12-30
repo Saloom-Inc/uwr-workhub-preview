@@ -262,7 +262,9 @@ export function seedData() {
   const automations = PRESETS.map((r, i) => ({ id: `au${i + 1}`, ...r, enabled: ['overdue_notify', 'done_close_subtasks', 'daily_missing', 'feedback_trainer', 'feedback_head'].includes(r.preset), createdBy: '', runCount: [6, 0, 3, 0, 0, 0, 4][i] ?? 0, lastRunAt: [0, 2, 6].includes(i) ? ago(i + 1) : '', createdAt: ago(48) }))
   const notifications = [
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
-    { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
+    { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?lead=ld4', automationId: 'au5', createdAt: ago(5) },
+    { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
+    { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
   return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

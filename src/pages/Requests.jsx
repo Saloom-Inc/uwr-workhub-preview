@@ -138,7 +138,7 @@ function OwnerView({ list }) {
     <section className="mb-8">
       <Title n={waiting.length}>Waiting for you</Title>
       {waiting.length ? <ul className="grid items-start gap-4 lg:grid-cols-2">{waiting.map((r) => (
-        <li key={r.id} className="anim-item panel flex flex-col gap-3 p-5">
+        <li key={r.id} id={`item-${r.id}`} className="anim-item panel flex flex-col gap-3 p-5">
           <div className="flex items-center gap-3 text-sm"><Avatar name={memberName(r.memberId)} size="h-9 w-9" /><span className="min-w-0 flex-1"><span className="block font-medium text-zinc-100">{memberName(r.memberId)}</span><span className="block text-xs text-zinc-500">{day(r.createdAt)}</span></span><span className="text-xs text-zinc-400"><About r={r} /></span></div>
           <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h3>
           {r.detail && <p className="whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}
@@ -148,11 +148,11 @@ function OwnerView({ list }) {
     </section>
     {building.length > 0 && <section className="mb-8"><Title n={building.length}>Approved, to be built</Title>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{building.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4"><div className="min-w-56 flex-1"><p className="font-medium text-zinc-100">{r.title}</p><p className="text-sm text-zinc-500">{memberName(r.memberId)}, approved {day(r.decidedAt)}</p>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}</div>
+        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4"><div className="min-w-56 flex-1"><p className="font-medium text-zinc-100">{r.title}</p><p className="text-sm text-zinc-500">{memberName(r.memberId)}, approved {day(r.decidedAt)}</p>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}</div>
           <CardButton aria-label={`Take back approval of ${r.title}`} onClick={() => update('requests', r.id, { status: 'New' })}>Take back approval</CardButton></li>))}</ul></section>}
     {done.length > 0 && <section><Title n={done.length}>Decided</Title>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{done.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 text-sm"><span className="min-w-56 flex-1"><span className="font-medium text-zinc-100">{r.title}</span><span className="text-zinc-500">, {memberName(r.memberId)}</span></span><span className={r.status === 'Live' ? 'text-emerald-400' : 'text-zinc-500'}>{r.status === 'Live' ? (r.kind === 'access' ? 'Access given' : 'In the app') : 'Declined'} {day(r.liveAt || r.decidedAt)}</span></li>))}</ul></section>}
+        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 text-sm"><span className="min-w-56 flex-1"><span className="font-medium text-zinc-100">{r.title}</span><span className="text-zinc-500">, {memberName(r.memberId)}</span></span><span className={r.status === 'Live' ? 'text-emerald-400' : 'text-zinc-500'}>{r.status === 'Live' ? (r.kind === 'access' ? 'Access given' : 'In the app') : 'Declined'} {day(r.liveAt || r.decidedAt)}</span></li>))}</ul></section>}
     {deciding && <Decide request={deciding[0]} yes={deciding[1]} onClose={() => setDeciding(null)} />}
   </>)
 }
@@ -169,7 +169,7 @@ function MyRequests({ list, onEdit }) {
   if (!list.length) return <EmptyState text="No requests yet. Press New request and say what you need." />
   return (
     <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{list.map((r) => (
-      <li key={r.id} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <li key={r.id} id={`item-${r.id}`} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
           {r.status === 'New' && <div className="mt-3 flex gap-2"><CardButton aria-label={`Change ${r.title}`} onClick={() => onEdit(r)}><Pencil size={14} aria-hidden="true" /> Change</CardButton><CardButton aria-label={`Withdraw ${r.title}`} onClick={() => remove('requests', r.id)}><Trash2 size={14} aria-hidden="true" /> Withdraw</CardButton></div>}</div>
         <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-3 whitespace-pre-line break-words rounded-md bg-zinc-800 px-3 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Zap, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { blockerOf } from '../data/daily'
 import { reportLate } from '../data/training'
 import { trialOf } from '../data/trials'
-import { dayItems, latestList } from '../data/todos'
+import { dayItems, dayOf, latestList } from '../data/todos'
 import { progress } from '../data/outline'
+import { canSee, navItemFor } from '../data/nav'
+import { Modal } from './ui'
 
 const SEEN = 'wh-inbox-seen'
 const ago = (iso) => {
@@ -41,7 +43,7 @@ export function useInbox() {
       ...leads.filter((l) => l.ownerId === me && l.status === 'Trial done' && trialOf(trials, l.id)?.status === 'Done')
         .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: `/sales?lead=${l.id}` })),
     ]
-    asks.filter((a) => a.memberId === me && !a.doneAt).forEach((a) => needs.push({ id: 'ask' + a.id, icon: NotebookPen, tone: a.due && a.due < t0 ? 'text-rose-400' : 'text-violet-400', title: a.title, meta: `From ${memberName(a.fromId)}${a.due ? `, ${a.due < t0 ? 'was due' : 'due'} ${fmtDate(a.due)}` : ''}`, to: '/daily' }))
+    asks.filter((a) => a.memberId === me && !a.doneAt).forEach((a) => needs.push({ id: 'ask' + a.id, icon: NotebookPen, tone: a.due && a.due < t0 ? 'text-rose-400' : 'text-violet-400', title: a.title, meta: `From ${memberName(a.fromId)}${a.due ? `, ${a.due < t0 ? 'was due' : 'due'} ${fmtDate(a.due)}` : ''}`, to: `/daily?show=${a.id}` }))
     // My day: to-dos for today. Others' reports are only here if I may read them.
     const weekday = ![0, 6].includes(new Date().getDay())
     const plan = dayItems(todoLists, me, t0), done = plan.filter((x) => x.done).length, left = plan.length - done
@@ -49,7 +51,7 @@ export function useInbox() {
     if (left > 0) needs.push({ id: 'todo' + t0, icon: NotebookPen, tone: 'text-violet-400', title: `${left} to-do${left > 1 ? 's' : ''} for today`, meta: done ? `${done} finished so far today` : 'On your to-do list', to: '/daily' })
     else if (amTrainer && weekday && !done && open.total === open.done) needs.push({ id: 'plan' + t0, icon: NotebookPen, tone: 'text-violet-400', title: 'Plan your day', meta: 'Add your to-dos in My day', to: '/daily' })
     dailyReports.filter((r) => r.memberId !== me && r.submittedAt && blockerOf(r) && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
-      .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: blockerOf(r).slice(0, 90), to: '/daily?view=team' }))
+      .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: blockerOf(r).slice(0, 90), to: `/daily?view=team&date=${r.date}&show=${r.memberId}` }))
     // Sales & Marketing
     const openLead = (l) => !['Paid', 'Active', 'Lost'].includes(l.status)
     const myCalls = leads.filter((l) => l.ownerId === me && openLead(l) && l.nextFollowUp && l.nextFollowUp <= t0)
@@ -59,9 +61,9 @@ export function useInbox() {
       if (fresh.length) needs.push({ id: 'fresh' + t0 + fresh.length, icon: AlertTriangle, tone: 'text-rose-400', title: `${fresh.length} enquir${fresh.length > 1 ? 'ies' : 'y'} not contacted in 24 hours`, meta: 'First call within 24 hours', to: '/sales' })
     }
     if (isOps) {
-      leads.filter((l) => l.status === 'Enrolled - unpaid' && l.unpaidSince && l.unpaidSince < addDaysIso(t0, -14)).forEach((l) => needs.push({ id: 'fee' + l.id, icon: Banknote, tone: 'text-amber-400', title: `Unpaid fee: ${l.parentName}`, meta: `Over 14 days${l.fee ? `, AED ${l.fee}` : ''}, escalated to you`, to: '/sales' }))
-      campaigns.filter((c) => !c.approved && (!c.endDate || c.endDate >= t0)).forEach((c) => needs.push({ id: 'cmp' + c.id, icon: Megaphone, tone: 'text-pink-400', title: `Approve campaign: ${c.name}`, meta: c.startDate ? `Starts ${fmtDate(c.startDate)}` : 'Brief waiting', to: '/marketing?tab=campaigns' }))
-      teamReports.filter((r) => r.submittedAt && !r.reviewedAt).forEach((r) => needs.push({ id: 'rep' + r.id, icon: FileText, tone: 'text-brand-400', title: `Review ${r.team} weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' }))
+      leads.filter((l) => l.status === 'Enrolled - unpaid' && l.unpaidSince && l.unpaidSince < addDaysIso(t0, -14)).forEach((l) => needs.push({ id: 'fee' + l.id, icon: Banknote, tone: 'text-amber-400', title: `Unpaid fee: ${l.parentName}`, meta: `Over 14 days${l.fee ? `, AED ${l.fee}` : ''}, escalated to you`, to: `/sales?lead=${l.id}` }))
+      campaigns.filter((c) => !c.approved && (!c.endDate || c.endDate >= t0)).forEach((c) => needs.push({ id: 'cmp' + c.id, icon: Megaphone, tone: 'text-pink-400', title: `Approve campaign: ${c.name}`, meta: c.startDate ? `Starts ${fmtDate(c.startDate)}` : 'Brief waiting', to: `/marketing?tab=campaigns&show=${c.id}` }))
+      teamReports.filter((r) => r.submittedAt && !r.reviewedAt).forEach((r) => needs.push({ id: 'rep' + r.id, icon: FileText, tone: 'text-brand-400', title: `Review ${r.team} weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: `/${r.team.toLowerCase()}?tab=report&week=${r.weekStart}` }))
     }
     if ((myTeam === 'Sales' || myTeam === 'Marketing') && new Date().getDay() === 0) {
       const ws = mondayOf(addDaysIso(t0, -6))
@@ -87,12 +89,12 @@ export function useInbox() {
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })).map((r) => {
         const n = dayItems(dayLists, r.memberId, r.date).filter((x) => x.done).length
-        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${n} to-do${n === 1 ? '' : 's'} finished`, to: '/daily?view=team' }
+        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${n} to-do${n === 1 ? '' : 's'} finished`, to: `/daily?view=team&date=${r.date}&show=${r.memberId}` }
       }),
       ...(isOps ? teamReports.filter((r) => r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => ({
-        id: 'trs' + r.id + r.submittedAt, icon: FileText, tone: 'text-brand-400', at: r.submittedAt, title: `${r.team} sent their weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' })),
+        id: 'trs' + r.id + r.submittedAt, icon: FileText, tone: 'text-brand-400', at: r.submittedAt, title: `${r.team} sent their weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: `/${r.team.toLowerCase()}?tab=report&week=${r.weekStart}` })),
       ...dailyReports.filter((r) => r.memberId === me && r.reviewedAt && r.managerNote && recent({ createdAt: r.reviewedAt })).map((r) => ({
-        id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
+        id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: `/daily?date=${r.date}&show=report` })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
   }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, can, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
@@ -102,20 +104,50 @@ const Row = ({ item, unread, go }) => (
     <button onClick={() => go(item)} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-white/[0.05]">
       <span className={`mt-0.5 ${item.tone}`}><item.icon size={16} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium text-zinc-200">{item.title}</span>
-        {item.meta && <span className="block truncate text-xs text-zinc-500">{item.meta}</span>}
+        <span className="block break-words text-[13px] font-medium text-zinc-200">{item.title}</span>
+        {item.meta && <span className="line-clamp-3 break-words text-xs text-zinc-500">{item.meta}</span>}
       </span>
       {item.at && <span className="shrink-0 text-[11px] text-zinc-500">{ago(item.at)}</span>}
       {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
     </button>
   )
 
+/** Why an alert can't open what it is about, or '' when it can. */
+function useBlocked() {
+  const s = useStore()
+  return (item) => {
+    if (!item.issue && !item.to) return 'There is nothing more to open for this one.'
+    const gone = 'It was removed since, or it is not one of yours any more.'
+    const has = (id, ...lists) => lists.some((l) => l.some((x) => x.id === id))
+    if (item.issue) return has(item.issue, s.tasks) ? '' : gone
+    const { pathname, searchParams: q } = new URL(item.to, window.location.origin)
+    const nav = navItemFor(pathname)
+    if (nav && nav.to !== '/' && s.myself && !canSee(nav, s.myself)) return `${nav.label} is not part of your WorkHub. Ask Mukhtar if you need it.`
+    const [, page, id] = pathname.split('/')
+    const list = { students: s.students, projects: s.projects, competitions: s.competitions, schools: s.schoolGroups }[page]
+    if (id && list && !has(id, list)) return gone
+    if (q.get('open') && !has(q.get('open'), s.sessions, s.trials, s.planStudents)) return gone
+    if (q.get('lead') && !has(q.get('lead'), s.leads)) return gone
+    const show = q.get('show')
+    if (show && page === 'requests' && !has(show, s.requests)) return gone
+    if (show && page === 'daily' && show !== 'report' && !has(show, s.members)) {
+      const a = s.asks.find((x) => x.id === show)
+      if (!a) return gone
+      // My day keeps a finished one until midnight, and for whoever gave it, a week.
+      if (a.doneAt && (a.fromId === s.me ? Date.parse(a.doneAt) < Date.now() - 7 * 864e5 : dayOf(a.doneAt) !== today())) return `This to-do was finished on ${fmtDate(dayOf(a.doneAt))}.`
+    }
+    return ''
+  }
+}
 
 export default function Inbox() {
   const { needs, updates } = useInbox()
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) || '')
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const blocked = useBlocked()
+  const [note, setNote] = useState(null)
   const fresh = updates.filter((u) => u.at > seen).length
   const count = needs.length + fresh
 
@@ -134,8 +166,10 @@ export default function Inbox() {
   })
   const go = (item) => {
     toggle()
-    if (item.issue) navigate(`${window.location.pathname}?issue=${item.issue}`)
-    else if (item.to) navigate(item.to)
+    const why = blocked(item)
+    if (why) { setNote({ ...item, why }); return }
+    if (item.issue) { const q = new URLSearchParams(search); q.set('issue', item.issue); navigate(`${pathname}?${q}`) }
+    else navigate(item.to, { state: { visit: String(Date.now()) } })
   }
   return (
     <div className="relative">
@@ -165,6 +199,14 @@ export default function Inbox() {
           </div>
         </>
       )}
+      <Modal open={!!note} title="Notification" onClose={() => setNote(null)}>
+        {note && <div className="space-y-3 text-sm">
+          <p className="break-words text-base font-medium text-zinc-100">{note.title}</p>
+          {note.meta && <p className="whitespace-pre-line break-words text-zinc-300">{note.meta}</p>}
+          {note.at && <p className="text-zinc-500">{new Date(note.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>}
+          <p className="text-zinc-400">{note.why}</p>
+        </div>}
+      </Modal>
     </div>
   )
 }

@@ -112,7 +112,7 @@ export function StoreProvider({ children }) {
         if (collection === 'trials') record.requestedBy = meRef.current
         if (collection === 'asks') {
           record.fromId = meRef.current
-          next.notifications = [...prev.notifications, { id: uid(), memberId: record.memberId, title: `New to-do from ${prev.members.find((m) => m.id === record.fromId)?.name}: ${record.title}`, body: '', link: '/daily', automationId: '', createdAt: record.createdAt }]
+          next.notifications = [...prev.notifications, { id: uid(), memberId: record.memberId, title: `New to-do from ${prev.members.find((m) => m.id === record.fromId)?.name}: ${record.title}`, body: '', link: `/daily?show=${record.id}`, automationId: '', createdAt: record.createdAt }]
         }
         if (collection === 'requests') record.memberId = meRef.current
         next[collection] = [...prev[collection], record]
