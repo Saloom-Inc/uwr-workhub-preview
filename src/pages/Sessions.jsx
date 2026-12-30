@@ -1,7 +1,7 @@
 // The week's sessions. Ops admins book and see everyone; trainers see their own and log feedback.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle, Plus, UsersRound } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarOff, CalendarPlus, AlertCircle, Plus, UsersRound } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, PageHeader, Pills } from '../components/ui'
 import CourseCover from '../components/CourseCover'
@@ -11,13 +11,15 @@ import DayReports from '../components/DayReports'
 import { SessionDetails, TrialDetails } from '../components/SessionDetails'
 import { BatchCard, BatchClass, BatchDetails, BatchList } from '../components/Batches'
 import { batchClasses } from '../data/batches'
+import { LeaveFlag } from '../components/Leave'
+import { leaveHalf, leaveOn } from '../data/leave'
 import { useOpenParam } from '../components/useOpenParam'
 import { trialDue } from '../data/trials'
 import { addDaysIso, DAY_NAMES, fmtDate, mondayOf, today } from '../data/dates'
 import { sessionDue } from '../data/training'
 
 export default function Sessions() {
-  const { sessions, batches, trials, students, enrolments, courses, members, memberName, can, sees, me } = useStore()
+  const { leave, sessions, batches, trials, students, enrolments, courses, members, memberName, can, sees, me } = useStore()
   const runs = can('classes'), all = sees('classes')
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useOpenParam()
@@ -63,6 +65,7 @@ export default function Sessions() {
           <button type="button" onClick={() => openIt(x.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{name(x.studentId)}<span className="sr-only">, open the class</span></button>
           <p className="truncate text-zinc-500">{c?.name}</p>
           <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(x.trainerId)} size="h-5 w-5" />{memberName(x.trainerId)}</p>
+          <LeaveFlag x={x} className="mt-1.5" />
           {x.location && <p className="mt-1 truncate text-zinc-500">{x.location}</p>}
           <BookingAlert x={x} compact />
           {canLog && due && <button onClick={() => setFeedback(x)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs">Log feedback</button>}
@@ -102,13 +105,15 @@ export default function Sessions() {
       <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-7">
         {DAY_NAMES.map((d, i) => {
           const date = addDaysIso(week, i)
+          const away = [...new Set(leave.map((l) => l.memberId))].filter((id) => !trainer || id === trainer).map((id) => leaveOn(leave, id, date)).filter(Boolean)
           const items = [...inWeek.filter((x) => !x.batchId), ...batchClasses(inWeek), ...trialsInWeek].filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
           return (
             <div key={d} className={`flex min-h-44 flex-col rounded-lg p-2 ${date === t0 ? 'bg-sun/25' : 'bg-zinc-800/60'}`}>
               <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'bg-sun text-on-sun' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
+              {away.map((l) => <p key={l.id} className="mb-2 flex items-start gap-1.5 px-2.5 text-xs text-zinc-400"><CalendarOff size={13} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{l.memberId === me ? 'You are' : `${memberName(l.memberId)} is`} on leave {leaveHalf(l)}</span></p>)}
               <div className="space-y-2">{items.map((x) => (x.rows ? <BatchCard key={x.key} c={x} onOpen={(k) => show({ class: k })} /> : x.childName ? <TrialCard key={x.id} t={x} onReport={setReport} onOpen={openIt} /> : <Card key={x.id} x={x} />))}</div>
               {runs && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-500 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : 'flex-1'}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
-                : !items.length && <p className="px-2.5 text-xs text-zinc-400">{date < t0 ? 'No classes' : 'Free'}</p>}
+                : !items.length && <p className="px-2.5 text-xs text-zinc-400">{date < t0 ? 'No classes' : away.some((l) => l.memberId === trainer) ? 'On leave' : 'Free'}</p>}
             </div>
           )
         })}

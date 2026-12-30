@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BadgeCheck, Check, FileText, Send } from 'lucide-react'
 import { Avatar, Pills } from './ui'
+import LeaveList from './Leave'
 import { useStore } from '../data/store'
 import { addDaysIso, today } from '../data/dates'
 import { dayByTrainer } from '../data/opsDay'
@@ -39,6 +40,7 @@ export default function OpsToday() {
   const mid = enrolments.filter((e) => midCourseDue(e, sessions))
   return (
     <div className="mb-5 grid gap-5 empty:hidden">
+      <LeaveList needsWork />
       <section aria-labelledby="ops-day" className="anim-item panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 id="ops-day" className="font-display text-lg font-bold tracking-tight text-zinc-100">Trainers’ day</h2>

@@ -7,6 +7,8 @@ import { TrainerPicker } from './SessionDialogs'
 import { useStore } from '../data/store'
 import { addDaysIso, fmtDate, today, toHm, toMin } from '../data/dates'
 import { isTrainer, rankTrainers } from '../data/training'
+import { leaveTill } from '../data/leave'
+import { LeaveFlag } from './Leave'
 import { TRIAL_LEVELS, isOpenTrial, slotText, trialDue, trialEnded, trialOf } from '../data/trials'
 
 const Problem = ({ children }) => <p role="alert" className="text-sm font-medium text-rose-400">{children}</p>
@@ -68,22 +70,23 @@ export function RequestTrial({ lead, onClose }) {
 
 /** Step 2, Operations: pick a free trainer and confirm. Also used to change a booked trial. */
 export function BookTrial({ trial, onClose }) {
-  const { members, availability, sessions, trials, update, memberName, error } = useStore()
+  const { members, availability, leave, sessions, trials, update, memberName, error } = useStore()
   const courseName = useCourseName()
   const first = trial.preferred?.[0]
   const booked = trial.status === 'Booked'
   const [f, setF] = useState({ date: trial.date || first?.date || addDaysIso(today(), 1), start: trial.start || first?.start || '16:00', minutes: booked ? toMin(trial.end) - toMin(trial.start) : 60, trainerId: trial.trainerId || '', location: trial.location || '' })
   const [problem, setProblem] = useState('')
   const [asking, setAsking] = useState(false)
-  const ctx = { availability, sessions, trials, ignoreId: trial.id }
+  const ctx = { availability, leave, sessions, trials, ignoreId: trial.id }
   const trainers = members.filter((m) => isTrainer(m) || m.id === trial.trainerId)
   const rank = (date, start) => rankTrainers(trainers, date, start, toHm(toMin(start) + Number(f.minutes)), ctx)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
   const ranked = rank(f.date, f.start || '0:00')
-  const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
+  const chosen = ranked.find((r) => r.m.id === f.trainerId), busy = chosen?.st === 'busy'
+  const away = chosen?.st === 'leave' && !(booked && f.trainerId === trial.trainerId && f.date === trial.date)
   const lengths = [...new Set([30, 45, 60, 90, 120, Number(f.minutes)])].sort((a, b) => a - b)
   const save = async (patch) => { if (await update('trials', trial.id, patch)) onClose(); else setProblem('That did not save. Choose another time or trainer.') }
-  const confirm = (e) => { e.preventDefault(); if (f.trainerId && !busy) save({ status: 'Booked', trainerId: f.trainerId, date: f.date, start: f.start, end, location: f.location.trim() }) }
+  const confirm = (e) => { e.preventDefault(); if (f.trainerId && !busy && !away) save({ status: 'Booked', trainerId: f.trainerId, date: f.date, start: f.start, end, location: f.location.trim() }) }
   return (
     <Modal open title={`${booked ? 'Change' : 'Book'} the trial for ${trial.childName}`} onClose={onClose}>
       <form onSubmit={confirm} className="space-y-4">
@@ -111,11 +114,12 @@ export function BookTrial({ trial, onClose }) {
         <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} /></div>
         <div><label className="label" htmlFor="bt-place">Place or link</label><input id="bt-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Room 2, school, or Meet link" /></div>
         {busy && <Problem>{memberName(f.trainerId)} already has a class or a trial then. Choose someone else or another time.</Problem>}
+        {away && <Problem>{memberName(f.trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</Problem>}
         {problem && <Problem>{error || problem}</Problem>}
         {asking ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this trial? Sales gets an alert.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={() => save({ status: 'Cancelled' })}>Yes, cancel it</button></span></div>
         ) : (
-          <div className="flex items-center justify-between gap-2"><button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}>Cancel trial</button><button type="submit" className="btn-primary" disabled={!f.trainerId || busy}>{booked ? 'Save the change' : 'Confirm trial'}</button></div>
+          <div className="flex items-center justify-between gap-2"><button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}>Cancel trial</button><button type="submit" className="btn-primary" disabled={!f.trainerId || busy || away}>{booked ? 'Save the change' : 'Confirm trial'}</button></div>
         )}
       </form>
     </Modal>
@@ -164,11 +168,11 @@ export function TrialReportDue() {
 
 /** One tap for whoever runs the classes: this time, with the first trainer who is free. The trial goes straight onto that trainer's schedule. */
 function Approve({ t }) {
-  const { members, availability, sessions, trials, update, memberName } = useStore()
+  const { members, availability, leave, sessions, trials, update, memberName } = useStore()
   const [state, setState] = useState('')
   const slots = (t.preferred || []).filter((p) => p.date >= today()).map((p) => {
     const start = p.start || '16:00', end = toHm(toMin(start) + 60)
-    const best = rankTrainers(members.filter(isTrainer), p.date, start, end, { availability, sessions, trials, ignoreId: t.id }).find((r) => r.st === 'free')
+    const best = rankTrainers(members.filter(isTrainer), p.date, start, end, { availability, leave, sessions, trials, ignoreId: t.id }).find((r) => r.st === 'free')
     return { p, start, end, who: best?.m }
   })
   const approve = async (s) => {
@@ -223,6 +227,7 @@ export function TrialCard({ t, onReport, onOpen }) {
       <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
       <p className="truncate text-zinc-500">{[t.grade, courseName(t.courseId)].filter(Boolean).join(', ')}</p>
       <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
+      <LeaveFlag x={t} className="mt-1.5" />
       {t.location && <p className="mt-1 truncate text-zinc-500">{t.location}</p>}
       {t.status !== 'Booked' && <p className="mt-2 text-zinc-300">{t.status === 'Done' ? `${t.level || 'Done'}. ${t.report}` : 'Did not come'}</p>}
       {due && (runs || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
