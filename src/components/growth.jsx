@@ -83,7 +83,7 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
             <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-3 pb-2 font-medium first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} onClick={() => setEditing(r)} className={`cursor-pointer border-t border-zinc-800 transition hover:bg-white/[0.03] ${rowClass?.(r) ?? ''}`}>
+                <tr key={r.id} id={`item-${r.id}`} onClick={() => setEditing(r)} className={`cursor-pointer border-t border-zinc-800 transition hover:bg-white/[0.03] ${rowClass?.(r) ?? ''}`}>
                   {columns.map((c, i) => {
                     const cell = c.render ? c.render(r) : r[c.key] || <span className="text-zinc-500">–</span>
                     // The first cell is a real button, so the row opens from the keyboard and screen readers too.
@@ -215,7 +215,8 @@ export function ActionsPanel({ team }) {
 export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions }) {
   const { teamReports, add, update, me, isOps, memberName, mayEdit } = useStore()
   const edits = mayEdit('teamReports')
-  const [week, setWeek] = useState(thisWeek())
+  const asked = useSearchParams()[0].get('week') || ''
+  const [week, setWeek] = useState(/^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : thisWeek())
   const report = teamReports.find((r) => r.team === team && r.weekStart === week)
   const live = numbersFor(week)
   const nums = report?.submittedAt ? { ...live, ...report.numbers } : live

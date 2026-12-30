@@ -216,6 +216,8 @@ html.still .circuit-pulse { display: none; }
 .anim-item { animation: wh-fade-up .42s var(--ease-out-soft) both; }
 .anim-fade { animation: wh-fade .18s ease-out both; }
 .anim-drawer { animation: wh-slide-in .26s var(--ease-out-soft) both; }
+/* The item an alert is about, after a click in the Inbox. */
+.arrived, .arrived:focus { outline: 3px solid var(--color-brand-500); outline-offset: 3px; border-radius: 8px; }
 .anim-pop { animation: wh-pop .18s var(--ease-out-soft) both; }
 
 @keyframes mc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

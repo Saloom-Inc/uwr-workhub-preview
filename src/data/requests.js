@@ -13,7 +13,7 @@ export const accessTitle = (area, level) => `${AREAS.find((a) => a.key === area)
 /** Demo only: what the database does when a request comes in or is decided. */
 export const demoRequestEffects = (db, row, was, uid) => {
   const at = new Date().toISOString()
-  const tell = (memberId, title, body = '') => { db.notifications = [...db.notifications, { id: uid(), memberId, title, body, link: '/requests', automationId: '', createdAt: at }] }
+  const tell = (memberId, title, body = '') => { db.notifications = [...db.notifications, { id: uid(), memberId, title, body, link: `/requests?show=${row.id}`, automationId: '', createdAt: at }] }
   if (!was) { tell(db.members.find((m) => m.isOwner)?.id, `Request from ${db.members.find((m) => m.id === row.memberId)?.name}: ${row.title}`, row.detail); return db }
   if (was.status === row.status) return db
   const status = row.kind === 'access' && row.status === 'Approved' ? 'Live' : row.status

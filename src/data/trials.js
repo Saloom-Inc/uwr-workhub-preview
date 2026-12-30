@@ -36,12 +36,12 @@ export function demoTrialEffects(db, collection, old, uid) {
     if (t.status === old.status) return db
     const sales = [t.requestedBy, db.leads.find((l) => l.id === t.leadId)?.ownerId]
     if (t.status === 'Booked') {
-      tell([t.trainerId], `Trial class: ${t.childName}`, `${fmtDate(t.date)} at ${t.start}`, '/sessions')
-      tell(sales, `Trial booked: tell ${t.parentName}`, `${t.childName}, ${fmtDate(t.date)} at ${t.start}`, '/sales')
+      tell([t.trainerId], `Trial class: ${t.childName}`, `${fmtDate(t.date)} at ${t.start}`, `/sessions?open=${t.id}`)
+      tell(sales, `Trial booked: tell ${t.parentName}`, `${t.childName}, ${fmtDate(t.date)} at ${t.start}`, `/sales?lead=${t.leadId}`)
       setLead(t.leadId, { status: 'Trial booked', trialDate: t.date, nextFollowUp: t.date })
     } else if (t.status === 'Done') {
       next.trials = next.trials.map((x) => (x.id === t.id ? { ...x, reportAt: at } : x))
-      tell(sales, `Call ${t.parentName} by ${fmtDate(addDaysIso(t0, 2))}`, `${t.childName} finished the trial`, '/sales')
+      tell(sales, `Call ${t.parentName} by ${fmtDate(addDaysIso(t0, 2))}`, `${t.childName} finished the trial`, `/sales?lead=${t.leadId}`)
       setLead(t.leadId, { status: 'Trial done', trialDate: t.date, nextFollowUp: addDaysIso(t0, 2) })
     } else if (t.status === 'No-show') setLead(t.leadId, { status: 'Follow-up', nextFollowUp: t0 })
     else if (t.status === 'Cancelled' && old.status === 'Booked') setLead(t.leadId, { status: 'Follow-up', trialDate: '', nextFollowUp: t0 })
