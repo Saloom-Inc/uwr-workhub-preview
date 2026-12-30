@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader } from '../components/ui'
-import { today } from '../data/dates'
+import { addDaysIso, today } from '../data/dates'
+import { leaveHalf } from '../data/leave'
 import CalendarSubscribe from '../components/CalendarSubscribe'
 
 const KIND_STYLE = {
@@ -14,11 +15,12 @@ const KIND_STYLE = {
   session: 'bg-sky-500/15 text-sky-300',
   trial: 'bg-sun text-on-sun',
   competition: 'bg-board text-snow',
+  leave: 'bg-zinc-800 text-zinc-300',
 }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-const DOT = { task: 'bg-brand-500', training: 'bg-violet-400', content: 'bg-amber-400', project: 'bg-emerald-400', session: 'bg-sky-400', trial: 'bg-sun', competition: 'bg-brick' }
+const DOT = { task: 'bg-brand-500', training: 'bg-violet-400', content: 'bg-amber-400', project: 'bg-emerald-400', session: 'bg-sky-400', trial: 'bg-sun', competition: 'bg-brick', leave: 'bg-zinc-500' }
 const dayName = (key) => new Date(`${key}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** On a phone: the month with dots, and under it the chosen day and the next days that have something on. */
@@ -58,7 +60,7 @@ function PhoneMonth({ days, events, month }) {
 }
 
 export default function CalendarPage() {
-  const { tasks, trainings, content, projects, competitions, sessions, trials, students, sees, me } = useStore()
+  const { tasks, trainings, content, projects, competitions, sessions, trials, students, leave, memberName, sees, me } = useStore()
   const [wide, setWide] = useState('')
   const student = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d })
@@ -67,6 +69,7 @@ export default function CalendarPage() {
     ...competitions.flatMap((c) => [[c.eventDate, c.name], [c.registerBy, `Register by today: ${c.name}`]].filter(([d]) => d).map(([date, label]) => ({ date, label, kind: 'competition', to: `/competitions/${c.id}` }))),
     ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (sees('classes') || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
       .map((x) => ({ date: x.date, label: `${x.start} ${x.childName ? `Trial: ${x.childName}` : student(x.studentId)}`, kind: x.childName ? 'trial' : 'session', to: `/sessions?open=${x.id}` })),
+    ...leave.flatMap((l) => { const out = []; for (let d = l.start; d <= l.end; d = addDaysIso(d, 1)) out.push({ date: d, label: `${l.memberId === me ? 'You are' : memberName(l.memberId)} on leave ${leaveHalf(l)}`.trim(), kind: 'leave', to: `/availability?show=${l.id}` }); return out }),
     ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task', to: `/issues?issue=${t.id}` })),
     ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/workshops?open=${t.id}` })),
     ...content.filter((c) => c.stage !== 'Published').map((c) => ({ date: c.due, label: c.title, kind: 'content', to: `/content?view=pipeline&open=${c.id}` })),
@@ -84,7 +87,7 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Classes, trials, workshops, competitions, issues, content and project dates. Click any of them to open it."
+        subtitle="Classes, trials, trainers’ leave, workshops, competitions, issues, content and project dates. Click any of them to open it."
         phoneSubtitle="Classes, trials, workshops, issues and dates. Tap a day to see what is on."
         action={
           <div className="flex flex-wrap items-center gap-2">

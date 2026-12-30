@@ -69,6 +69,11 @@ export function seedData() {
     slot('v1', 'm3', 0, '09:00', '13:00'), slot('v2', 'm3', 1, '14:00', '18:00'), slot('v3', 'm3', 3, '09:00', '17:00'), slot('v4', 'm3', 5, '10:00', '14:00'),
     slot('v5', 'm6', 0, '10:00', '12:00'), slot('v6', 'm6', 2, '09:00', '15:00'), slot('v7', 'm6', 3, '13:00', '19:00'),
   ]
+  // Comes from UWR Leave on the live site. Sara's is on a class of the batch.
+  const leave = [
+    { id: 'lv1', memberId: 'm6', start: day(9), end: day(13), from: '00:00', to: '24:00' },
+    { id: 'lv2', memberId: 'm3', start: day(24), end: day(24), from: '15:00', to: '24:00' },
+  ]
   const courses = [
     { id: 'c1', name: 'Robotics Level 1', level: 'Beginner', sessionsPlanned: 12, skills: ['Building', 'Coding', 'Problem solving', 'Teamwork'], description: 'Children build their first robots with motors and sensors and program them with blocks. No experience needed.',
       programId: 'pg3', audience: 'Ages 8 to 11, no experience needed', duration: '12 weeks, one 90 minute class a week', format: 'Weekend class at our centre, groups of up to 8', price: 'AED 1,450, kit use included',
@@ -85,11 +90,13 @@ export function seedData() {
     { id: 'st1', name: 'Adam R.', school: 'Greenfield School', grade: 'Grade 5', className: '', guardianName: 'Rana R.', guardianPhone: '+971 50 000 0001', guardianEmail: '', status: 'Active', notes: 'Loves building; shy in groups.' },
     { id: 'st2', name: 'Layla N.', school: 'Al Noor Academy', grade: 'Grade 7', className: '', guardianName: 'Nadia N.', guardianPhone: '', guardianEmail: '', status: 'Active', notes: '' },
     { id: 'st3', name: 'Yusuf T.', school: 'Home', grade: 'Age 10', className: '', guardianName: '', guardianPhone: '', guardianEmail: '', status: 'Active', notes: '' },
+    ...['Sara M.', 'Omar H.', 'Zayn K.'].map((name, i) => ({ id: `st${4 + i}`, name, school: 'City Academy', grade: 'Grade 8', className: '', guardianName: '', guardianPhone: '', guardianEmail: '', status: 'Active', notes: '' })),
   ]
   const enrolments = [
     { id: 'e1', studentId: 'st1', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-35), status: 'Active' },
     { id: 'e2', studentId: 'st2', courseId: 'c2', trainerId: 'm6', sessionsPlanned: 10, startDate: day(-21), status: 'Active' },
     { id: 'e3', studentId: 'st3', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-7), status: 'Active' },
+    ...['4', '5', '6'].map((n) => ({ id: `e${n}`, studentId: `st${n}`, courseId: 'c2', trainerId: 'm6', sessionsPlanned: 10, startDate: day(-2), status: 'Active', classMinutes: 90, courseHours: 15, batchId: 'b1' })),
   ]
   const fb = ['Built the gear train quickly and explained it well.', 'Needed help with loops, got there by the end.', 'Great teamwork, helped a classmate debug.', 'Very focused today; sensor project done.', 'Struggled with the ultrasonic sensor, will revisit.']
   const sess = (id, e, st, tr, d, start, end, extra = {}) => ({ id, enrolmentId: e, studentId: st, trainerId: tr, date: day(d), start, end, location: 'UWR Centre', status: d < 0 ? 'Completed' : 'Scheduled', attendance: d < 0 ? 'Present' : '', topics: '', ratings: {}, feedback: '', homework: '', ...extra })
@@ -101,7 +108,9 @@ export function seedData() {
     sess('ss9', 'e2', 'st2', 'm6', -7, '10:00', '11:30', { status: 'Missed', attendance: 'Absent', feedback: 'Sick.' }),
     sess('ss10', 'e2', 'st2', 'm6', -1, '10:00', '11:30', { status: 'Scheduled', attendance: '' }),
     sess('ss11', 'e3', 'st3', 'm3', 2, '17:30', '18:30'),
+    ...[3, 10, 17].flatMap((d, i) => ['4', '5', '6'].map((n) => sess(`sb${i}${n}`, `e${n}`, `st${n}`, 'm6', d, '15:00', '16:30', { batchId: 'b1' }))),
   ]
+  const batches = [{ id: 'b1', name: 'Python afternoon', courseId: 'c2', trainerId: 'm6', days: [(new Date(`${day(3)}T00:00:00`).getDay() + 6) % 7], start: '15:00', end: '16:30', location: 'UWR Centre', status: 'Active', note: '' }]
   // Daily plans and reports for the last two weeks (trainers and a coordinator).
   const PLAN = ['Prepare lesson kit', 'Run session', 'Log session feedback', 'Charge and test robots', 'Update lesson slides', 'Call a parent', 'Plan next week', 'Tidy lab', 'Review student projects']
   const dailyReports = [], todoLists = []
@@ -266,5 +275,5 @@ export function seedData() {
     { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
     { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
-  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

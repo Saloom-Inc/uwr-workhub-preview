@@ -3935,3 +3935,424 @@ update public.wh_notifications n set link = '/sessions?open=' || t.id from publi
   where n.link = '/sessions' and n.title = 'Trial to book: ' || t.child_name and n.created_at = t.created_at;
 update public.wh_notifications n set link = '/requests?show=' || r.id from public.wh_requests r
   where n.link = '/requests' and ((n.title like 'Request from %' and n.created_at = r.created_at) or (n.member_id = r.member_id and n.title = 'Approved: ' || r.title and n.created_at = r.decided_at));
+
+-- =====================================================================
+-- v36: Batches. A group of students who take the same course together, with one trainer, at the same time.
+-- Every student keeps their own class rows, so reports, hours and parents' reports stay per child.
+-- What ties them together is batch_id: a trainer may have many rows at one time when they are the same batch.
+-- =====================================================================
+create table if not exists public.wh_batches (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (btrim(name) <> '' and length(name) <= 120),
+  course_id uuid not null references public.wh_courses(id) on delete cascade,
+  trainer_id uuid references public.wh_members(id) on delete set null,
+  days int[] not null default '{}' check (days <@ array[0,1,2,3,4,5,6]),
+  start_time time not null,
+  end_time time not null,
+  location text not null default '' check (length(location) <= 500),
+  status text not null default 'Active' check (status in ('Active', 'Finished')),
+  note text not null default '' check (length(note) <= 1000),
+  created_at timestamptz not null default now(),
+  check (end_time > start_time)
+);
+alter table public.wh_enrolments add column if not exists batch_id uuid references public.wh_batches(id) on delete set null;
+alter table public.wh_sessions add column if not exists batch_id uuid references public.wh_batches(id);
+create index if not exists wh_enrolments_batch on public.wh_enrolments(batch_id) where batch_id is not null;
+create index if not exists wh_sessions_batch on public.wh_sessions(batch_id, date) where batch_id is not null;
+
+-- Same rules as classes: who may read classes reads batches, the trainer reads their own, and who works in Classes changes them.
+alter table public.wh_batches enable row level security;
+revoke all on public.wh_batches from anon;
+grant select, insert, update, delete on public.wh_batches to authenticated;
+drop policy if exists wh_batches_read on public.wh_batches;
+create policy wh_batches_read on public.wh_batches for select to authenticated
+  using ((select wh_sees('classes') or wh_sees('yearlong')) or trainer_id = (select (wh_me()).id)
+    or exists (select 1 from public.wh_sessions s where s.batch_id = wh_batches.id and s.trainer_id = (select (wh_me()).id)));
+drop policy if exists wh_batches_add on public.wh_batches;
+create policy wh_batches_add on public.wh_batches for insert to authenticated with check ((select wh_manages('classes')));
+drop policy if exists wh_batches_edit on public.wh_batches;
+create policy wh_batches_edit on public.wh_batches for update to authenticated using ((select wh_manages('classes'))) with check ((select wh_manages('classes')));
+drop policy if exists wh_batches_delete on public.wh_batches;
+create policy wh_batches_delete on public.wh_batches for delete to authenticated using ((select wh_leads_area('classes')));
+
+-- Is the trainer busy? The rows of the same batch on that day don't count.
+drop function if exists public.wh_trainer_taken(uuid, date, time, time, uuid);
+create or replace function public.wh_trainer_taken(p_trainer uuid, p_date date, p_start time, p_end time, p_not uuid, p_batch uuid default null) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('wh_book:' || p_trainer || ':' || p_date, 0));
+  return exists (select 1 from wh_sessions s where s.trainer_id = p_trainer and s.date = p_date and s.id <> p_not
+                   and (p_batch is null or s.batch_id is distinct from p_batch)
+                   and s.status in ('Scheduled','Completed') and s.start_time < p_end and p_start < s.end_time)
+      or exists (select 1 from wh_trials t where t.trainer_id = p_trainer and t.date = p_date and t.id <> p_not
+                   and t.status in ('Booked','Done') and t.start_time < p_end and p_start < t.end_time);
+end $$;
+revoke execute on function public.wh_trainer_taken(uuid, date, time, time, uuid, uuid) from public, anon, authenticated;
+
+create or replace function public.wh_sessions_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare e wh_enrolments;
+begin
+  if tg_op = 'UPDATE' and not wh_manages('classes') then
+    new.enrolment_id := old.enrolment_id; new.student_id := old.student_id; new.trainer_id := old.trainer_id;
+    new.date := old.date; new.start_time := old.start_time; new.end_time := old.end_time; new.batch_id := old.batch_id;
+  end if;
+  -- One student moved on their own is no longer in the class of the batch.
+  if tg_op = 'UPDATE' and old.batch_id is not null and new.batch_id = old.batch_id and coalesce(current_setting('wh.batch', true), 'off') <> 'on'
+     and (new.date, new.start_time, new.trainer_id) is distinct from (old.date, old.start_time, old.trainer_id) then new.batch_id := null; end if;
+  select * into e from wh_enrolments where id = new.enrolment_id;
+  new.student_id := e.student_id;
+  if new.trainer_id is null then new.trainer_id := e.trainer_id; end if;
+  if new.feedback is distinct from coalesce(case when tg_op = 'UPDATE' then old.feedback end, '') and new.feedback <> '' then new.feedback_at := now(); end if;
+  if new.status in ('Scheduled','Completed') and new.trainer_id is not null
+     and wh_trainer_taken(new.trainer_id, new.date, new.start_time, new.end_time, new.id, new.batch_id) then
+    raise exception 'This trainer already has a session or a trial at that time.';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_sessions_before() from public, anon, authenticated;
+
+-- Classes of the batch that are still to come.
+create or replace function public.wh_batch_ahead(p_batch uuid) returns setof public.wh_sessions
+language sql stable security definer set search_path = public as $$
+  select * from wh_sessions where batch_id = p_batch and status = 'Scheduled' and date + start_time > now() at time zone 'Asia/Dubai'
+$$;
+revoke execute on function public.wh_batch_ahead(uuid) from public, anon, authenticated;
+
+/* Put students in a batch. A student who already takes the course keeps that enrolment, and classes they already have at the
+   batch's time join it. Then everybody gets the classes the batch has booked, as far as their course goes.
+   p_plan: {"planned": 12, "minutes": 90, "hours": 18} for students who are new to the course. Returns the classes booked. */
+create or replace function public.wh_batch_add(p_batch uuid, p_students uuid[], p_plan jsonb default '{}', p_tell boolean default true) returns int
+language plpgsql security definer set search_path = public as $$
+declare b wh_batches; child uuid; e wh_enrolments; other text; booked int := 0; n int; room int; c record; names text;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can change a batch.'; end if;
+  select * into b from wh_batches where id = p_batch for update;
+  if b.id is null then raise exception 'This batch was not found.'; end if;
+  if b.status <> 'Active' then raise exception 'This batch is finished. Make it active first.'; end if;
+  if b.trainer_id is null then raise exception 'Choose a trainer for this batch first.'; end if;
+  perform set_config('wh.length', 'on', true); perform set_config('wh.auto', 'on', true); perform set_config('wh.batch', 'on', true);
+  foreach child in array p_students loop
+    e := null;
+    select * into e from wh_enrolments where student_id = child and course_id = b.course_id and status in ('Active', 'Paused') order by (batch_id = p_batch) desc nulls last, (status = 'Active') desc, created_at desc limit 1 for update;
+    if e.batch_id = p_batch then continue; end if;
+    select x.name into other from wh_batches x where x.id = e.batch_id and x.status = 'Active';
+    if found then raise exception '% is already in the batch %. Remove them there first.', (select name from wh_students where id = child), other; end if;
+    if e.id is null then
+      insert into wh_enrolments (student_id, course_id, trainer_id, sessions_planned, class_minutes, course_hours, start_date, status, batch_id)
+        values (child, b.course_id, b.trainer_id, coalesce((p_plan->>'planned')::int, (select nullif(sessions_planned, 0) from wh_courses where id = b.course_id), 12),
+          (p_plan->>'minutes')::int, (p_plan->>'hours')::numeric, (now() at time zone 'Asia/Dubai')::date, 'Active', p_batch);
+    else
+      update wh_enrolments set batch_id = p_batch, trainer_id = b.trainer_id, status = 'Active' where id = e.id;
+      update wh_sessions set batch_id = p_batch where enrolment_id = e.id and batch_id is null and status = 'Scheduled' and date + start_time > now() at time zone 'Asia/Dubai'
+        and trainer_id = b.trainer_id and start_time = b.start_time and (extract(isodow from date)::int - 1) = any(b.days);
+    end if;
+  end loop;
+  -- Everybody in the batch gets the same classes. This also fills the gap when a student with booked classes joined last.
+  for e in select * from wh_enrolments where batch_id = p_batch and status = 'Active' order by created_at, id loop
+    room := e.sessions_planned - (select count(*) from wh_sessions where enrolment_id = e.id and status in ('Scheduled', 'Completed'));
+    for c in select date, start_time, max(end_time) end_time, (array_agg(trainer_id))[1] trainer_id, (array_agg(location))[1] location from wh_batch_ahead(p_batch) group by 1, 2 order by 1, 2 loop
+      exit when room <= 0;
+      if exists (select 1 from wh_sessions s where s.enrolment_id = e.id and s.date = c.date and s.status in ('Scheduled', 'Completed')) then continue; end if;
+      insert into wh_sessions (enrolment_id, student_id, trainer_id, date, start_time, end_time, location, status, batch_id, booking_notify)
+        values (e.id, e.student_id, c.trainer_id, c.date, c.start_time, c.end_time, c.location, 'Scheduled', p_batch, case when p_tell then 'parent' else 'none' end);
+      booked := booked + 1; room := room - 1;
+    end loop;
+  end loop;
+  perform set_config('wh.length', 'off', true); perform set_config('wh.auto', 'off', true); perform set_config('wh.batch', 'off', true);
+  select string_agg(name, ', ' order by name), count(*) into names, n from wh_students where id = any(p_students);
+  perform wh_tell(array[b.trainer_id], case when n = 1 then 'New student in ' else 'New students in ' end || b.name, left(names, 200), '/sessions?batch=' || b.id);
+  return booked;
+end $$;
+revoke execute on function public.wh_batch_add(uuid, uuid[], jsonb, boolean) from public, anon;
+grant execute on function public.wh_batch_add(uuid, uuid[], jsonb, boolean) to authenticated;
+
+/* Take one student out: the classes still to come are cancelled, everything that happened stays. */
+create or replace function public.wh_batch_remove(p_batch uuid, p_enrolment uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare b wh_batches; child text; n int;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can change a batch.'; end if;
+  select * into b from wh_batches where id = p_batch;
+  select s.name into child from wh_enrolments e join wh_students s on s.id = e.student_id where e.id = p_enrolment and e.batch_id = p_batch;
+  if child is null then raise exception 'This student is not in the batch any more.'; end if;
+  perform set_config('wh.length', 'on', true);
+  update wh_sessions set status = 'Cancelled' where id in (select id from wh_batch_ahead(p_batch) where enrolment_id = p_enrolment);
+  get diagnostics n = row_count;
+  perform set_config('wh.length', 'off', true);
+  update wh_enrolments set batch_id = null where id = p_enrolment;
+  perform wh_tell(array[b.trainer_id], child || ' left ' || b.name, case when n > 0 then n || case when n = 1 then ' class' else ' classes' end || ' cancelled for this student only' else '' end, '/sessions?batch=' || b.id);
+  return n;
+end $$;
+revoke execute on function public.wh_batch_remove(uuid, uuid) from public, anon;
+grant execute on function public.wh_batch_remove(uuid, uuid) to authenticated;
+
+/* Book the classes of a batch, for every student in it. Days the trainer is busy are left out and named.
+   Returns {"dates": 8, "classes": 24, "busy": ["2027-01-08"], "full": 1}; full: students whose course is already completely booked. */
+create or replace function public.wh_batch_book(p_batch uuid, p_from date, p_weeks int, p_tell text default 'both') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b wh_batches; d date; e wh_enrolments; busy jsonb := '[]'; days_booked int := 0; n int := 0; today_n int; first_day date; full_n int;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can book classes.'; end if;
+  if p_weeks not between 1 and 52 then raise exception 'Choose 1 to 52 weeks.'; end if;
+  if p_from < (now() at time zone 'Asia/Dubai')::date then raise exception 'Choose today or a later day.'; end if;
+  if p_tell not in ('both', 'trainer', 'parent', 'none') then raise exception 'Unknown alert choice.'; end if;
+  select * into b from wh_batches where id = p_batch for update;
+  if b.id is null then raise exception 'This batch was not found.'; end if;
+  if b.status <> 'Active' then raise exception 'This batch is finished. Make it active first.'; end if;
+  if b.trainer_id is null then raise exception 'Choose a trainer for this batch first.'; end if;
+  if b.days = '{}' then raise exception 'Choose the days of this batch first.'; end if;
+  select count(*) into full_n from wh_enrolments x where x.batch_id = p_batch and x.status = 'Active'
+    and x.sessions_planned <= (select count(*) from wh_sessions where enrolment_id = x.id and status in ('Scheduled', 'Completed'));
+  perform set_config('wh.auto', 'on', true);
+  for d in select g::date from generate_series(p_from, p_from + p_weeks * 7 - 1, interval '1 day') g where (extract(isodow from g)::int - 1) = any(b.days) loop
+    if wh_trainer_taken(b.trainer_id, d, b.start_time, b.end_time, b.id, b.id) then busy := busy || to_jsonb(d::text); continue; end if;
+    today_n := 0;
+    for e in select * from wh_enrolments x where x.batch_id = p_batch and x.status = 'Active'
+        and x.sessions_planned > (select count(*) from wh_sessions where enrolment_id = x.id and status in ('Scheduled', 'Completed'))
+        and not exists (select 1 from wh_sessions where enrolment_id = x.id and date = d and status in ('Scheduled', 'Completed')) order by x.created_at, x.id loop
+      insert into wh_sessions (enrolment_id, student_id, trainer_id, date, start_time, end_time, location, status, batch_id, booking_notify)
+        values (e.id, e.student_id, b.trainer_id, d, b.start_time, b.end_time, b.location, 'Scheduled', p_batch, case when p_tell in ('both', 'parent') then 'parent' else 'none' end);
+      today_n := today_n + 1;
+    end loop;
+    if today_n > 0 then n := n + today_n; days_booked := days_booked + 1; first_day := coalesce(first_day, d); end if;
+  end loop;
+  perform set_config('wh.auto', 'off', true);
+  if n > 0 and p_tell in ('both', 'trainer') then
+    perform wh_tell(array[b.trainer_id], 'Classes booked for ' || b.name, days_booked || case when days_booked = 1 then ' class, ' else ' classes, first ' end || to_char(first_day, 'Dy DD Mon') || ' at ' || to_char(b.start_time, 'HH24:MI'), '/sessions?batch=' || b.id);
+  end if;
+  return jsonb_build_object('dates', days_booked, 'classes', n, 'busy', busy, 'full', full_n);
+end $$;
+revoke execute on function public.wh_batch_book(uuid, date, int, text) from public, anon;
+grant execute on function public.wh_batch_book(uuid, date, int, text) to authenticated;
+
+/* Move or cancel one class of the batch for everybody. p_new: {"date","start","end","trainer","location"}, or null to cancel. */
+create or replace function public.wh_batch_class(p_batch uuid, p_date date, p_start time, p_new jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare b wh_batches; ids uuid[]; old_trainer uuid; who uuid; n int; was text := to_char(p_date, 'Dy DD Mon') || ' at ' || to_char(p_start, 'HH24:MI'); slot text;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can change a class.'; end if;
+  select * into b from wh_batches where id = p_batch;
+  select array_agg(id), (array_agg(trainer_id))[1] into ids, old_trainer from wh_sessions where batch_id = p_batch and date = p_date and start_time = p_start and status = 'Scheduled';
+  if ids is null then raise exception 'The class changed in the meantime. Close this window and open it again.'; end if;
+  perform set_config('wh.length', 'on', true); perform set_config('wh.batch', 'on', true);
+  if p_new is null then update wh_sessions set status = 'Cancelled' where id = any(ids);
+  else
+    update wh_sessions set date = (p_new->>'date')::date, start_time = (p_new->>'start')::time, end_time = (p_new->>'end')::time, trainer_id = (p_new->>'trainer')::uuid, location = coalesce(p_new->>'location', '') where id = any(ids);
+  end if;
+  get diagnostics n = row_count;
+  perform set_config('wh.length', 'off', true); perform set_config('wh.batch', 'off', true);
+  if p_date < (now() at time zone 'Asia/Dubai')::date then return n; end if;
+  if p_new is null then perform wh_tell(array[old_trainer], 'Class cancelled: ' || b.name, was, '/sessions?batch=' || b.id); return n; end if;
+  who := (p_new->>'trainer')::uuid;
+  slot := concat_ws(', ', to_char((p_new->>'date')::date, 'Dy DD Mon') || ' at ' || left(p_new->>'start', 5), nullif(p_new->>'location', ''));
+  if who is distinct from old_trainer then
+    perform wh_tell(array[old_trainer], 'Class moved to another trainer: ' || b.name, was, '/sessions?date=' || p_date);
+    perform wh_tell(array[who], 'New class for you: ' || b.name, slot, '/sessions?batch=' || b.id);
+  else perform wh_tell(array[who], 'Class changed: ' || b.name, 'Now ' || slot || ', was ' || was, '/sessions?batch=' || b.id);
+  end if;
+  return n;
+end $$;
+revoke execute on function public.wh_batch_class(uuid, date, time, jsonb) from public, anon;
+grant execute on function public.wh_batch_class(uuid, date, time, jsonb) to authenticated;
+
+/* Change the batch. The classes still to come at the old time follow with the new time, trainer and place; the days count for classes booked from now on. */
+create or replace function public.wh_batch_save(p_batch uuid, p_new jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare o wh_batches; b wh_batches; ids uuid[]; n int := 0;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can change a batch.'; end if;
+  select * into o from wh_batches where id = p_batch for update;
+  if o.id is null then raise exception 'This batch was not found.'; end if;
+  select array_agg(id) into ids from wh_batch_ahead(p_batch) where start_time = o.start_time;
+  update wh_batches set name = p_new->>'name', trainer_id = (p_new->>'trainer')::uuid, days = array(select jsonb_array_elements_text(p_new->'days')::int), start_time = (p_new->>'start')::time, end_time = (p_new->>'end')::time,
+    location = coalesce(p_new->>'location', ''), status = coalesce(p_new->>'status', status), note = coalesce(p_new->>'note', '') where id = p_batch returning * into b;
+  if b.status = 'Finished' and exists (select 1 from wh_batch_ahead(p_batch)) then raise exception 'This batch still has classes booked. Cancel them first.'; end if;
+  if b.trainer_id is distinct from o.trainer_id then update wh_enrolments set trainer_id = b.trainer_id where batch_id = p_batch and status in ('Active', 'Paused'); end if;
+  if ids is not null and (b.start_time, b.end_time, b.trainer_id, b.location) is distinct from (o.start_time, o.end_time, o.trainer_id, o.location) then
+    perform set_config('wh.length', 'on', true); perform set_config('wh.batch', 'on', true);
+    update wh_sessions set start_time = b.start_time, end_time = b.end_time, trainer_id = b.trainer_id, location = b.location where id = any(ids);
+    get diagnostics n = row_count;
+    perform set_config('wh.length', 'off', true); perform set_config('wh.batch', 'off', true);
+    if b.trainer_id is distinct from o.trainer_id then
+      perform wh_tell(array[o.trainer_id], b.name || ' has another trainer now', '', '/sessions');
+      perform wh_tell(array[b.trainer_id], 'New batch for you: ' || b.name, to_char(b.start_time, 'HH24:MI') || ' to ' || to_char(b.end_time, 'HH24:MI'), '/sessions?batch=' || b.id);
+    else perform wh_tell(array[b.trainer_id], 'Batch changed: ' || b.name, concat_ws(', ', 'Classes are now ' || to_char(b.start_time, 'HH24:MI') || ' to ' || to_char(b.end_time, 'HH24:MI'), nullif(b.location, '')), '/sessions?batch=' || b.id);
+    end if;
+  end if;
+  return n;
+end $$;
+revoke execute on function public.wh_batch_save(uuid, jsonb) from public, anon;
+grant execute on function public.wh_batch_save(uuid, jsonb) to authenticated;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'wh_batches') then
+    alter publication supabase_realtime add table public.wh_batches;
+  end if;
+end $$;
+
+-- =====================================================================
+-- v37: Leave. Approved leave in UWR Leave (TimeOff) shows in WorkHub by itself.
+-- UWR Leave is in the same database. WorkHub only reads its tables (requests, decisions, staff, settings) and changes nothing there.
+-- Kept here: who is away and from when to when. Never the kind of leave or the reason, those stay in UWR Leave.
+-- =====================================================================
+create table if not exists public.wh_leave (
+  id uuid primary key,                          -- the request in UWR Leave
+  member_id uuid not null references public.wh_members(id) on delete cascade,
+  start_date date not null,
+  end_date date not null,
+  from_time time not null default '00:00',      -- half a day off: only until, or only from, the middle of the working day
+  to_time time not null default '24:00',
+  created_at timestamptz not null default now(),
+  check (end_date >= start_date)
+);
+create index if not exists wh_leave_member on public.wh_leave(member_id, start_date);
+
+-- A trainer reads their own, and who can see all classes reads everybody's. Only wh_sync_leave writes.
+alter table public.wh_leave enable row level security;
+revoke all on public.wh_leave from anon, authenticated;
+grant select on public.wh_leave to authenticated;
+drop policy if exists wh_leave_read on public.wh_leave;
+create policy wh_leave_read on public.wh_leave for select to authenticated
+  using ((select wh_sees('classes')) or member_id = (select (wh_me()).id));
+
+create or replace function public.wh_on_leave(p_trainer uuid, p_date date, p_start time, p_end time) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from wh_leave where member_id = p_trainer and p_date between start_date and end_date and from_time < p_end and p_start < to_time)
+$$;
+revoke execute on function public.wh_on_leave(uuid, date, time, time) from public, anon, authenticated;
+
+-- The approved leave of trainers, as UWR Leave has it right now. Half a day splits at the middle of the working hours set there.
+create or replace function public.wh_leave_now() returns table (id uuid, member_id uuid, start_date date, end_date date, from_time time, to_time time)
+language plpgsql stable security definer set search_path = public as $$
+declare mid time;
+begin
+  select (v->>'start')::time + ((v->>'end')::time - (v->>'start')::time) / 2 into mid from settings where k = 'hours';
+  mid := coalesce(mid, '13:00');
+  return query select r.id, m.id, r.start_d, r.end_d, case when r.extra->>'half' = 'pm' then mid else time '00:00' end, case when r.extra->>'half' = 'am' then mid else time '24:00' end
+    from requests r join staff s on s.id = r.staff_id and not coalesce(s.archived, false)
+    cross join lateral (select x.id from wh_members x where (x.access = 'trainer' or x.is_trainer) and (x.user_id = s.id or lower(x.email) = lower(s.email))
+      order by (x.user_id = s.id) desc nulls last limit 1) m
+    where r.cancelled_at is null and r.end_d >= (now() at time zone 'Asia/Dubai')::date - 31 and req_status(r.id) = 'Approved';
+end $$;
+revoke execute on function public.wh_leave_now() from public, anon, authenticated;
+
+/* Copies it into wh_leave, every minute. A cancelled, reopened or moved leave follows.
+   When new or moved leave falls on something already booked, whoever is in charge of Classes gets one alert. Returns the rows changed. */
+create or replace function public.wh_sync_leave() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  today date := (now() at time zone 'Asia/Dubai')::date; l record; total int := 0; booked int; clubs int; what text;
+begin
+  -- A WorkHub without UWR Leave next to it has nothing to copy.
+  if to_regclass('public.requests') is null or not pg_try_advisory_xact_lock(hashtextextended('wh_sync_leave', 0)) then return 0; end if;
+  delete from wh_leave where id not in (select n.id from wh_leave_now() n);
+  get diagnostics total = row_count;
+  for l in
+    insert into wh_leave as w (id, member_id, start_date, end_date, from_time, to_time) select * from wh_leave_now()
+    on conflict (id) do update set member_id = excluded.member_id, start_date = excluded.start_date, end_date = excluded.end_date, from_time = excluded.from_time, to_time = excluded.to_time
+      where (w.member_id, w.start_date, w.end_date, w.from_time, w.to_time) is distinct from (excluded.member_id, excluded.start_date, excluded.end_date, excluded.from_time, excluded.to_time)
+    returning w.*
+  loop
+    total := total + 1;
+    -- A class of a batch is one class, however many students are in it.
+    select count(distinct coalesce(batch_id::text || date || start_time, id::text)) into booked from wh_sessions
+      where trainer_id = l.member_id and status = 'Scheduled' and date >= today and date between l.start_date and l.end_date and l.from_time < end_time and start_time < l.to_time;
+    select booked + count(*) into booked from wh_trials
+      where trainer_id = l.member_id and status = 'Booked' and date >= today and date between l.start_date and l.end_date and l.from_time < end_time and start_time < l.to_time;
+    select count(distinct g.id) into clubs from wh_school_groups g, generate_series(greatest(l.start_date, today), l.end_date, interval '1 day') d
+      where g.kind = 'activity' and g.status = 'Active' and l.member_id = any(g.trainer_ids) and (extract(isodow from d)::int - 1) = any(g.days)
+        and d::date >= coalesce(g.start_date, d::date) and d::date <= coalesce(g.end_date, d::date)
+        and l.from_time < coalesce(g.end_time, '24:00') and coalesce(g.start_time, '00:00') < l.to_time;
+    what := concat_ws(' and ', case when booked > 0 then booked || case when booked = 1 then ' class' else ' classes' end end,
+      case when clubs > 0 then clubs || ' after-school ' || case when clubs = 1 then 'group' else 'groups' end end);
+    if what <> '' and wh_once(concat_ws(':', 'leave', l.id, l.member_id, l.start_date, l.end_date, l.from_time, l.to_time)) then
+      perform wh_tell(wh_in_charge('classes'), (select name from wh_members where id = l.member_id) || ' is on leave with classes booked',
+        case when l.start_date = l.end_date then to_char(l.start_date, 'Dy DD Mon') else to_char(l.start_date, 'Dy DD Mon') || ' to ' || to_char(l.end_date, 'Dy DD Mon') end
+          || '. Find another trainer or day for ' || what || '.', '/availability?show=' || l.id);
+    end if;
+  end loop;
+  return total;
+end $$;
+revoke execute on function public.wh_sync_leave() from public, anon, authenticated;
+
+/* Nobody is booked while they are on leave. What was booked before the leave stays until somebody moves it, and can still be edited.
+   These run after wh_sessions_before and wh_trials_before (triggers go by name), so the trainer is filled in. */
+create or replace function public.wh_sessions_leave() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status <> 'Scheduled' or not wh_on_leave(new.trainer_id, new.date, new.start_time, new.end_time) then return new; end if;
+  if tg_op = 'UPDATE' and old.status = 'Scheduled' and (new.trainer_id, new.date) is not distinct from (old.trainer_id, old.date)
+     and wh_on_leave(old.trainer_id, old.date, old.start_time, old.end_time) then return new; end if;
+  -- A student joining a batch gets the classes the batch already has.
+  if tg_op = 'INSERT' and new.batch_id is not null and exists (select 1 from wh_sessions where batch_id = new.batch_id and date = new.date and start_time = new.start_time
+     and trainer_id = new.trainer_id and status = 'Scheduled') then return new; end if;
+  raise exception '% is on leave on %. Choose another trainer or day.', (select name from wh_members where id = new.trainer_id), to_char(new.date, 'FMDD Mon');
+end $$;
+revoke execute on function public.wh_sessions_leave() from public, anon, authenticated;
+drop trigger if exists wh_sessions_leave on public.wh_sessions;
+create trigger wh_sessions_leave before insert or update of trainer_id, date, start_time, end_time, status on public.wh_sessions for each row execute function public.wh_sessions_leave();
+
+create or replace function public.wh_trials_leave() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status <> 'Booked' or new.trainer_id is null or not wh_on_leave(new.trainer_id, new.date, new.start_time, new.end_time) then return new; end if;
+  if tg_op = 'UPDATE' and old.status = 'Booked' and (new.trainer_id, new.date) is not distinct from (old.trainer_id, old.date)
+     and wh_on_leave(old.trainer_id, old.date, old.start_time, old.end_time) then return new; end if;
+  raise exception '% is on leave on %. Choose another trainer or day.', (select name from wh_members where id = new.trainer_id), to_char(new.date, 'FMDD Mon');
+end $$;
+revoke execute on function public.wh_trials_leave() from public, anon, authenticated;
+drop trigger if exists wh_trials_leave on public.wh_trials;
+create trigger wh_trials_leave before insert or update of trainer_id, date, start_time, end_time, status on public.wh_trials for each row execute function public.wh_trials_leave();
+
+/* Book the classes of a batch, for every student in it. Days the trainer is busy or on leave are left out and named.
+   Returns {"dates": 8, "classes": 24, "busy": ["2027-01-08"], "leave": [], "full": 1}; full: students whose course is already completely booked. */
+create or replace function public.wh_batch_book(p_batch uuid, p_from date, p_weeks int, p_tell text default 'both') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b wh_batches; d date; e wh_enrolments; busy jsonb := '[]'; away jsonb := '[]'; days_booked int := 0; n int := 0; today_n int; first_day date; full_n int;
+begin
+  if not coalesce(wh_manages('classes'), false) then raise exception 'Only people who work in Classes can book classes.'; end if;
+  if p_weeks not between 1 and 52 then raise exception 'Choose 1 to 52 weeks.'; end if;
+  if p_from < (now() at time zone 'Asia/Dubai')::date then raise exception 'Choose today or a later day.'; end if;
+  if p_tell not in ('both', 'trainer', 'parent', 'none') then raise exception 'Unknown alert choice.'; end if;
+  select * into b from wh_batches where id = p_batch for update;
+  if b.id is null then raise exception 'This batch was not found.'; end if;
+  if b.status <> 'Active' then raise exception 'This batch is finished. Make it active first.'; end if;
+  if b.trainer_id is null then raise exception 'Choose a trainer for this batch first.'; end if;
+  if b.days = '{}' then raise exception 'Choose the days of this batch first.'; end if;
+  select count(*) into full_n from wh_enrolments x where x.batch_id = p_batch and x.status = 'Active'
+    and x.sessions_planned <= (select count(*) from wh_sessions where enrolment_id = x.id and status in ('Scheduled', 'Completed'));
+  perform set_config('wh.auto', 'on', true);
+  for d in select g::date from generate_series(p_from, p_from + p_weeks * 7 - 1, interval '1 day') g where (extract(isodow from g)::int - 1) = any(b.days) loop
+    if wh_on_leave(b.trainer_id, d, b.start_time, b.end_time) then away := away || to_jsonb(d::text); continue; end if;
+    if wh_trainer_taken(b.trainer_id, d, b.start_time, b.end_time, b.id, b.id) then busy := busy || to_jsonb(d::text); continue; end if;
+    today_n := 0;
+    for e in select * from wh_enrolments x where x.batch_id = p_batch and x.status = 'Active'
+        and x.sessions_planned > (select count(*) from wh_sessions where enrolment_id = x.id and status in ('Scheduled', 'Completed'))
+        and not exists (select 1 from wh_sessions where enrolment_id = x.id and date = d and status in ('Scheduled', 'Completed')) order by x.created_at, x.id loop
+      insert into wh_sessions (enrolment_id, student_id, trainer_id, date, start_time, end_time, location, status, batch_id, booking_notify)
+        values (e.id, e.student_id, b.trainer_id, d, b.start_time, b.end_time, b.location, 'Scheduled', p_batch, case when p_tell in ('both', 'parent') then 'parent' else 'none' end);
+      today_n := today_n + 1;
+    end loop;
+    if today_n > 0 then n := n + today_n; days_booked := days_booked + 1; first_day := coalesce(first_day, d); end if;
+  end loop;
+  perform set_config('wh.auto', 'off', true);
+  if n > 0 and p_tell in ('both', 'trainer') then
+    perform wh_tell(array[b.trainer_id], 'Classes booked for ' || b.name, days_booked || case when days_booked = 1 then ' class, ' else ' classes, first ' end || to_char(first_day, 'Dy DD Mon') || ' at ' || to_char(b.start_time, 'HH24:MI'), '/sessions?batch=' || b.id);
+  end if;
+  return jsonb_build_object('dates', days_booked, 'classes', n, 'busy', busy, 'leave', away, 'full', full_n);
+end $$;
+revoke execute on function public.wh_batch_book(uuid, date, int, text) from public, anon;
+grant execute on function public.wh_batch_book(uuid, date, int, text) to authenticated;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'wh_leave') then
+    alter publication supabase_realtime add table public.wh_leave;
+  end if;
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('wh-leave', '* * * * *', 'select public.wh_sync_leave()');
+  end if;
+end $$;
+select public.wh_sync_leave();

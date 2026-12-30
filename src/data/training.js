@@ -1,5 +1,6 @@
 // Helpers for students, enrolments and sessions.
 import { mondayOf, toMin } from './dates'
+import { leaveOn } from './leave'
 
 export const STUDENT_STATUSES = ['Active', 'Paused', 'Completed', 'Left']
 export const ENROLMENT_STATUSES = ['Active', 'Paused', 'Completed', 'Cancelled']
@@ -19,9 +20,11 @@ export const avgRating = (ratings = {}) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0
 }
 
-// Can this trainer take date/start-end? free = marked free and no clash; busy = clash; unmarked = no availability covering it.
-export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], ignoreId }) {
-  const clash = [...sessions, ...trials].some((s) => s.trainerId === trainerId && s.date === date && s.id !== ignoreId && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
+// batchId: classes of that batch don't count, the trainer teaches them together.
+// Can this trainer take date/start-end? free = marked free and no clash; leave = on leave, busy = clash; unmarked = no availability covering it.
+export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], leave = [], ignoreId, batchId }) {
+  if (leaveOn(leave, trainerId, date, start, end)) return 'leave'
+  const clash = [...sessions, ...trials].some((s) => s.trainerId === trainerId && s.date === date && s.id !== ignoreId && !(batchId && s.batchId === batchId) && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
     && toMin(s.start) < toMin(end) && toMin(start) < toMin(s.end))
   if (clash) return 'busy'
   const week = mondayOf(date)
@@ -32,13 +35,14 @@ export function trainerSlotStatus(trainerId, date, start, end, { availability, s
 
 /** Every trainer with their status for one slot, free ones first. */
 export const rankTrainers = (trainers, date, start, end, ctx) => {
-  const order = ['free', 'unmarked', 'busy']
-  return trainers.map((m) => ({ m, st: trainerSlotStatus(m.id, date, start, end, ctx) })).sort((a, b) => order.indexOf(a.st) - order.indexOf(b.st))
+  const order = ['free', 'unmarked', 'busy', 'leave']
+  return trainers.map((m) => ({ m, st: trainerSlotStatus(m.id, date, start, end, ctx), away: leaveOn(ctx.leave || [], m.id, date, start, end) })).sort((a, b) => order.indexOf(a.st) - order.indexOf(b.st))
 }
 
 export const SLOT_BADGE = {
   free: ['Free', 'bg-emerald-500/15 text-emerald-400'],
-  busy: ['Already booked', 'bg-rose-500/15 text-rose-400'],
+  leave: ['On leave', 'bg-zinc-900 text-rose-400 ring-1 ring-inset ring-rose-500/40'],
+  busy: ['Already booked', 'bg-zinc-900 text-rose-400 ring-1 ring-inset ring-rose-500/40'],
   unmarked: ['Not marked free', 'bg-amber-500/15 text-amber-400'],
 }
 
