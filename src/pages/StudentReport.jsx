@@ -8,7 +8,10 @@ import { supabase } from '../data/supabase'
 import { useStore } from '../data/store'
 import { useMediaUrls } from '../data/media'
 import { buildReport } from '../data/report'
+import { lengthText } from '../data/classLength'
 import { fmtDate, today } from '../data/dates'
+
+const longDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 function Stat({ label, value, hint }) {
   return (
@@ -113,6 +116,28 @@ export default function StudentReport() {
   )
 }
 
+/** One class: when it was, what was covered, what the trainer wrote, and its photos. */
+function SessionEntry({ x, planned, student, photos }) {
+  const { s, n, minutes, trainer, avg } = x
+  const facts = [['Topics covered', s.topics], ['Trainer comments', s.feedback], ['Next step at home', s.homework]].filter(([, text]) => n && text)
+  return (
+    <li className="grid gap-x-6 gap-y-3 py-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <div>
+        <h3 className="font-display text-base font-bold tracking-tight text-zinc-100">{n ? `Session ${n}${planned >= n ? ` of ${planned}` : ''}` : 'Missed session'}</h3>
+        <p className="mt-0.5 text-sm font-medium text-zinc-200">{longDate(s.date)}</p>
+        <p className="text-xs text-zinc-500">{s.start}–{s.end}, {lengthText(minutes)}</p>
+        <p className="mt-1 text-xs text-zinc-500">{[trainer && `With ${trainer}`, n && s.attendance].filter(Boolean).join(', ')}</p>
+        {avg > 0 && <p className="text-xs text-zinc-500">Rating {avg}/5</p>}
+      </div>
+      <div className="min-w-0">
+        {facts.length > 0 ? <dl className="space-y-3 text-sm">{facts.map(([label, text]) => <div key={label}><dt className="text-xs font-medium text-zinc-500">{label}</dt><dd className="mt-0.5 whitespace-pre-line break-words leading-relaxed text-zinc-200">{text}</dd></div>)}</dl>
+          : <p className="text-sm text-zinc-500">{n ? 'No notes for this session.' : 'The class was missed.'}</p>}
+        {photos.length > 0 && <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{photos.map((p, i) => <li key={p.id}><img src={p.src} alt={`${student.name}’s class on ${fmtDate(s.date)}, photo ${i + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" /></li>)}</ul>}
+      </div>
+    </li>
+  )
+}
+
 export function ReportView({ student, r, photos = [] }) {
   return (
       <article className="report panel space-y-7 p-8">
@@ -148,7 +173,7 @@ export function ReportView({ student, r, photos = [] }) {
             <h2 className="mb-3 text-sm font-semibold text-zinc-500">Skills</h2>
             <div className="space-y-2.5">
               {r.skills.map((s) => (
-                <div key={s.skill} className="grid grid-cols-[140px_1fr_90px] items-center gap-3 text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
+                <div key={s.skill} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 sm:grid-cols-[140px_1fr_90px] text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
                   <span className="text-zinc-300">{s.skill}</span>
                   <div className="relative h-2.5 rounded-full bg-white/[0.06]">
                     <div className="absolute inset-y-0 left-0 rounded-full bg-brand-500" style={{ width: `${(s.now / 5) * 100}%` }} />
@@ -167,32 +192,12 @@ export function ReportView({ student, r, photos = [] }) {
           <TrendChart points={r.trend} />
         </section>
 
-        {r.comments.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Trainer comments</h2>
-            <ul className="space-y-2">{r.comments.map((c, i) => <li key={i} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm"><span className="text-zinc-200">{c.text}</span><span className="ml-2 text-xs text-zinc-500">{c.trainer}, {fmtDate(c.date)}</span></li>)}</ul>
+        {r.byCourse.map((g) => (
+          <section key={g.id}>
+            <h2 className="mb-1 text-sm font-semibold text-zinc-500">Session by session{r.byCourse.length > 1 && `, ${g.name}`}</h2>
+            <ol className="divide-y divide-white/[0.08]">{g.rows.map((x) => <SessionEntry key={x.s.id} x={x} planned={g.planned} student={student} photos={photos.filter((p) => p.sessionId === x.s.id)} />)}</ol>
           </section>
-        )}
-
-        {photos.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Photos from the classes</h2>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {photos.slice(-12).map((p) => (
-                <li key={p.id} className="break-inside-avoid"><img src={p.src} alt={`${student.name}’s class on ${fmtDate(p.date)}${p.topics ? `, ${p.topics}` : ''}`} className="aspect-[4/3] w-full rounded-lg object-cover" />
-                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(p.date)}{p.topics && `, ${p.topics}`}</p></li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {r.topics.length > 0 && (
-          <section>
-            <h2 className="mb-2 text-sm font-semibold text-zinc-500">Topics covered</h2>
-            <p className="text-sm leading-relaxed text-zinc-300">{r.topics.join(', ')}</p>
-          </section>
-        )}
-        {r.homework && <section><h2 className="mb-2 text-sm font-semibold text-zinc-500">Next step at home</h2><p className="text-sm text-zinc-300">{r.homework}</p></section>}
+        ))}
         {!r.done.length && <p className="text-sm text-zinc-500">No completed sessions yet. The report fills in as trainers log feedback.</p>}
       </article>
   )

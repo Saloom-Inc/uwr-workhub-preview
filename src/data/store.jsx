@@ -7,6 +7,7 @@ import { levelOf, maySee, mayWork } from './areas'
 import { seedData } from './seed'
 import { demoTrialEffects } from './trials'
 import { demoRequestEffects } from './requests'
+import { toHm, toMin } from './dates'
 import { askLists } from './asks'
 import { demoImport, demoSpend } from './leadSources'
 import { MEDIA_BUCKET, filesOf } from './media'
@@ -210,7 +211,7 @@ export function StoreProvider({ children }) {
     return failed
   }, [update, fetchCollection])
 
-  // Rows of a lead sheet, and a week of ad spend: the database checks them and leaves out what it already has (supabase/v33_lead_sources.sql).
+  // Rows of a lead sheet, and a week of ad spend: the database checks them and leaves out what it already has (supabase/v34_lead_sources.sql).
   const importLeads = useCallback(async (sheetId, rows) => {
     if (!live) { const done = {}; setDb((prev) => { const [next, r] = demoImport(prev, sheetId, rows, uid); Object.assign(done, r); return next }); await new Promise((ok) => setTimeout(ok)); return done }
     const { data, error: e } = await supabase.rpc('wh_import_leads', { p_sheet: sheetId, p_rows: rows })
@@ -224,6 +225,26 @@ export function StoreProvider({ children }) {
     if (e) throw new Error(e.message)
     await fetchCollection('adSpend')
     return true
+  }, [fetchCollection])
+
+  // The rest of a course with another class length (a plan from data/classLength.js): saved in one step, with one alert for each trainer.
+  const setClassLength = useCallback(async (enrolmentId, plan, cancelSurplus) => {
+    const lengths = [...plan.changes, ...(cancelSurplus ? [] : plan.surplus)], cancel = cancelSurplus ? plan.surplus.map((x) => x.s.id) : []
+    if (live) {
+      const { error: e } = await supabase.rpc('wh_set_class_length', { p_enrolment: enrolmentId, p_minutes: plan.each, p_hours: plan.total, p_planned: plan.planned, p_lengths: lengths.map((x) => ({ id: x.s.id, minutes: x.minutes })), p_cancel: cancel })
+      if (e) { setError(e.message); return e.message }
+      await Promise.all([fetchCollection('enrolments'), fetchCollection('sessions')])
+      return ''
+    }
+    setDb((prev) => ({
+      ...prev,
+      enrolments: prev.enrolments.map((e) => (e.id === enrolmentId ? { ...e, classMinutes: plan.each, courseHours: plan.total, sessionsPlanned: plan.planned } : e)),
+      sessions: prev.sessions.map((s) => {
+        const to = lengths.find((x) => x.s.id === s.id)
+        return cancel.includes(s.id) ? { ...s, status: 'Cancelled' } : to ? { ...s, end: toHm(toMin(s.start) + to.minutes) } : s
+      }),
+    }))
+    return ''
   }, [fetchCollection])
 
   const reset = useCallback(() => { if (!live) setDb(seedData()) }, [])
@@ -363,10 +384,10 @@ export function StoreProvider({ children }) {
   const value = useMemo(
     () => ({
       ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
-      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, refetch: fetchCollection, reset,
+      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, setClassLength: previewing ? blocked : setClassLength, refetch: fetchCollection, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, setClassLength, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

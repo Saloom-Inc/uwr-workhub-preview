@@ -6,7 +6,9 @@ import { TrainerPicker } from './SessionDialogs'
 import { Photos } from './Media'
 import { useStore } from '../data/store'
 import { fmtDate, toHm, toMin, today } from '../data/dates'
-import { RATING_WORDS, isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { RATING_WORDS, courseHours, isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { LengthEffect, cancelByDefault } from './ClassLength'
+import { lengthText, lengthsWith, planLength, replan, usualMinutes } from '../data/classLength'
 import { slotText, trialDue } from '../data/trials'
 
 const LINK = 'font-medium text-brand-400 underline underline-offset-4'
@@ -16,26 +18,44 @@ const Person = ({ name }) => <span className="flex items-center gap-2"><Avatar n
 const when = (x) => `${slotText({ date: x.date })}, ${x.start}–${x.end}`
 
 /** Move a class, or give it to someone else. The database refuses a trainer who is already booked. */
-function ChangeSession({ x, onDone, onBack }) {
-  const { members, availability, sessions, trials, update, memberName, error } = useStore()
+function ChangeSession({ x, enrolment, course, onDone, onBack }) {
+  const { members, availability, sessions, trials, update, setClassLength, memberName, error } = useStore()
   const [f, setF] = useState({ date: x.date, start: x.start, minutes: toMin(x.end) - toMin(x.start), trainerId: x.trainerId, location: x.location || '' })
   const [problem, setProblem] = useState('')
+  const [rest, setRest] = useState(true)
+  const [cancel, setCancel] = useState(null)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
   const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, ignoreId: x.id })
   const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
-  const lengths = [...new Set([30, 45, 60, 90, 120, 180, Number(f.minutes)])].sort((a, b) => a - b)
+  // Another length changes how many classes are left, because the hours of the course stay the same.
+  const was = toMin(x.end) - toMin(x.start), longer = Number(f.minutes) !== was
+  const changed = { ...x, date: f.date, start: f.start, end, trainerId: f.trainerId, location: f.location.trim() }
+  const ctx = { enrolment, course, trials, sessions: sessions.map((s) => (s.id === x.id ? changed : s)) }
+  const plan = enrolment && longer && f.start && f.date ? planLength({ ...ctx, hours: courseHours(enrolment, sessions, course).total, minutes: rest ? f.minutes : usualMinutes(enrolment, course, sessions), from: rest ? `${f.date} ${f.start}` : '' }) : null
+  const drop = cancel ?? (plan ? cancelByDefault({ ...ctx, sessions }, plan) : false)
   const save = async (e) => {
     e.preventDefault()
-    if (await update('sessions', x.id, { date: f.date, start: f.start, end, trainerId: f.trainerId, location: f.location.trim() })) onDone(f.date)
-    else setProblem(error || 'That did not save. Choose another time or trainer.')
+    const { date, start, trainerId, location } = changed
+    if (!(await update('sessions', x.id, { date, start, end, trainerId, location }))) { setProblem(error || 'That did not save. Choose another time or trainer.'); return }
+    if (plan && rest) {
+      const wrong = await setClassLength(enrolment.id, plan, drop)
+      if (wrong !== '') { setProblem(`This class is changed, but the ones after it are not. ${wrong || ''}`); return }
+    } else if (plan) await update('enrolments', enrolment.id, replan(enrolment, course, ctx.sessions, sessions))
+    onDone(date)
   }
   return (
     <form onSubmit={save} className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" required className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
         <div><label className="label" htmlFor="cs-start">Start</label><input id="cs-start" type="time" step="900" required className="input" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
-        <div><label className="label" htmlFor="cs-length">Length</label><select id="cs-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengths.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
+        <div><label className="label" htmlFor="cs-length">Length</label><select id="cs-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengthsWith(was).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
       </div>
+      {plan && <fieldset><legend className="label">Use {lengthText(Number(f.minutes))} for</legend>
+        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-200">
+          <label className="flex min-h-7 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={rest} onChange={() => setRest(true)} /> This class and all after it</label>
+          <label className="flex min-h-7 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={!rest} onChange={() => setRest(false)} /> Only this class</label>
+        </div>
+        <LengthEffect plan={plan} cancel={drop} setCancel={rest ? setCancel : null} /></fieldset>}
       <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={x.trainerId} usualNote="(now)" /></div>
       <div><label className="label" htmlFor="cs-place">Place or link</label><input id="cs-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Room 2, school, or Meet link" /></div>
       {(busy || problem) && <p role="alert" className="text-sm font-medium text-rose-400">{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : problem}</p>}
@@ -52,11 +72,11 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
   const enrolment = enrolments.find((e) => e.id === x.enrolmentId)
   const course = courses.find((c) => c.id === enrolment?.courseId)
   const mayReport = (runs || x.trainerId === me) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
-  const nth = sessions.filter((s) => s.enrolmentId === x.enrolmentId && s.status !== 'Cancelled' && (s.date + s.start) <= (x.date + x.start)).length
+  const nth = sessions.filter((s) => s.enrolmentId === x.enrolmentId && ['Completed', 'Scheduled'].includes(s.status) && (s.date + s.start) <= (x.date + x.start)).length
   const skills = Object.entries(x.ratings || {}).filter(([, v]) => Number(v) > 0)
   return (
     <Modal open title={mode === 'change' ? `Change the class for ${student?.name ?? 'this student'}` : `Class, ${student?.name ?? 'student'}`} onClose={onClose}>
-      {mode === 'change' ? <ChangeSession x={x} onBack={() => setMode('view')} onDone={(date) => { setMode('view'); onMoved?.(date) }} /> : <>
+      {mode === 'change' ? <ChangeSession x={x} enrolment={enrolment} course={course} onBack={() => setMode('view')} onDone={(date) => { setMode('view'); onMoved?.(date) }} /> : <>
         <dl className="divide-y divide-zinc-800 text-sm">
           <Row label="Status"><Badge value={x.status} /></Row>
           <Row label="When">{when(x)}</Row>
@@ -73,10 +93,10 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
         </dl>
         {x.status !== 'Scheduled' && <div className="mt-4"><Photos owner={{ sessionId: x.id }} mayAdd={runs || x.trainerId === me} /></div>}
         {mode === 'cancel' ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) onClose() }}>Yes, cancel it</button></span></div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) { if (enrolment?.courseHours) await update('enrolments', enrolment.id, replan(enrolment, course, sessions.filter((s) => s.id !== x.id))); onClose() } }}>Yes, cancel it</button></span></div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-            {runs && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time or trainer</button></>}
+            {runs && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time, length or trainer</button></>}
             {mayReport && <button type="button" className="btn-primary" onClick={() => onReport(x)}>{x.status === 'Scheduled' ? 'Log feedback' : 'Edit feedback'}</button>}
           </div>
         )}

@@ -56,15 +56,15 @@ export const classHours = (text = '') => {
   const h = /(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b/i.exec(text), m = /(\d+)\s*-?\s*(?:minutes?|mins?)\b/i.exec(text)
   return h ? Number(h[1]) : m ? Number(m[1]) / 60 : 0
 }
-const hoursOf = (s) => (toMin(s.end) - toMin(s.start)) / 60
+export const hoursOf = (s) => (toMin(s.end) - toMin(s.start)) / 60
 const round = (n) => Math.round(n * 100) / 100
 
-/** Hours of one course for one student: in total, and done so far. Missed classes are not counted as done. */
+/** Hours of one course for one student: in total, and done so far. The total stays the same when the class length changes. Missed classes are not counted as done. */
 export const courseHours = (enrolment, sessions, course) => {
   const mine = sessions.filter((s) => s.enrolmentId === enrolment.id && s.status !== 'Cancelled')
-  const each = classHours(course?.duration) || (mine[0] ? hoursOf(mine[0]) : 0)
+  const each = Number(enrolment.classMinutes) / 60 || classHours(course?.duration) || (mine[0] ? hoursOf(mine[0]) : 0)
   const done = mine.filter((s) => s.status === 'Completed').reduce((n, s) => n + hoursOf(s), 0)
-  return { done: round(done), total: round(Math.max(done, (enrolment.sessionsPlanned || 0) * each)) }
+  return { done: round(done), total: round(Math.max(done, Number(enrolment.courseHours) || (enrolment.sessionsPlanned || 0) * each)) }
 }
 
 /** Mid-course feedback goes to the parents after 6 classes with a written report. */
