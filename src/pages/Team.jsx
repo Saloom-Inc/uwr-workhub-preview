@@ -9,7 +9,7 @@ import { daysFromToday } from '../data/dates'
 
 export const ACCESS_LABEL = { member: 'Member', trainer: 'Trainer', ops: 'Ops admin', admin: 'Admin' }
 const ACCESS_OPTIONS = [
-  { value: 'member', label: 'Member (works on issues)' },
+  { value: 'member', label: 'Member (works on tasks)' },
   { value: 'trainer', label: 'Trainer (availability, sessions, student feedback)' },
   { value: 'ops', label: 'Ops admin (projects, scheduling, students)' },
   { value: 'admin', label: 'Admin (everything, manages the team)' },

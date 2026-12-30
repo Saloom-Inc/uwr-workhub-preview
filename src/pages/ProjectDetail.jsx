@@ -34,7 +34,7 @@ export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, c
   if (by === 'assignee') {
     const ids = [...new Set(issues.map((t) => t.assigneeId || ''))]
     issues = issues.filter((t) => t.type !== 'Epic')
-    return ids.map((id) => ({ id: id || 'none', label: id ? memberName(id) : 'Unassigned', sub: `${issues.filter((t) => (t.assigneeId || '') === id).length} issues`, items: issues.filter((t) => (t.assigneeId || '') === id).sort(sortD).map((t) => toItem(t)) }))
+    return ids.map((id) => ({ id: id || 'none', label: id ? memberName(id) : 'Unassigned', sub: `${issues.filter((t) => (t.assigneeId || '') === id).length} tasks`, items: issues.filter((t) => (t.assigneeId || '') === id).sort(sortD).map((t) => toItem(t)) }))
   }
   // by epic: each epic followed by its issues, then issues without an epic
   const ids = new Set(issues.map((t) => t.id))
@@ -81,7 +81,7 @@ export default function ProjectDetail() {
           <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />
             {(runs || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
-            {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>}
+            {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create task</button>}
           </div>
         }
       >
@@ -146,7 +146,7 @@ export default function ProjectDetail() {
           fields={projectFields(members, runs ? '' : me)}
           initial={project}
           onSubmit={(data) => { update('projects', id, data); setEditing(false) }}
-          onDelete={heads('projects') ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
+          onDelete={heads('projects') ? () => { if (window.confirm(`Delete ${project.name} and all its tasks?`)) { remove('projects', id); navigate('/projects') } } : undefined}
         />
       </Modal>
     </>

@@ -80,10 +80,10 @@ export function useInbox() {
       }),
       ...comments.filter((c) => myIssueIds.has(c.taskId) && c.authorId !== me && recent(c)).map((c) => ({
         id: 'c' + c.id, icon: MessageSquare, tone: 'text-brand-400', at: c.createdAt,
-        title: `${memberName(c.authorId)} commented on ${byId[c.taskId]?.title ?? 'an issue'}`, meta: c.body.slice(0, 90), issue: c.taskId })),
+        title: `${memberName(c.authorId)} commented on ${byId[c.taskId]?.title ?? 'a task'}`, meta: c.body.slice(0, 90), issue: c.taskId })),
       ...activity.filter((a) => myIssueIds.has(a.taskId) && a.actorId && a.actorId !== me && recent(a)).map((a) => ({
         id: 'a' + a.id, icon: History, tone: 'text-zinc-400', at: a.createdAt,
-        title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'an issue'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
+        title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'a task'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),

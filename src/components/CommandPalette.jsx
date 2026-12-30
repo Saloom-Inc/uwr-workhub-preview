@@ -36,13 +36,13 @@ export default function CommandPalette() {
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
-    const out = [{ kind: 'action', label: 'Create issue', run: () => openCreate() }]
+    const out = [{ kind: 'action', label: 'Create task', run: () => openCreate() }]
     const pages = NAV_ITEMS.filter((n) => canSee(n, myself))
     out.push(...pages.filter((n) => !s || n.label.toLowerCase().includes(s) || (n.to === '/' && 'dashboard'.includes(s))).map((n) => ({ kind: 'page', label: n.label, run: () => navigate(n.to) })))
     out.push(...projects.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.key || '').toLowerCase().includes(s)).map((p) => ({ kind: 'project', label: p.name, sub: p.key, run: () => navigate(`/projects/${p.id}`) })))
     if (s && pages.some((n) => n.to === '/students')) out.push(...students.filter((x) => x.name.toLowerCase().includes(s)).slice(0, 8).map((x) => ({ kind: 'student', label: x.name, sub: x.school || '', run: () => navigate(`/students/${x.id}`) })))
     out.push(...tasks.filter((t) => !s || t.title.toLowerCase().includes(s) || issueKey(t).toLowerCase().includes(s)).slice(0, 30).map((t) => ({ kind: 'issue', t, label: t.title, sub: issueKey(t), run: () => openIssue(t.id) })))
-    return s ? out.filter((r) => r.kind !== 'action' || 'create issue'.includes(s)) : out.slice(0, 14)
+    return s ? out.filter((r) => r.kind !== 'action' || 'create task'.includes(s)) : out.slice(0, 14)
   }, [q, tasks, projects, students, issueKey, navigate, openIssue, myself])
 
   if (!open) return null
@@ -52,7 +52,7 @@ export default function CommandPalette() {
       <div role="dialog" aria-modal="true" aria-label="Search" className="panel w-full max-w-xl overflow-hidden bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-white/10 px-4">
           <Search size={16} className="text-zinc-500" />
-          <input aria-label="Search issues, projects, pages" role="combobox" aria-expanded="true" aria-controls="cp-list" aria-activedescendant={results.length ? `cp-${i}` : undefined} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0) }} placeholder="Search issues, projects, pages…"
+          <input aria-label="Search tasks, projects, pages" role="combobox" aria-expanded="true" aria-controls="cp-list" aria-activedescendant={results.length ? `cp-${i}` : undefined} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0) }} placeholder="Search tasks, projects, pages…"
             onKeyDown={(e) => {
               if (e.key === 'Tab') e.preventDefault() // the field is the only stop; arrows pick a result
               if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, results.length - 1)) }

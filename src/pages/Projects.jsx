@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, FlaskConical, Lightbulb, Plus, Square } from 'lucide-react'
+import { BookOpen, FlaskConical, ListChecks, Lightbulb, Plus, Square } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, Pills, RecordForm, EmptyState } from '../components/ui'
 import ProjectCover from '../components/ProjectCover'
@@ -12,7 +12,7 @@ import { dueLabel } from '../data/dates'
 const BAR = [['Done', 'bg-brand-500'], ['Review', 'bg-violet-400'], ['In progress', 'bar-sun bg-sun'], ['To do', 'bg-zinc-500']]
 const TYPE_ICON = { blank: [Square, 'var(--art-sun)'], research: [FlaskConical, 'var(--art-sky)'], patent: [Lightbulb, 'var(--art-lilac)'], content: [BookOpen, 'var(--art-peach)'] }
 
-/** Pick the kind of project first; it brings its own stages and first issues. */
+/** Pick the kind of project first; it brings its own stages and first tasks. */
 function NewProject({ onClose }) {
   const { members, me, add, can } = useStore()
   const mine = can('projects') ? '' : me // someone who doesn't run Projects leads what they start
@@ -53,7 +53,7 @@ function NewProject({ onClose }) {
         </div>
         {type.stages.length > 0 && <p className="mb-5 text-sm text-zinc-400">Adds {taskCount(type)} tasks in {type.stages.length} stages: {type.stages.map(([s]) => s).join(', ')}. Due dates are spread between the start and due date, or over {type.days} days if you leave them empty. You can change or delete anything later.</p>}
         {type.key === 'patent' && <p className="mb-5 rounded-lg bg-sun/25 px-3 py-2 text-sm text-zinc-200">Everyone with “Can view” in Projects can open this project. Keep the invention details in a private Drive folder, not here, until it is filed.</p>}
-        {mine && <p className="mb-5 text-sm text-zinc-300">You will lead this project: you add its issues and tasks and give them to people.</p>}
+        {mine && <p className="mb-5 text-sm text-zinc-300">You will lead this project: you add its tasks and give them to people.</p>}
         <RecordForm key={type.key === 'blank' ? 'blank' : 'typed'} fields={projectFields(members, mine)} initial={{ ownerId: me || '', status: 'Planning', team: type.key === 'blank' ? 'Operations' : 'Technical' }} submitLabel="Create project" onSubmit={create} />
       </>)}
     </Modal>
@@ -74,7 +74,10 @@ export default function Projects() {
       <PageHeader
         title="Projects"
         subtitle="Research, patents, course development, client installations and camps."
-        action={mayStart && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
+        action={<div className="flex flex-wrap items-center gap-2">
+          <Link className="btn-ghost" to="/issues"><ListChecks size={16} aria-hidden="true" /> All tasks</Link>
+          {mayStart && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
+        </div>}
       />
       <div className="mb-5 flex flex-wrap items-center gap-3">{myOwn > 0 && myOwn < projects.length && <Pills label="Whose" value={who} onChange={setWho} options={[['all', 'Everyone'], ['mine', 'I lead']]} />}<Pills label="Team" value={team} onChange={setTeam} options={['All', ...TEAMS].map((t) => [t, t])} /></div>
       {shown.length === 0 ? <EmptyState text="No projects yet." /> : (

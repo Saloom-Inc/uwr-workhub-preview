@@ -25,6 +25,7 @@ import Availability from './pages/Availability'
 import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Sessions from './pages/Sessions'
+import Batches from './pages/Batches'
 import Daily from './pages/Daily'
 import Sales from './pages/Sales'
 import Marketing from './pages/Marketing'
@@ -151,7 +152,7 @@ export default function App() {
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
   const t0 = today()
   const counts = {
-    '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
+    '/projects': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
     '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (can('classes') && t.status === 'Requested')).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
@@ -177,7 +178,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.15</span>
+            <span>v5.16</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -240,6 +241,7 @@ export default function App() {
             <Route path="/students/:id" element={<StudentDetail />} />
             <Route path="/students/:id/report" element={<StudentReport />} />
             <Route path="/sessions" element={<Sessions />} />
+            <Route path="/batches" element={<Batches />} />
             <Route path="/daily" element={<Daily />} />
             <Route path="/sales" element={<Sales />} />
             <Route path="/marketing" element={<Marketing />} />

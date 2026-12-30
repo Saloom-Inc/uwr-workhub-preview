@@ -65,7 +65,7 @@ function YourDay() {
         <Ring done={weekDone} total={week.length} />
         <div>
           <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your day</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
+          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's tasks done` : 'No tasks due this week yet'}</p>
         </div>
       </div>
       {items.length === 0 ? (
@@ -107,7 +107,7 @@ function Hero({ firstName, stats, calm }) {
           <div className="mt-6 flex flex-wrap gap-2">
             {view.can('classes')
               ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
-              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
+              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New task</button>}
             <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
             {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : open('/courses') && <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>

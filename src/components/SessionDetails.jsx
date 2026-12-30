@@ -88,7 +88,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="When">{when(x)}</Row>
           <Row label="Student">{student && <><Link to={`/students/${x.studentId}`} className={LINK}>{student.name}</Link>{[student.grade, student.school].filter(Boolean).map((t) => `, ${t}`)}</>}</Row>
           <Row label="Course">{course && <><Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>, class {nth} of {enrolment.sessionsPlanned}</>}</Row>
-          <Row label="Batch">{batch && <Link to={`/sessions?batch=${batch.id}`} className={LINK}>{batch.name}</Link>}</Row>
+          <Row label="Batch">{batch && <Link to={`/batches?batch=${batch.id}`} className={LINK}>{batch.name}</Link>}</Row>
           <Row label="Trainer"><Person name={memberName(x.trainerId)} /><LeaveFlag x={x} className="mt-1" /></Row>
           <Row label="Place">{x.location && <Place text={x.location} />}</Row>
           <Row label="Attendance">{x.attendance}</Row>

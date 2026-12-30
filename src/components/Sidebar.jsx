@@ -23,8 +23,8 @@ function Item({ n: { to, label, icon: Icon, end }, count, inside, mini, pill }) 
 export function MenuList({ person, counts, mini = false }) {
   const { pathname } = useLocation(), id = useId()
   const here = navItemFor(pathname)
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => canSee(n, person)) })).filter((g) => g.items.length)
-  const current = groups.find((g) => g.items.includes(here))?.key ?? null
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !n.hidden && canSee(n, person)) })).filter((g) => g.items.length)
+  const current = groups.find((g) => GROUPS.find((x) => x.key === g.key).items.includes(here))?.key ?? null
   const [open, setOpen] = useState(() => current ?? localStorage.getItem('wh-group') ?? groups[0]?.key)
   const [seen, setSeen] = useState(current)
   // Going to a page in another group opens that group.

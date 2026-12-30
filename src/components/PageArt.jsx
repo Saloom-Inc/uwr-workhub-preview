@@ -173,7 +173,7 @@ const ART = {
   '/requests': [C.peach, Requests],
   '/access': [C.plum, Access],
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],
-  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/schools': [C.sky, Schools], '/competitions': [C.brick, Competitions],
+  '/projects': [C.night, Projects], '/sales': [C.leaf, Sales], '/marketing': [C.brick, Marketing], '/team': [C.sun, Team], '/workshops': [C.plum, Training], '/year-long': [C.sky, YearLong], '/batches': [C.lilac, Students], '/schools': [C.sky, Schools], '/competitions': [C.brick, Competitions],
   '/content': [C.peach, Content], '/daily': [C.sun, Daily], '/timeline': [C.sky, Timeline], '/calendar': [C.mint, Calendar], '/availability': [C.lilac, Availability],
   '/automations': [C.night, Automations], '/integrations': [C.mint, Integrations], '/class-overview': [C.peach, Insights],
 }
