@@ -8,12 +8,13 @@ import { useStore } from '../data/store'
 import { Avatar, PageHeader, EmptyState, Pills } from '../components/ui'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { HEAT, blockerOf, finishedOn, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
+import { byDue } from '../data/asks'
 import { isTrainer } from '../data/training'
 import { dayItems, latestList } from '../data/todos'
 import { progress } from '../data/outline'
 import { isHead } from '../data/teams'
 import { GROWTH_TEAMS } from '../data/nav'
-import { GivenByMe, GivenToMe } from '../components/Assigned'
+import { GivenByMe, GivenToMe, StillAssigned } from '../components/Assigned'
 import TodoPad, { Outline } from '../components/TodoPad'
 
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
@@ -149,12 +150,13 @@ function Tile({ label, value, hint, icon: Icon, tone, on, onClick }) {
 }
 
 function TeamRow({ m, report, date }) {
-  const { update, me, todoLists, dayLists } = useStore()
+  const { update, me, todoLists, dayLists, asks } = useStore()
   const facts = useFacts(m.id, date)
   const [open, setOpen] = useState(useSearchParams()[0].get('show') === m.id)
   const [note, setNote] = useState(report?.managerNote ?? '')
   const items = dayItems(dayLists, m.id, date), done = items.filter((i) => i.done)
   const list = latestList(todoLists, m.id), p = list ? progress(list.lines) : { total: 0, done: 0 }
+  const assigned = asks.filter((a) => a.memberId === m.id && !a.doneAt).sort(byDue)
   const pct = p.total ? Math.round((p.done / p.total) * 100) : null
   const any = report || items.length > 0 || p.total > 0
   const status = report?.submittedAt ? { t: `${report.autoSent ? 'Sent by itself' : 'Sent'} ${timeOf(report.submittedAt)}`, c: 'bg-emerald-500/10 text-emerald-400' }
@@ -166,9 +168,10 @@ function TeamRow({ m, report, date }) {
         <td data-label="Report" className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
         <td data-label="Finished" className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
         <td data-label="Their list" className="w-40 px-2">
-          {pct == null ? <span className="text-xs text-zinc-500">–</span> : (
+          {pct == null ? !assigned.length && <span className="text-xs text-zinc-500">–</span> : (
             <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div><span className="whitespace-nowrap text-right text-xs tabular-nums text-zinc-300">{p.done} of {p.total}</span></div>
           )}
+          {assigned.length > 0 && <span className="block whitespace-nowrap text-xs text-zinc-300">{assigned.length} assigned</span>}
         </td>
         <td data-label="Sessions" className={`px-2 text-sm tabular-nums text-zinc-300 ${facts.sessions.length ? '' : 'stack-blank'}`}>{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
         <td data-label="Hours" className={`px-2 text-sm tabular-nums text-zinc-300 ${report?.hours !== '' && report?.hours != null ? '' : 'stack-blank'}`}>{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
@@ -178,6 +181,7 @@ function TeamRow({ m, report, date }) {
         <tr className="bg-zinc-900/40"><td colSpan={7} className="px-4 pb-4 pt-1">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-4">
+              <StillAssigned asks={assigned} />
               <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">Finished that day</h3>
                 <ul className="space-y-1">
                   {done.map((i) => <li key={i.id} className="flex items-start gap-2 text-sm text-zinc-300"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" />{i.title}</li>)}
