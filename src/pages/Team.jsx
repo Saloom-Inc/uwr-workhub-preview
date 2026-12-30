@@ -30,7 +30,7 @@ const baseFields = [
 const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), contentLead: String(!!m.contentLead), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
 const fromForm = (d) => ({ ...d, alsoTeams: (d.alsoTeams || []).filter((t) => t !== d.team), phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', contentLead: d.contentLead === 'true', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
-const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2 py-1 text-xs font-medium text-zinc-200">{children}</span>
+const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-200">{children}</span>
 
 /** Everyone gets their own robot, in the next colours down the list. It frowns when they have overdue work. */
 const ROBOTS = [['var(--art-mint)', 'var(--art-pine)', '#ffffff'], ['var(--art-sun)', 'var(--art-brick)', '#ffffff'], ['var(--art-sky)', 'var(--art-night)', 'var(--art-sun)'], ['var(--art-lilac)', 'var(--art-plum)', '#ffffff'], ['var(--art-peach)', '#ffffff', 'var(--art-plum)'], ['var(--art-leaf)', 'var(--art-sun)', 'var(--art-pine)'], ['var(--art-night)', 'var(--art-mint)', 'var(--art-night)'], ['var(--art-brick)', '#ffffff', 'var(--art-brick)']]
@@ -38,7 +38,7 @@ function PersonArt({ n, busy }) {
   const [ground, head, ink] = ROBOTS[n % ROBOTS.length]
   return (
     <span aria-hidden="true" className="flex w-28 shrink-0 items-end justify-center overflow-hidden rounded-l-lg" style={{ background: ground }}>
-      <span className="cover-part -mb-4" style={{ '--to': 'translateY(-12px) rotate(-3deg)' }}><Robot size={96} head={head} ink={ink} happy={!busy} /></span>
+      <span className="cover-part -mb-5" style={{ '--to': 'translateY(-12px) rotate(-3deg)' }}><Robot size={96} head={head} ink={ink} happy={!busy} /></span>
     </span>
   )
 }
@@ -68,7 +68,7 @@ export default function Team() {
       />
       {teams.map((team) => (
         <section key={team} className="mb-8">
-          <h2 className="mb-4 font-display text-xl font-bold tracking-tight">{team}</h2>
+          <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{team}</h2>
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {members.filter((m) => m.team === team).map((m) => {
               const open = tasks.filter((t) => t.assigneeId === m.id && t.status !== 'Done')
@@ -80,24 +80,24 @@ export default function Team() {
                   <button onClick={() => (mayEdit ? setEditing(m) : setPerson(m))} className="flex flex-1 items-stretch rounded-lg text-left">
                     <PersonArt n={members.indexOf(m)} busy={overdue > 0} />
                     <span className="flex min-w-0 flex-1 flex-col p-4">
-                      <span className="font-display text-sm font-bold pr-24 tracking-tight text-zinc-100">{m.name}</span>
-                      <span className="pr-24 text-sm text-zinc-500">{m.role || 'No job title yet'}</span>
-                      <span className="mt-2 flex min-h-6 flex-wrap gap-2">
+                      <span className="font-display text-lg font-bold pr-20 leading-snug tracking-tight text-zinc-100">{m.name}</span>
+                      <span className="text-sm text-zinc-500">{m.role || 'No job title yet'}</span>
+                      <span className="mt-2.5 flex min-h-6 flex-wrap gap-1.5">
                         {m.isOwner && <Chip><Crown size={12} aria-hidden="true" /> Owner</Chip>}
                         {m.access && m.access !== 'member' && <Chip>{ACCESS_LABEL[m.access]}</Chip>}
                         {m.isTrainer && m.access !== 'trainer' && <Chip>Trainer</Chip>}
                         {m.contentLead && <Chip>Content</Chip>}
                         {(m.alsoTeams || []).map((t) => <Chip key={t}>{t}</Chip>)}
                       </span>
-                      <span className="mt-auto flex w-full gap-6 pt-4 text-xs text-zinc-500">
+                      <span className="mt-auto flex w-full gap-5 pt-3 text-xs text-zinc-500">
                         {[[open.length, open.length === 1 ? 'task' : 'tasks'], [sessions, 'sessions'], [items, 'content']].map(([n, l]) => <span key={l}><span className="figure block text-xl text-zinc-100">{n}</span>{l}</span>)}
                       </span>
                       {overdue > 0 && <span className="mt-2 text-xs font-medium text-rose-400">{overdue} overdue</span>}
                     </span>
                   </button>
                   {canPreview && !previewing && m.id !== me && (
-                    <button onClick={() => { startPreview(m.id); window.scrollTo(0, 0) }} title={`See WorkHub as ${m.name}`} className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105">
-                      <Eye size={16} aria-hidden="true" /> Preview
+                    <button onClick={() => { startPreview(m.id); window.scrollTo(0, 0) }} title={`See WorkHub as ${m.name}`} className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105">
+                      <Eye size={14} aria-hidden="true" /> Preview
                     </button>
                   )}
                 </div>
@@ -107,7 +107,7 @@ export default function Team() {
         </section>
       ))}
       <Modal open={!!person} title={person?.name} onClose={() => setPerson(null)} width={420}>
-        {person && <dl className="space-y-4 text-sm">
+        {person && <dl className="space-y-3 text-sm">
           {[['Job', person.role || 'No job title yet'], ['Team', [person.team, ...(person.alsoTeams || [])].join(', ')], ['Email', person.email && <a href={`mailto:${person.email}`} className="break-all text-brand-400 underline underline-offset-4">{person.email}</a>]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-zinc-500">{k}</dt><dd className="text-zinc-100">{v}</dd></div>)}
         </dl>}
       </Modal>

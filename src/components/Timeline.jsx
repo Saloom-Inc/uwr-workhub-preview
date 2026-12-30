@@ -82,11 +82,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
 
   return (
     <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <p className="text-xs text-zinc-500 max-sm:hidden">{onChange ? 'Drag a bar to move it, drag its ends to change dates.' : ''}</p>
         <div className="flex gap-1">
           {Object.keys(ZOOMS).map((z) => (
-            <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2 py-1 text-xs ${zoom === z ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{z}</button>
+            <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2.5 py-1 text-xs ${zoom === z ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{z}</button>
           ))}
         </div>
       </div>
@@ -94,11 +94,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
         <div style={{ width: leftWidth + width }} className="relative">
           {/* header */}
           <div className="sticky top-0 z-20 flex border-b border-zinc-700 bg-zinc-900">
-            <div style={{ width: leftWidth }} className="sticky left-0 z-30 shrink-0 border-r border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-500">Work</div>
+            <div style={{ width: leftWidth }} className="sticky left-0 z-30 shrink-0 border-r border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-500">Work</div>
             <div className="relative" style={{ width }}>
               <div className="flex h-6">
                 {months.map((m) => (
-                  <div key={m.m} style={{ width: m.n * dayW }} className="truncate border-l border-white/10 px-2 text-xs font-medium leading-6 text-zinc-300">
+                  <div key={m.m} style={{ width: m.n * dayW }} className="truncate border-l border-white/10 px-2 text-[11px] font-medium leading-6 text-zinc-300">
                     {parse(m.m + '-01').toLocaleDateString(undefined, { month: zoom === 'Quarters' ? 'short' : 'long', year: 'numeric' })}
                   </div>
                 ))}
@@ -108,7 +108,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                   {days.map((d) => {
                     const dt = parse(d)
                     const show = zoom === 'Weeks' || dt.getDay() === 1
-                    return <div key={d} style={{ width: dayW }} className={`shrink-0 text-center text-xs leading-5 ${d === t0 ? 'font-bold text-brand-400' : 'text-zinc-500'}`}>{show ? dt.getDate() : ''}</div>
+                    return <div key={d} style={{ width: dayW }} className={`shrink-0 text-center text-[10px] leading-5 ${d === t0 ? 'font-bold text-brand-400' : 'text-zinc-500'}`}>{show ? dt.getDate() : ''}</div>
                   })}
                 </div>
               )}
@@ -127,8 +127,8 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
               <div key={g.id}>
                 {g.label && (
                   <div className="border-b border-white/5 bg-zinc-800" style={{ width: leftWidth + width }}>
-                    <button onClick={() => setCollapsed((c) => ({ ...c, [g.id]: !c[g.id] }))} className="sticky left-0 z-10 flex items-center gap-2 px-4 py-2 text-left text-xs font-semibold text-zinc-300">
-                      {isCol ? <ChevronRight size={16} /> : <ChevronDown size={16} />} {g.label} <span className="font-normal text-zinc-500">{g.sub}</span>
+                    <button onClick={() => setCollapsed((c) => ({ ...c, [g.id]: !c[g.id] }))} className="sticky left-0 z-10 flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-zinc-300">
+                      {isCol ? <ChevronRight size={13} /> : <ChevronDown size={13} />} {g.label} <span className="font-normal text-zinc-500">{g.sub}</span>
                     </button>
                   </div>
                 )}
@@ -144,11 +144,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                     <div key={item.id} className="group relative flex h-10 border-b border-white/5 hover:bg-white/[0.02]">
                       <div style={{ width: leftWidth, paddingLeft: leftWidth < 200 ? 8 + (item.depth || 0) * 8 : 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
                         {item.expandable && (
-                          <button onClick={() => onToggle?.(item)} aria-expanded={!!item.expanded} aria-label={`Show what is inside ${item.label}`} className="flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>
+                          <button onClick={() => onToggle?.(item)} aria-expanded={!!item.expanded} aria-label={`Show what is inside ${item.label}`} className="flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
-                        {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center max-sm:hidden ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={16} aria-hidden="true" /></button>}
+                        {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center max-sm:hidden ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={15} aria-hidden="true" /></button>}
                         <span className="contents max-sm:hidden">{item.avatar}</span>
                       </div>
                       <div className="relative flex-1">
@@ -161,7 +161,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                               onPointerDown={(ev) => begin(ev, item, 'move')}
                               onClick={() => !moved.current && onOpen?.(item)}
                               title={`${item.label}, ${s} → ${e}`}
-                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-xs font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''}`}
+                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''}`}
                               style={{ left: x, width: Math.max(w, 6), background: `${item.color}26`, border: `1px solid ${item.color}` }}
                             >
                               {/* A tint with a solid edge, so the name stays readable over it. */}
@@ -174,9 +174,9 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                             </div>
                           )
                         ) : (
-                          <span className="sticky left-2 top-0 flex h-full items-center pl-4 text-xs text-zinc-500">No dates, open to schedule</span>
+                          <span className="sticky left-2 top-0 flex h-full items-center pl-3 text-[11px] text-zinc-500">No dates, open to schedule</span>
                         )}
-                        {live && <span className="absolute -top-0.5 z-20 rounded bg-zinc-800 px-2 text-xs text-zinc-200" style={{ left: x }}>{s} → {e}</span>}
+                        {live && <span className="absolute -top-0.5 z-20 rounded bg-zinc-800 px-1.5 text-[10px] text-zinc-200" style={{ left: x }}>{s} → {e}</span>}
                       </div>
                     </div>
                   )

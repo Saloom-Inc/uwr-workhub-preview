@@ -12,7 +12,7 @@ import { LeaveFlag } from './Leave'
 import { TRIAL_LEVELS, isOpenTrial, slotText, trialDue, trialEnded, trialOf } from '../data/trials'
 
 const Problem = ({ children }) => <p role="alert" className="text-sm font-medium text-rose-400">{children}</p>
-const Choice = ({ on, onClick, children }) => <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-md px-4 py-2 text-sm ${on ? 'bg-emerald-500/15 font-medium text-emerald-400' : 'bg-white/[0.04] text-zinc-400'}`}>{children}</button>
+const Choice = ({ on, onClick, children }) => <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-md px-3 py-1.5 text-sm ${on ? 'bg-emerald-500/15 font-medium text-emerald-400' : 'bg-white/[0.04] text-zinc-400'}`}>{children}</button>
 const useCourseName = () => {
   const { courses } = useStore()
   return (id) => courses.find((c) => c.id === id)?.name ?? ''
@@ -58,7 +58,7 @@ export function RequestTrial({ lead, onClose }) {
               </div>
             ))}
           </div>
-          {times.length < 3 && <button type="button" className="mt-2 flex min-h-8 items-center gap-1 text-sm font-medium text-brand-400 hover:underline" onClick={() => setTimes((ts) => [...ts, { date: addDaysIso(ts.at(-1).date || today(), 1), start: ts.at(-1).start }])}><Plus size={16} /> Add another time</button>}
+          {times.length < 3 && <button type="button" className="mt-2 flex min-h-7 items-center gap-1 text-sm font-medium text-brand-400 hover:underline" onClick={() => setTimes((ts) => [...ts, { date: addDaysIso(ts.at(-1).date || today(), 1), start: ts.at(-1).start }])}><Plus size={14} /> Add another time</button>}
         </fieldset>
         <div><label className="label" htmlFor="rt-note">Anything the trainer should know (optional)</label><textarea id="rt-note" rows={2} className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. has built with LEGO at school" /></div>
         {problem && <Problem>{error || problem}</Problem>}
@@ -98,7 +98,7 @@ export function BookTrial({ trial, onClose }) {
               const free = rank(p.date, p.start || '16:00').filter((r) => r.st === 'free').length
               const on = f.date === p.date && f.start === p.start
               return (
-                <button key={i} type="button" aria-pressed={on} onClick={() => setF({ ...f, date: p.date, start: p.start || '16:00' })} className={`rounded-lg border px-4 py-2 text-left text-sm ${on ? 'border-brand-500 bg-brand-500/10 text-zinc-100' : 'border-zinc-700 text-zinc-300 hover:bg-white/5'}`}>
+                <button key={i} type="button" aria-pressed={on} onClick={() => setF({ ...f, date: p.date, start: p.start || '16:00' })} className={`rounded-lg border px-3 py-2 text-left text-sm ${on ? 'border-brand-500 bg-brand-500/10 text-zinc-100' : 'border-zinc-700 text-zinc-300 hover:bg-white/5'}`}>
                   <span className="block font-medium">{slotText(p)}</span>
                   <span className={`block text-xs ${free ? 'text-emerald-400' : 'text-zinc-500'}`}>{free ? `${free} trainer${free > 1 ? 's' : ''} free` : 'Nobody marked free'}</span>
                 </button>
@@ -106,7 +106,7 @@ export function BookTrial({ trial, onClose }) {
             })}</div>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="bt-date">Date</label><input id="bt-date" type="date" required min={booked ? undefined : today()} className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
           <div><label className="label" htmlFor="bt-start">Start</label><input id="bt-start" type="time" step="900" required className="input" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
           <div><label className="label" htmlFor="bt-length">Length</label><select id="bt-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengths.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
@@ -117,7 +117,7 @@ export function BookTrial({ trial, onClose }) {
         {away && <Problem>{memberName(f.trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</Problem>}
         {problem && <Problem>{error || problem}</Problem>}
         {asking ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-4 text-sm"><span>Cancel this trial? Sales gets an alert.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={() => save({ status: 'Cancelled' })}>Yes, cancel it</button></span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this trial? Sales gets an alert.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={() => save({ status: 'Cancelled' })}>Yes, cancel it</button></span></div>
         ) : (
           <div className="flex items-center justify-between gap-2"><button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}>Cancel trial</button><button type="submit" className="btn-primary" disabled={!f.trainerId || busy || away}>{booked ? 'Save the change' : 'Confirm trial'}</button></div>
         )}
@@ -140,7 +140,7 @@ export function TrialReport({ trial, onClose, asked = false }) {
   return (
     <Modal open title={`Trial report, ${trial.childName}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
-        {asked && <p className="rounded-lg bg-sun px-4 py-2 text-sm font-medium text-on-sun">The trial has ended. Sales is waiting for this report before calling the parent.</p>}
+        {asked && <p className="rounded-lg bg-sun px-3 py-2 text-sm font-medium text-on-sun">The trial has ended. Sales is waiting for this report before calling the parent.</p>}
         <p className="text-xs text-zinc-500">{fmtDate(trial.date)} {trial.start}–{trial.end}{trial.note && `, ${trial.note}`}</p>
         <div role="group" aria-label="Did the child come?"><p className="label">Did the child come?</p><div className="flex gap-1"><Choice on={f.came} onClick={() => setF({ ...f, came: true })}>Yes</Choice><Choice on={!f.came} onClick={() => setF({ ...f, came: false })}>No</Choice></div></div>
         {f.came && <>
@@ -182,7 +182,7 @@ function Approve({ t }) {
   }
   const free = slots.filter((s) => s.who)
   return (<>
-    {free.map((s) => <button key={s.p.date + s.start} type="button" className="btn-primary h-auto min-h-10 py-2 text-left" disabled={state === 'busy'} onClick={() => approve(s)} aria-label={`Approve ${slotText(s.p)} with ${memberName(s.who.id)}, for ${t.childName}`}><Check size={16} aria-hidden="true" /> Approve {slotText(s.p)} with {memberName(s.who.id)}</button>)}
+    {free.map((s) => <button key={s.p.date + s.start} type="button" className="btn-primary h-auto min-h-9 py-1.5 text-left" disabled={state === 'busy'} onClick={() => approve(s)} aria-label={`Approve ${slotText(s.p)} with ${memberName(s.who.id)}, for ${t.childName}`}><Check size={15} aria-hidden="true" /> Approve {slotText(s.p)} with {memberName(s.who.id)}</button>)}
     {!free.length && <p className="text-xs text-zinc-500">No trainer has marked these times free.</p>}
     {state && state !== 'busy' && <Problem>{state}</Problem>}
   </>)
@@ -195,12 +195,12 @@ export function TrialRequests({ onOpen }) {
   const [open, setOpen] = useState(null)
   const waiting = trials.filter((t) => t.status === 'Requested').sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
   return (
-    <section aria-labelledby="trial-requests" className="anim-item panel mb-4 p-4">
-      <h2 id="trial-requests" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-zinc-100"><Sparkles size={16} aria-hidden="true" /> {waiting.length || 'No'} trial{waiting.length === 1 ? '' : 's'} to book</h2>
+    <section aria-labelledby="trial-requests" className="anim-item panel mb-4 p-5">
+      <h2 id="trial-requests" className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-zinc-100"><Sparkles size={17} aria-hidden="true" /> {waiting.length || 'No'} trial{waiting.length === 1 ? '' : 's'} to book</h2>
       {!waiting.length && <p className="mt-1 text-sm text-zinc-500">Trials appear here when Sales presses Request trial on an enquiry. {inGrowth && <Link to="/sales" className="font-medium text-brand-400 underline underline-offset-4">Open Sales</Link>}</p>}
       {waiting.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">
         {waiting.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4 py-4">
+          <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
             <div className="min-w-0 text-sm">
               <button type="button" onClick={() => onOpen(t.id)} className="min-h-6 text-left font-medium text-zinc-200 hover:underline">{t.childName}{t.grade && `, ${t.grade}`}</button>
               <p className="text-zinc-500">{courseName(t.courseId) || 'Course not chosen yet'}, asked by {memberName(t.requestedBy)}</p>
@@ -222,15 +222,15 @@ export function TrialCard({ t, onReport, onOpen }) {
   const courseName = useCourseName()
   const due = trialDue(t)
   return (
-    <div className={`lift relative cursor-pointer rounded-lg bg-zinc-900 p-4 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{t.start}–{t.end}</span><span className="rounded-full bg-sun px-2 py-1 text-xs font-semibold text-on-sun">Trial</span></div>
-      <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left font-display text-sm font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
+    <div className={`lift relative cursor-pointer rounded-lg bg-zinc-900 p-3 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{t.start}–{t.end}</span><span className="rounded-full bg-sun px-2 py-0.5 text-[11px] font-semibold text-on-sun">Trial</span></div>
+      <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
       <p className="truncate text-zinc-500">{[t.grade, courseName(t.courseId)].filter(Boolean).join(', ')}</p>
-      <p className="mt-2 flex items-center gap-2 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
-      <LeaveFlag x={t} className="mt-2" />
+      <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
+      <LeaveFlag x={t} className="mt-1.5" />
       {t.location && <p className="mt-1 truncate text-zinc-500">{t.location}</p>}
       {t.status !== 'Booked' && <p className="mt-2 text-zinc-300">{t.status === 'Done' ? `${t.level || 'Done'}. ${t.report}` : 'Did not come'}</p>}
-      {due && (runs || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-4 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
+      {due && (runs || t.trainerId === me) && <button onClick={() => onReport(t)} className="btn-primary relative z-10 mt-3 h-8 w-full justify-center whitespace-nowrap px-1 text-xs" aria-label={`Trial report for ${t.childName}`}>Trial report</button>}
     </div>
   )
 }
@@ -246,11 +246,11 @@ export function LeadTrial({ lead, onRequest }) {
   if (!t && (!edits || ['Paid', 'Active', 'Lost'].includes(lead.status))) return null
   const where = t?.date ? `${slotText(t)} with ${memberName(t.trainerId)}${t.location ? `, ${t.location}` : ''}` : ''
   return (
-    <section aria-labelledby="lead-trial" className="mb-6 rounded-lg bg-white/[0.04] p-4 text-sm">
+    <section aria-labelledby="lead-trial" className="mb-5 rounded-lg bg-white/[0.04] p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="lead-trial" className="flex items-center gap-2 font-semibold text-zinc-100">Free trial {t && <Badge value={t.status} />}</h3>
         {again && edits && <button type="button" className="btn-primary" onClick={onRequest}>{t ? 'Request another trial' : 'Request trial'}</button>}
-        {isOpenTrial(t) && edits && !asking && <button type="button" className="min-h-8 font-medium text-rose-400 hover:underline" onClick={() => setAsking(true)}>Cancel trial</button>}
+        {isOpenTrial(t) && edits && !asking && <button type="button" className="min-h-7 font-medium text-rose-400 hover:underline" onClick={() => setAsking(true)}>Cancel trial</button>}
       </div>
       {t?.status === 'Requested' && <p className="mt-1 text-zinc-400">{courseName(t.courseId) || 'Course not chosen yet'}. Operations is choosing a trainer and time.</p>}
       {t?.status === 'Booked' && <p className="mt-1 text-zinc-300">{where}. Tell the parent.</p>}

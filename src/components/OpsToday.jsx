@@ -17,13 +17,13 @@ function Row({ row, date }) {
   const missing = row.items.filter((i) => i.state === 'missing').length, coming = row.items.filter((i) => i.state === 'coming')
   const done = !missing && !coming.length
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-      <Link to={`/sessions?trainer=${row.id}&date=${date}`} className="flex min-h-8 w-44 items-center gap-2 text-sm font-medium text-zinc-200 hover:underline"><Avatar name={memberName(row.id)} size="h-8 w-8" />{memberName(row.id)}</Link>
-      <span className="flex flex-1 flex-wrap gap-2">
-        {row.items.map((i) => <Link key={i.id} to={i.to} title={`${i.title}, ${SAYS[i.state]}`} className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-medium tabular-nums transition-transform duration-200 hover:-translate-y-0.5 ${DOT[i.state]}`}>{i.state === 'in' && <Check size={12} aria-hidden="true" />}{i.time || 'Today'}<span className="sr-only">, {i.title}, {SAYS[i.state]}</span></Link>)}
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+      <Link to={`/sessions?trainer=${row.id}&date=${date}`} className="flex min-h-8 w-44 items-center gap-2 text-sm font-medium text-zinc-200 hover:underline"><Avatar name={memberName(row.id)} size="h-7 w-7" />{memberName(row.id)}</Link>
+      <span className="flex flex-1 flex-wrap gap-1.5">
+        {row.items.map((i) => <Link key={i.id} to={i.to} title={`${i.title}, ${SAYS[i.state]}`} className={`inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums transition-transform duration-200 hover:-translate-y-0.5 ${DOT[i.state]}`}>{i.state === 'in' && <Check size={12} aria-hidden="true" />}{i.time || 'Today'}<span className="sr-only">, {i.title}, {SAYS[i.state]}</span></Link>)}
       </span>
-      <span className={`flex items-center gap-2 text-sm ${done ? 'font-semibold text-emerald-400' : missing ? 'font-semibold text-zinc-100' : 'text-zinc-500'}`}>
-        {done ? <><BadgeCheck size={16} aria-hidden="true" /> Finished, all reports in</> : missing ? `${missing} ${missing === 1 ? 'report' : 'reports'} missing` : `Next at ${coming[0].time || 'later today'}`}
+      <span className={`flex items-center gap-1.5 text-sm ${done ? 'font-semibold text-emerald-400' : missing ? 'font-semibold text-zinc-100' : 'text-zinc-500'}`}>
+        {done ? <><BadgeCheck size={17} aria-hidden="true" /> Finished, all reports in</> : missing ? `${missing} ${missing === 1 ? 'report' : 'reports'} missing` : `Next at ${coming[0].time || 'later today'}`}
       </span>
     </li>
   )
@@ -39,30 +39,30 @@ export default function OpsToday() {
   const finished = rows.filter((r) => r.items.every((i) => i.state === 'in')).length
   const mid = enrolments.filter((e) => midCourseDue(e, sessions))
   return (
-    <div className="mb-6 grid gap-6 empty:hidden">
+    <div className="mb-5 grid gap-5 empty:hidden">
       <LeaveList needsWork />
-      <section aria-labelledby="ops-day" className="anim-item panel p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><h2 id="ops-day" className="font-display text-xl font-bold tracking-tight text-zinc-100">Trainers’ day</h2>
+      <section aria-labelledby="ops-day" className="anim-item panel p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 id="ops-day" className="font-display text-lg font-bold tracking-tight text-zinc-100">Trainers’ day</h2>
             <p className="text-sm text-zinc-500">{rows.length ? `${finished} of ${rows.length} ${rows.length === 1 ? 'trainer has' : 'trainers have'} finished with every report in` : `No classes ${day === 'today' ? 'today' : 'yesterday'}.`}</p></div>
           <Pills label="Day" value={day} onChange={setDay} options={[['today', 'Today'], ['yesterday', 'Yesterday']]} />
         </div>
         {rows.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">{rows.map((r) => <Row key={r.id} row={r} date={date} />)}</ul>}
       </section>
       {mid.length > 0 && (
-        <section aria-labelledby="ops-mid" className="anim-item panel p-4">
-          <h2 id="ops-mid" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-zinc-100"><Send size={16} aria-hidden="true" /> Mid-course feedback to send ({mid.length})</h2>
+        <section aria-labelledby="ops-mid" className="anim-item panel p-5">
+          <h2 id="ops-mid" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-zinc-100"><Send size={17} aria-hidden="true" /> Mid-course feedback to send ({mid.length})</h2>
           <p className="text-sm text-zinc-500">These students have done {MID_COURSE} classes and all {MID_COURSE} reports are in.</p>
           <ul className="mt-2 divide-y divide-zinc-800">
             {mid.map((e) => {
               const s = students.find((x) => x.id === e.studentId), c = courses.find((x) => x.id === e.courseId)
               if (!s) return null
               return (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 text-sm">
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-sm">
                   <span><Link to={`/students/${s.id}`} className="inline-block min-h-6 font-medium text-zinc-200 hover:underline">{s.name}</Link>{c && <span className="text-zinc-500">, {c.name}</span>}</span>
                   <span className="flex flex-wrap gap-2">
-                    <Link to={`/students/${s.id}/report`} className="btn-primary" aria-label={`Open the report of ${s.name}`}><FileText size={16} aria-hidden="true" /> Open the report</Link>
-                    <button type="button" className="btn-ghost border border-white/10" aria-label={`Mark as sent, ${s.name}`} onClick={() => update('enrolments', e.id, { midcourseSentAt: new Date().toISOString() })}><Check size={16} aria-hidden="true" /> Mark as sent</button>
+                    <Link to={`/students/${s.id}/report`} className="btn-primary" aria-label={`Open the report of ${s.name}`}><FileText size={15} aria-hidden="true" /> Open the report</Link>
+                    <button type="button" className="btn-ghost border border-white/10" aria-label={`Mark as sent, ${s.name}`} onClick={() => update('enrolments', e.id, { midcourseSentAt: new Date().toISOString() })}><Check size={15} aria-hidden="true" /> Mark as sent</button>
                   </span>
                 </li>
               )

@@ -67,18 +67,18 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
   const late = isOpen(l) && l.nextFollowUp && l.nextFollowUp < t0
   const text = TEMPLATES[templateFor(l)](l, programName, memberName(me))
   return (
-    <li className="flex flex-wrap items-center gap-4 py-4">
+    <li className="flex flex-wrap items-center gap-3 py-3">
       <button onClick={onOpen} className="min-w-0 flex-1 basis-full text-left sm:basis-0">
         <p className="text-sm font-medium text-zinc-200 sm:truncate">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
         <p className="text-xs text-zinc-500 sm:truncate">{programName}, {l.channel === 'Others' ? l.source : l.channel}{l.adName && ` (${l.adName})`}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
       <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : canAsk && l.status === 'Trial booked' ? 'Trial not requested' : l.status} />
       <div className="flex flex-wrap items-center gap-1">
-        {canAsk && edits && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
-        {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={16} /></a>}
-        {l.phone && <a href={waLink(l.phone, text)} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template"><MessageCircle size={16} /></a>}
-        {edits && l.status === 'New' && <button onClick={() => update('leads', l.id, { status: 'Contacted', nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Contacted</button>}
-        {edits && <button onClick={() => update('leads', l.id, { nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5" title="Move the follow-up 2 days on">+2 days</button>}
+        {canAsk && edits && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
+        {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={14} /></a>}
+        {l.phone && <a href={waLink(l.phone, text)} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template"><MessageCircle size={14} /></a>}
+        {edits && l.status === 'New' && <button onClick={() => update('leads', l.id, { status: 'Contacted', nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Contacted</button>}
+        {edits && <button onClick={() => update('leads', l.id, { nextFollowUp: addDaysIso(t0, 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" title="Move the follow-up 2 days on">+2 days</button>}
       </div>
     </li>
   )
@@ -88,21 +88,21 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
 function TrialCalls({ rows, openLead }) {
   const { courses, update, memberName, me, mayEdit } = useStore()
   return (
-    <section aria-labelledby="trial-calls" className="anim-item panel p-4">
-      <h2 id="trial-calls" className="font-display text-xl font-bold tracking-tight text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
+    <section aria-labelledby="trial-calls" className="anim-item panel p-5">
+      <h2 id="trial-calls" className="font-display text-base font-bold tracking-tight text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
       <ul className="divide-y divide-zinc-800">{rows.map(({ l, t }) => {
         const by = callBy(t), course = courses.find((c) => c.id === (t.fitCourseId || t.courseId))?.name
         return (
-          <li key={l.id} className="flex flex-wrap items-center gap-4 py-4">
+          <li key={l.id} className="flex flex-wrap items-center gap-3 py-3">
             <button onClick={() => openLead(l)} className="min-w-0 flex-1 basis-full text-left sm:basis-0">
               <p className="text-sm font-medium text-zinc-200">{l.parentName}<span className="text-zinc-500">, {t.childName}</span></p>
               <p className="text-sm text-zinc-300">{t.level && `${t.level}. `}{t.report}</p>
               <p className={`text-xs ${by.late ? 'font-medium text-rose-400' : 'text-zinc-500'}`}>{by.text}{by.late && ' (late)'}{course && `, best course: ${course}`}</p>
             </button>
             <div className="flex items-center gap-1">
-              {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call" aria-label={`Call ${l.parentName}`}><PhoneCall size={16} /></a>}
-              {l.phone && <a href={waLink(l.phone, TEMPLATES.trial(l, course || 'robotics', memberName(me)))} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template" aria-label={`WhatsApp ${l.parentName}`}><MessageCircle size={16} /></a>}
-              {mayEdit('leads', l) && <button onClick={() => update('leads', l.id, { status: 'Follow-up', nextFollowUp: addDaysIso(today(), 2) })} className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5" aria-label={`Called ${l.parentName}`}>Called</button>}
+              {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call" aria-label={`Call ${l.parentName}`}><PhoneCall size={14} /></a>}
+              {l.phone && <a href={waLink(l.phone, TEMPLATES.trial(l, course || 'robotics', memberName(me)))} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template" aria-label={`WhatsApp ${l.parentName}`}><MessageCircle size={14} /></a>}
+              {mayEdit('leads', l) && <button onClick={() => update('leads', l.id, { status: 'Follow-up', nextFollowUp: addDaysIso(today(), 2) })} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" aria-label={`Called ${l.parentName}`}>Called</button>}
             </div>
           </li>
         )
@@ -139,8 +139,8 @@ function Today({ openLead, onTrial }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
         {trialCalls.length > 0 && <TrialCalls rows={trialCalls} openLead={openLead} />}
-        <section className="anim-item panel p-4">
-          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
+        <section className="anim-item panel p-5">
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
           <p className="text-xs text-zinc-500">New enquiries first, then everyone whose follow-up is due. Call first; WhatsApp if no answer.</p>
           {calls.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">Nobody to call today.</p> : (
             <ul className="divide-y divide-zinc-800">{calls.map((l) => <LeadRow key={l.id} l={l} programName={pName(l.programId)} onOpen={() => openLead(l)} onTrial={onTrial} />)}</ul>
@@ -148,18 +148,18 @@ function Today({ openLead, onTrial }) {
         </section>
         </div>
         <div className="space-y-6">
-          <section className="anim-item panel p-4">
-            <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
+          <section className="anim-item panel p-5">
+            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
             {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2 or 3 under Targets.</p> : focus.map((r) => (
-              <Link key={r.program.id} to="/sales?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-2 hover:bg-white/[0.04]">
+              <Link key={r.program.id} to="/sales?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
                 <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enrolled}/{r.target || '?'}</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, r.pct ?? 0)}%` }} /></div>
               </Link>
             ))}
           </section>
-          <section className="anim-item panel p-4">
-            <h2 className="mb-1 font-display text-xl font-bold tracking-tight text-zinc-100">Unpaid fees</h2>
-            <p className="mb-4 text-xs text-zinc-500">Reminder day 1, call after 7 days, escalate to Mukhtar after 14.</p>
+          <section className="anim-item panel p-5">
+            <h2 className="mb-1 font-display text-base font-bold tracking-tight text-zinc-100">Unpaid fees</h2>
+            <p className="mb-3 text-xs text-zinc-500">Reminder day 1, call after 7 days, escalate to Mukhtar after 14.</p>
             {owed.length === 0 ? <p className="text-sm text-zinc-500">All fees paid.</p> : (
               <ul className="space-y-2">{owed.map((l) => { const d = unpaidDays(l); return (
                 <li key={l.id}><button onClick={() => openLead(l)} className="flex w-full items-center justify-between text-left text-sm">
@@ -169,7 +169,7 @@ function Today({ openLead, onTrial }) {
             )}
           </section>
           {(noFollowUp.length > 0 || lostNoReason.length > 0) && (
-            <section className="anim-item panel border-amber-500/30 p-4">
+            <section className="anim-item panel border-amber-500/30 p-5">
               <h2 className="mb-2 text-sm font-semibold text-amber-400">Lead log hygiene</h2>
               {noFollowUp.length > 0 && <p className="text-sm text-zinc-300">{noFollowUp.length} open lead{noFollowUp.length > 1 ? 's have' : ' has'} no next follow-up date.</p>}
               {lostNoReason.length > 0 && <p className="text-sm text-zinc-300">{lostNoReason.length} lost lead{lostNoReason.length > 1 ? 's have' : ' has'} no reason.</p>}
@@ -187,7 +187,7 @@ function Pipeline({ openLead, moveLead }) {
   const cols = [...OPEN_LEAD, 'Paid']
   const since = addDaysIso(today(), -60)
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4">
+    <div className="flex gap-3 overflow-x-auto pb-3">
       {cols.map((c) => {
         const items = leads.filter((l) => l.status === c && (c !== 'Paid' || (l.closedDate || '') >= since))
         return (
@@ -195,14 +195,14 @@ function Pipeline({ openLead, moveLead }) {
             <div className="mb-2 flex items-center justify-between px-1"><Badge value={c} /><span className="text-xs tabular-nums text-zinc-500">{items.length}{c === 'Paid' && ', 60 days'}</span></div>
             <div className="space-y-2">
               {items.map((l) => (
-                <div key={l.id} className="anim-item panel p-4">
+                <div key={l.id} className="anim-item panel p-3">
                   <button onClick={() => openLead(l)} className="block w-full text-left">
                     <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}</p>
                     <p className="truncate text-xs text-zinc-500">{l.studentName}, {pName(l.programId)}</p>
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className={`text-xs ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
-                    <select disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-8 w-28 py-0 text-xs max-sm:h-10 max-sm:w-36" aria-label="Move to">
+                    <span className={`text-[11px] ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
+                    <select disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px] max-sm:h-9 max-sm:w-36" aria-label="Move to">
                       {LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </div>
@@ -241,10 +241,10 @@ function LeadLog({ onTrial, moveLead, saveLead, needsTrial }) {
       rows={rows} fields={fields} fromForm={fromLeadForm} onSave={saveLead}
       defaults={{ enquiryDate: t0, status: 'New', source: 'Instagram', channel: 'Others', nextFollowUp: t0 }}
       extra={<>
-        <div className="relative"><Search size={16} className="absolute top-2.5 left-2.5 text-zinc-500" /><input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-10 w-40 pl-8" /></div>
-        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="input h-10 w-40"><option value="open">Open leads</option><option value="all">All</option>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-        <select aria-label="Program" value={program} onChange={(e) => setProgram(e.target.value)} className="input h-10 w-48"><option value="">All programs</option>{programOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-        <select aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="input h-10 w-40"><option value="">All channels</option>{LEAD_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
+        <div className="relative"><Search size={14} className="absolute top-2.5 left-2.5 text-zinc-500" /><input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="input h-9 w-40 pl-8" /></div>
+        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="input h-9 w-40"><option value="open">Open leads</option><option value="all">All</option>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+        <select aria-label="Program" value={program} onChange={(e) => setProgram(e.target.value)} className="input h-9 w-48"><option value="">All programs</option>{programOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <select aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)} className="input h-9 w-40"><option value="">All channels</option>{LEAD_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
       </>}
       empty="No enquiries match."
       columns={[

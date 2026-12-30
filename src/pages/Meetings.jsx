@@ -68,7 +68,7 @@ function NewMeeting({ onClose }) {
   const teamChoices = isOps ? TEAMS : TEAMS.filter((t) => myTeams.includes(t))
   return (
     <form onSubmit={save} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="mt-series">Meeting</label>
           <select id="mt-series" className="input" value={f.pick} onChange={(e) => pick(e.target.value)}>
@@ -89,13 +89,13 @@ function NewMeeting({ onClose }) {
       )}
       <fieldset>
         <legend className="label">Teams</legend>
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-3">
           {teamChoices.map((t) => <label key={t} className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={f.teams.includes(t)} onChange={() => toggle('teams', t)} /> {t}</label>)}
         </div>
       </fieldset>
       <fieldset>
         <legend className="label">Who attends</legend>
-        <div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
+        <div className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2">
           {members.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={f.attendees.includes(m.id)} onChange={() => toggle('attendees', m.id)} /> {m.name}<span className="text-xs text-zinc-500">{m.team}</span></label>)}
         </div>
       </fieldset>
@@ -130,14 +130,14 @@ export default function Meetings() {
         action={<Button variant="primary" label="New meeting" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
 
       <section className="anim-item panel mb-6">
-        <div className="px-4 pb-1 pt-4">
-          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Your actions this week</h2>
+        <div className="px-5 pb-1 pt-4">
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your actions this week</h2>
           <p className="text-xs text-zinc-500">From meeting minutes. They also show on Home and in your daily report.</p>
         </div>
         {mine.length ? (
           <ul className="divide-y divide-zinc-700/70">
             {mine.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-4 px-4 py-4">
+              <li key={a.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-zinc-100">{a.action}</span>
                   <span className={`block text-xs ${a.due && a.due < t0 ? 'text-rose-400' : 'text-zinc-500'}`}>{a.due ? `Due ${fmtDate(a.due)}` : 'No date'}{a.meeting ? `, from ${a.meeting.title}` : ''}</span>
@@ -147,11 +147,11 @@ export default function Meetings() {
               </li>
             ))}
           </ul>
-        ) : <p className="px-4 pb-4 pt-2 text-sm text-zinc-500">Nothing open for you this week.</p>}
+        ) : <p className="px-5 pb-5 pt-2 text-sm text-zinc-500">Nothing open for you this week.</p>}
       </section>
 
       <section className="anim-item panel">
-        <h2 className="px-4 pb-1 pt-4 font-display text-xl font-bold tracking-tight text-zinc-100">All meetings</h2>
+        <h2 className="px-5 pb-1 pt-4 font-display text-base font-bold tracking-tight text-zinc-100">All meetings</h2>
         {rows.length ? (
           <ul className="divide-y divide-zinc-700/70">
             {rows.map((m) => {
@@ -159,10 +159,10 @@ export default function Meetings() {
               const done = acts.filter((a) => a.status === 'Done').length
               return (
                 <li key={m.id}>
-                  <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-white/[0.03]">
+                  <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
                     <DateLeaf date={m.date} tone={m.date === t0 ? 'var(--color-leaf)' : undefined} />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display text-sm sm:truncate font-bold tracking-tight text-zinc-100">{m.title}</span>
+                      <span className="block font-display text-lg sm:truncate font-bold tracking-tight text-zinc-100">{m.title}</span>
                       <span className="block truncate text-sm text-zinc-500">{m.teams.join(', ')}{m.notes ? '' : ', no minutes yet'}</span>
                     </span>
                     <span className="hidden sm:block"><People names={m.attendees.map(memberName)} max={4} /></span>
@@ -173,7 +173,7 @@ export default function Meetings() {
               )
             })}
           </ul>
-        ) : <div className="p-4"><EmptyState text={`No meetings yet. Start the first one with New meeting, for example the ${SERIES[0].title} on Monday.`} /></div>}
+        ) : <div className="p-5"><EmptyState text={`No meetings yet. Start the first one with New meeting, for example the ${SERIES[0].title} on Monday.`} /></div>}
       </section>
 
       <Modal open={creating} title="New meeting" onClose={() => setCreating(false)} width={560}>
@@ -187,8 +187,8 @@ function ActionRow({ a, people, onCarry, onDelete }) {
   const { update, memberName } = useStore()
   const t0 = today()
   return (
-    <li className="flex items-start gap-4 px-4 py-4">
-      <Avatar name={memberName(a.ownerId)} size="h-8 w-8" />
+    <li className="flex items-start gap-3 px-5 py-3">
+      <Avatar name={memberName(a.ownerId)} size="h-7 w-7" />
       <span className="min-w-0 flex-1">
         <span className={`block text-sm ${a.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{a.action}</span>
         <span className={`block text-xs ${a.due && a.due < t0 && a.status !== 'Done' ? 'text-rose-400' : 'text-zinc-500'}`}>{a.ownerId ? memberName(a.ownerId) : 'No owner'}{a.due ? `, due ${fmtDate(a.due)}` : ''}</span>
@@ -203,8 +203,8 @@ function ActionRow({ a, people, onCarry, onDelete }) {
           )}
           <label className="sr-only" htmlFor={`st-${a.id}`}>Status</label>
           <select id={`st-${a.id}`} className="input h-8 w-32 py-0 text-xs" value={a.status} onChange={(e) => update('teamActions', a.id, { status: e.target.value })}>{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-          {onCarry && a.status !== 'Done' && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => onCarry(a)}><ArrowRightLeft size={16} aria-hidden="true" /> Carry over</button>}
-          {onDelete && <button className="btn-ghost ml-auto h-8 px-2 text-zinc-500" aria-label={`Delete ${a.action}`} onClick={() => onDelete(a)}><Trash2 size={16} aria-hidden="true" /></button>}
+          {onCarry && a.status !== 'Done' && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => onCarry(a)}><ArrowRightLeft size={14} aria-hidden="true" /> Carry over</button>}
+          {onDelete && <button className="btn-ghost ml-auto h-8 px-2 text-zinc-500" aria-label={`Delete ${a.action}`} onClick={() => onDelete(a)}><Trash2 size={14} aria-hidden="true" /></button>}
         </span>
       </span>
     </li>
@@ -249,28 +249,28 @@ export function MeetingDetail() {
 
   return (
     <>
-      <p className="mb-4 text-sm max-md:hidden"><Link to="/meetings" className="text-zinc-500 hover:text-zinc-300">Meetings</Link></p>
+      <p className="mb-3 text-sm max-md:hidden"><Link to="/meetings" className="text-zinc-500 hover:text-zinc-300">Meetings</Link></p>
       <PageHeader title={m.title} subtitle={`${new Date(m.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${m.teams.join(' and ')}. Actions are due by ${fmtDate(fri)}.`}
-        action={canDelete ? <Button label="Delete meeting" icon={<Trash2 size={16} />} onClick={() => { if (window.confirm('Delete this meeting? Its actions stay on the team list.')) { remove('meetings', m.id); navigate('/meetings') } }} /> : null} />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        {m.attendees.map((pid) => <span key={pid} className="flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-2 text-xs text-zinc-300"><Avatar name={memberName(pid)} size="h-6 w-6" /> {memberName(pid)}</span>)}
-        <span className="sm:ml-auto print:hidden"><Button label="Print or save PDF" icon={<Printer size={16} />} onClick={() => window.print()} /></span>
+        action={canDelete ? <Button label="Delete meeting" icon={<Trash2 size={15} />} onClick={() => { if (window.confirm('Delete this meeting? Its actions stay on the team list.')) { remove('meetings', m.id); navigate('/meetings') } }} /> : null} />
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        {m.attendees.map((pid) => <span key={pid} className="flex items-center gap-1.5 rounded-full bg-white/5 py-0.5 pl-0.5 pr-2.5 text-xs text-zinc-300"><Avatar name={memberName(pid)} size="h-6 w-6" /> {memberName(pid)}</span>)}
+        <span className="sm:ml-auto print:hidden"><Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} /></span>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-5">
-        <div className="space-y-6 xl:col-span-3">
+      <div className="grid gap-5 xl:grid-cols-5">
+        <div className="space-y-5 xl:col-span-3">
           <section className="anim-item panel">
-            <div className="px-4 pb-1 pt-4">
-              <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">1. Last week's actions</h2>
+            <div className="px-5 pb-1 pt-4">
+              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">1. Last week's actions</h2>
               <p className="text-xs text-zinc-500">Go through these first. Mark each one done or missed, or carry it over to this week.</p>
             </div>
             {earlier.length
               ? <ul className="divide-y divide-zinc-700/70">{earlier.map((a) => <ActionRow key={a.id} a={a} onCarry={carry} />)}</ul>
-              : <p className="px-4 pb-4 pt-2 text-sm text-zinc-500">Nothing from an earlier {m.title}.</p>}
+              : <p className="px-5 pb-5 pt-2 text-sm text-zinc-500">Nothing from an earlier {m.title}.</p>}
           </section>
 
-          <section className="anim-item panel p-4">
-            <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">2. Minutes</h2>
+          <section className="anim-item panel p-5">
+            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">2. Minutes</h2>
             <label className="label" htmlFor="mt-agenda">Agenda</label>
             <textarea id="mt-agenda" rows={5} className="input mb-4" value={value('agenda')} onChange={(e) => setText((p) => ({ ...p, agenda: e.target.value }))} onBlur={() => saveText('agenda')} />
             <label className="label" htmlFor="mt-notes">Notes</label>
@@ -282,26 +282,26 @@ export function MeetingDetail() {
         </div>
 
         <section className="anim-item panel self-start xl:col-span-2">
-          <div className="flex flex-wrap items-start justify-between gap-2 px-4 pb-1 pt-4">
+          <div className="flex flex-wrap items-start justify-between gap-2 px-5 pb-1 pt-4">
             <div>
-              <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">3. Actions for this week</h2>
+              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">3. Actions for this week</h2>
               <p className="text-xs text-zinc-500">Each one lands on its owner's Home and daily report.</p>
             </div>
-            <button className="btn-ghost h-8 px-2 text-xs" onClick={findActions}><Sparkles size={16} aria-hidden="true" /> Find actions in notes</button>
+            <button className="btn-ghost h-8 px-2 text-xs" onClick={findActions}><Sparkles size={14} aria-hidden="true" /> Find actions in notes</button>
           </div>
           {found && (
-            <div className="mx-4 my-4 rounded-lg border border-dashed border-zinc-700 p-4">
+            <div className="mx-5 my-3 rounded-lg border border-dashed border-zinc-700 p-3">
               {found.length ? (
                 <>
                   <p className="mb-2 text-xs text-zinc-400">Found {found.length} in the notes:</p>
-                  <ul className="mb-4 space-y-1 text-sm text-zinc-200">{found.map((x) => <li key={x.action}>{x.action}<span className="text-xs text-zinc-500">, {x.ownerId ? memberName(x.ownerId) : 'no owner'}, due {fmtDate(x.due)}</span></li>)}</ul>
-                  <div className="flex gap-2"><button className="btn-primary h-8 px-4 text-xs" onClick={() => { found.forEach(addAction); setFound(null) }}>Add {found.length} action{found.length === 1 ? '' : 's'}</button><button className="btn-ghost h-8 px-4 text-xs" onClick={() => setFound(null)}>Cancel</button></div>
+                  <ul className="mb-3 space-y-1 text-sm text-zinc-200">{found.map((x) => <li key={x.action}>{x.action}<span className="text-xs text-zinc-500">, {x.ownerId ? memberName(x.ownerId) : 'no owner'}, due {fmtDate(x.due)}</span></li>)}</ul>
+                  <div className="flex gap-2"><button className="btn-primary h-8 px-3 text-xs" onClick={() => { found.forEach(addAction); setFound(null) }}>Add {found.length} action{found.length === 1 ? '' : 's'}</button><button className="btn-ghost h-8 px-3 text-xs" onClick={() => setFound(null)}>Cancel</button></div>
                 </>
               ) : <p className="text-xs text-zinc-400">No new action lines found. Start a line with @Name or "Action:". <button className="underline" onClick={() => setFound(null)}>Close</button></p>}
             </div>
           )}
           {actions.length > 0 && <ul className="divide-y divide-zinc-700/70">{actions.map((a) => <ActionRow key={a.id} a={a} people={people} onDelete={(x) => remove('teamActions', x.id)} />)}</ul>}
-          <form onSubmit={submit} className="grid gap-2 border-t border-zinc-700/70 p-4 sm:grid-cols-6">
+          <form onSubmit={submit} className="grid gap-2 border-t border-zinc-700/70 p-5 sm:grid-cols-6">
             <label className="sr-only" htmlFor="na-text">New action</label>
             <input id="na-text" className="input sm:col-span-6" placeholder="Add an action, then press Enter" value={draft.action} onChange={(e) => setDraft((p) => ({ ...p, action: e.target.value }))} />
             <label className="sr-only" htmlFor="na-owner">Owner</label>
@@ -313,7 +313,7 @@ export function MeetingDetail() {
             <button type="submit" className="btn-primary sm:col-span-1" disabled={!draft.action.trim()} aria-label="Add action"><Plus size={16} aria-hidden="true" /></button>
           </form>
           {actions.length > 0 && (
-            <p className="flex items-center gap-2 px-4 pb-4 text-xs text-zinc-500"><CalendarDays size={16} aria-hidden="true" /> {actions.filter((a) => a.status === 'Done').length} of {actions.length} done</p>
+            <p className="flex items-center gap-1.5 px-5 pb-4 text-xs text-zinc-500"><CalendarDays size={13} aria-hidden="true" /> {actions.filter((a) => a.status === 'Done').length} of {actions.length} done</p>
           )}
         </section>
       </div>

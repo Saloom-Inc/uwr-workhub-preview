@@ -1,7 +1,6 @@
 // WorkHub's Astryx theme: "Circuit". Solder-mask green, silkscreen white and one sun-yellow signal.
 import { defineTheme } from '@astryxdesign/core/theme'
 import { themePalette } from '@astryxdesign/core/palette'
-import { FOUR_SIZES } from './sizes'
 
 export const circuitTheme = defineTheme({
   name: 'circuit',
@@ -15,8 +14,6 @@ export const circuitTheme = defineTheme({
   radius: { base: 10, multiplier: 1 },
   motion: { character: 'crisp' },
   tokens: {
-    // Astryx's own parts use WorkHub's four text sizes too.
-    ...FOUR_SIZES,
     '--color-background-body': ['#eff5f0', '#0a1410'],
     '--color-background-surface': ['#ffffff', '#11201a'],
     '--color-background-card': ['#ffffff', '#11201a'],

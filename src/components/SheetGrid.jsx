@@ -306,27 +306,27 @@ export default function SheetGrid({ name, label, columns: allColumns, rows: allR
   const nums = range ? cellsIn(range).filter(([, c]) => columns[c].type === 'number').map(([r, c]) => Number(raw(ids[r], c))).filter((n) => n) : []
   const many = range && (range.r1 !== range.r2 || range.c1 !== range.c2)
   const nCols = range ? range.c2 - range.c1 + 1 : 1, nRows = picked.length || 1, hiddenCols = allColumns.length - columns.length
-  const item = 'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-zinc-300 hover:bg-white/[0.06] disabled:opacity-40'
-  const tool = 'btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5 disabled:opacity-40'
+  const item = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-zinc-300 hover:bg-white/[0.06] disabled:opacity-40'
+  const tool = 'btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5 disabled:opacity-40'
   return (
     <section aria-label={label} className="relative">
-      <section aria-label="Tools" className="mb-2 flex flex-wrap items-center gap-2">
-        {onAdd && <button type="button" className={tool} onClick={() => { go(rows.length, 0); requestAnimationFrame(grab) }}><Plus size={16} /> New rows</button>}
-        {onEdit && <button type="button" className={tool} disabled={!past.length} onClick={() => undo(true)}><Undo2 size={16} /> Undo</button>}
-        {onEdit && <button type="button" className={tool} disabled={!future.length} onClick={() => undo(false)}><Redo2 size={16} /> Redo</button>}
-        {onOpen && <button type="button" className={tool} disabled={!active} onClick={() => onOpen(active)}><ExternalLink size={16} /> Open {rowName}</button>}
-        {onDelete && <button type="button" className={`${tool} text-rose-400`} disabled={!picked.length} onClick={() => setRemoving(true)}><Trash2 size={16} /> Delete{picked.length > 1 ? ` ${picked.length} rows` : ' row'}</button>}
-        <button type="button" className={tool} disabled={!picked.length} onClick={hideRows}><EyeOff size={16} /> Hide {nRows > 1 ? `${nRows} rows` : 'row'}</button>
-        <button type="button" className={tool} disabled={!range} onClick={hideCols}><EyeOff size={16} /> Hide {nCols > 1 ? `${nCols} columns` : 'column'}</button>
+      <section aria-label="Tools" className="mb-2 flex flex-wrap items-center gap-1.5">
+        {onAdd && <button type="button" className={tool} onClick={() => { go(rows.length, 0); requestAnimationFrame(grab) }}><Plus size={14} /> New rows</button>}
+        {onEdit && <button type="button" className={tool} disabled={!past.length} onClick={() => undo(true)}><Undo2 size={14} /> Undo</button>}
+        {onEdit && <button type="button" className={tool} disabled={!future.length} onClick={() => undo(false)}><Redo2 size={14} /> Redo</button>}
+        {onOpen && <button type="button" className={tool} disabled={!active} onClick={() => onOpen(active)}><ExternalLink size={14} /> Open {rowName}</button>}
+        {onDelete && <button type="button" className={`${tool} text-rose-400`} disabled={!picked.length} onClick={() => setRemoving(true)}><Trash2 size={14} /> Delete{picked.length > 1 ? ` ${picked.length} rows` : ' row'}</button>}
+        <button type="button" className={tool} disabled={!picked.length} onClick={hideRows}><EyeOff size={14} /> Hide {nRows > 1 ? `${nRows} rows` : 'row'}</button>
+        <button type="button" className={tool} disabled={!range} onClick={hideCols}><EyeOff size={14} /> Hide {nCols > 1 ? `${nCols} columns` : 'column'}</button>
         <details className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.firstChild.focus() } }}>
-          <summary className={`${tool} cursor-pointer list-none ${hiddenCols ? 'font-semibold text-zinc-100' : ''}`}><Columns3 size={16} /> Columns{hiddenCols > 0 && ` (${hiddenCols} hidden)`}</summary>
-          <fieldset tabIndex={-1} className="anim-pop glass absolute left-0 top-10 z-50 max-h-80 w-60 overflow-y-auto p-2">
+          <summary className={`${tool} cursor-pointer list-none ${hiddenCols ? 'font-semibold text-zinc-100' : ''}`}><Columns3 size={14} /> Columns{hiddenCols > 0 && ` (${hiddenCols} hidden)`}</summary>
+          <fieldset tabIndex={-1} className="anim-pop panel absolute left-0 top-10 z-50 max-h-80 w-60 overflow-y-auto p-2 shadow-xl">
             <legend className="sr-only">Columns to show</legend>
             {allColumns.map((c, i) => <label key={c.key} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-zinc-200 hover:bg-white/[0.06]"><input type="checkbox" className="h-4 w-4 accent-brand-500" disabled={i === 0} checked={i === 0 || !noCols.includes(c.key)} onChange={(e) => store('cols', e.target.checked ? noCols.filter((k) => k !== c.key) : [...noCols, c.key])} />{c.label}</label>)}
-            {hiddenCols > 0 && <button type="button" className={`${item} mt-1 border-t border-zinc-700`} onClick={() => store('cols', [])}><Eye size={16} /> Show all columns</button>}
+            {hiddenCols > 0 && <button type="button" className={`${item} mt-1 border-t border-zinc-700`} onClick={() => store('cols', [])}><Eye size={14} /> Show all columns</button>}
           </fieldset>
         </details>
-        {gone > 0 && <button type="button" className={`${tool} font-semibold text-zinc-100`} onClick={showRows}><Eye size={16} /> Show {plural(gone, 'hidden row')}</button>}
+        {gone > 0 && <button type="button" className={`${tool} font-semibold text-zinc-100`} onClick={showRows}><Eye size={14} /> Show {plural(gone, 'hidden row')}</button>}
       </section>
       {removing && <p role="alertdialog" aria-label="Delete rows" className="mb-2 flex flex-wrap items-center gap-2 text-sm text-zinc-200">Delete {plural(picked.length, rowName)}? This can’t be undone.
         <button type="button" autoFocus className="btn-ghost h-8 text-xs" onClick={() => setRemoving(false)}>Keep</button><button type="button" className="btn-primary h-8 text-xs" onClick={() => { setRemoving(false); onDelete(picked.map((id) => byId.get(id))) }}>Delete</button></p>}
@@ -346,7 +346,7 @@ export default function SheetGrid({ name, label, columns: allColumns, rows: allR
             <th scope="col" className="sticky left-0 top-0 z-30 border-b border-r border-zinc-700 bg-zinc-800" style={{ height: HEAD }}><span className="sr-only">Row</span></th>
             {columns.map((c, i) => (
               <th key={c.key} scope="col" className={`sticky top-0 border-b border-r border-zinc-700 px-2 font-medium ${i === 0 ? 'z-30' : 'z-20'} ${i > 0 && allColumns.indexOf(c) !== allColumns.indexOf(columns[i - 1]) + 1 ? 'border-l-4 border-l-brand-500' : ''} ${range && i >= range.c1 && i <= range.c2 ? 'bg-zinc-700 text-zinc-100' : 'bg-zinc-800 text-zinc-300'}`} style={i === 0 ? { left: NUM } : undefined}>
-                <span aria-hidden="true" className="block text-center text-xs font-normal leading-4 text-zinc-400">{letterOf(i)}</span><span className="block truncate text-xs">{c.label}</span>
+                <span aria-hidden="true" className="block text-center text-[11px] font-normal leading-4 text-zinc-400">{letterOf(i)}</span><span className="block truncate text-xs">{c.label}</span>
                 <span data-resize={i} aria-hidden="true" className="absolute inset-y-0 right-0 w-1.5 cursor-col-resize" />
               </th>))}
           </tr></thead>
@@ -376,11 +376,11 @@ export default function SheetGrid({ name, label, columns: allColumns, rows: allR
         </table>
       </section>
       {menu && (
-        <ul onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(null); grab() } }} aria-label="Hide or show" className="anim-pop glass absolute z-50 w-52 p-2" style={{ left: menu.x, top: menu.y }}>
-          {menu.whole !== 'col' && <li><button type="button" className={item} disabled={!picked.length} onClick={hideRows}><EyeOff size={16} /> Hide {nRows > 1 ? `${nRows} rows` : 'row'}</button></li>}
-          {menu.whole !== 'row' && <li><button type="button" className={item} onClick={hideCols}><EyeOff size={16} /> Hide {nCols > 1 ? `${nCols} columns` : 'column'}</button></li>}
-          {gone > 0 && <li><button type="button" className={item} onClick={showRows}><Eye size={16} /> Show {plural(gone, 'hidden row')}</button></li>}
-          {hiddenCols > 0 && <li><button type="button" className={item} onClick={() => store('cols', [])}><Eye size={16} /> Show {plural(hiddenCols, 'hidden column')}</button></li>}
+        <ul onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(null); grab() } }} aria-label="Hide or show" className="anim-pop panel absolute z-50 w-52 p-1.5 shadow-xl" style={{ left: menu.x, top: menu.y }}>
+          {menu.whole !== 'col' && <li><button type="button" className={item} disabled={!picked.length} onClick={hideRows}><EyeOff size={14} /> Hide {nRows > 1 ? `${nRows} rows` : 'row'}</button></li>}
+          {menu.whole !== 'row' && <li><button type="button" className={item} onClick={hideCols}><EyeOff size={14} /> Hide {nCols > 1 ? `${nCols} columns` : 'column'}</button></li>}
+          {gone > 0 && <li><button type="button" className={item} onClick={showRows}><Eye size={14} /> Show {plural(gone, 'hidden row')}</button></li>}
+          {hiddenCols > 0 && <li><button type="button" className={item} onClick={() => store('cols', [])}><Eye size={14} /> Show {plural(hiddenCols, 'hidden column')}</button></li>}
         </ul>)}
       <p className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-xs text-zinc-500">
         <span id={`${name}-help`}>Copy, paste and undo as in Excel. Drag the corner square to copy a cell. Double-click to edit, right-click to hide. To leave with the keyboard: Escape, then Tab.</span>
@@ -407,7 +407,7 @@ function Editor({ col, edit, finish }) {
     else if (e.key === 'Enter' && !(e.altKey && col.lines)) { e.preventDefault(); finish(e.target.value, [e.shiftKey ? -1 : 1, 0]) }
     else if (e.key === 'Tab') { e.preventDefault(); finish(e.target.value, [0, e.shiftKey ? -1 : 1]) }
   }
-  const all = { ref, 'data-editor': true, 'aria-label': col.label, onKeyDown: keys, onBlur: (e) => finish(e.target.value), onCopy: (e) => e.stopPropagation(), onPaste: (e) => e.stopPropagation(), className: 'absolute inset-0 z-20 h-full w-full cursor-text select-text border-2 border-brand-500 bg-zinc-900 px-2 text-sm text-zinc-100 outline-none' }
+  const all = { ref, 'data-editor': true, 'aria-label': col.label, onKeyDown: keys, onBlur: (e) => finish(e.target.value), onCopy: (e) => e.stopPropagation(), onPaste: (e) => e.stopPropagation(), className: 'absolute inset-0 z-20 h-full w-full cursor-text select-text border-2 border-brand-500 bg-zinc-900 px-1.5 text-sm text-zinc-100 outline-none' }
   if (options) return <select {...all} defaultValue={guess} onChange={(e) => finish(e.target.value, [0, 0])}>{(col.allowEmpty || !guess) && <option value="" />}{options.map((o) => <option key={o.value}>{o.label}</option>)}</select>
   if (col.type === 'date' && !edit.typed) return <input type="date" {...all} defaultValue={edit.text} />
   return col.lines ? <textarea {...all} defaultValue={edit.text} className={`${all.className} h-24 min-w-72`} /> : <input type="text" {...all} defaultValue={edit.text} />

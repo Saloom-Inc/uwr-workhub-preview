@@ -38,7 +38,7 @@ export function ExportButton({ issues }) {
     })
     downloadCsv(`workhub-issues-${new Date().toISOString().slice(0, 10)}.csv`, rows)
   }
-  return <button className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={run} title="Download as CSV for Google Sheets or Excel"><Download size={16} /> Export</button>
+  return <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={run} title="Download as CSV for Google Sheets or Excel"><Download size={15} /> Export</button>
 }
 
 export function ImportButton() {
@@ -121,7 +121,7 @@ export function ImportButton() {
 
   return (
     <>
-      <button className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={() => setOpen(true)}><Upload size={16} /> Import</button>
+      <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setOpen(true)}><Upload size={15} /> Import</button>
       <Modal open={open} title="Import issues" onClose={close}>
         {msg ? (
           <div className="space-y-4">
@@ -132,7 +132,7 @@ export function ImportButton() {
           <div className="space-y-4">
             <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
               {[['sheet', 'Google Sheet', Sheet], ['file', 'CSV file', FileUp]].map(([k, label, Icon]) => (
-                <button key={k} onClick={() => setSource(k)} className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 ${source === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={16} />{label}</button>
+                <button key={k} onClick={() => setSource(k)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 ${source === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-sm' : 'text-zinc-500'}`}><Icon size={14} />{label}</button>
               ))}
             </div>
             {source === 'sheet' ? (
@@ -141,7 +141,7 @@ export function ImportButton() {
                   <label className="label" htmlFor="im-google-sheets-link">Google Sheets link</label>
                   <div className="flex gap-2">
                     <input id="im-google-sheets-link" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && fromSheet()} placeholder="https://docs.google.com/spreadsheets/d/…" className="input flex-1" />
-                    <button className="btn-primary" disabled={busy || !link.trim()} onClick={fromSheet}>{busy ? <Loader2 size={16} className="animate-spin" /> : 'Load'}</button>
+                    <button className="btn-primary" disabled={busy || !link.trim()} onClick={fromSheet}>{busy ? <Loader2 size={15} className="animate-spin" /> : 'Load'}</button>
                   </div>
                   <p className="mt-2 text-xs text-zinc-500">In Sheets, set Share to "Anyone with the link: Viewer". The first row must be column names, such as Title, Assignee, Status, Due. The tab in the link is the one imported.</p>
                 </div>
@@ -149,7 +149,7 @@ export function ImportButton() {
             ) : (
               <div>
                 <label className="label" htmlFor="im-csv-file">CSV file</label>
-                <input id="im-csv-file" type="file" accept=".csv,text/csv" onChange={(e) => fromFile(e.target.files[0])} className="input py-2" />
+                <input id="im-csv-file" type="file" accept=".csv,text/csv" onChange={(e) => fromFile(e.target.files[0])} className="input py-1.5" />
                 <p className="mt-2 text-xs text-zinc-500">In Google Sheets: File → Download → CSV. In Excel: Save as → CSV.</p>
               </div>
             )}
@@ -164,7 +164,7 @@ export function ImportButton() {
               </select>
               {map.project != null && <p className="mt-1 text-xs text-zinc-500">Rows with a Project column that matches a project key or name go to that project instead.</p>}
             </div>
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
               {FIELDS.map((f) => (
                 <div key={f.key} className="grid grid-cols-[150px_1fr] items-center gap-2">
                   <span className="text-xs text-zinc-400">{f.label}{f.key === 'title' && ' *'}</span>
@@ -175,14 +175,14 @@ export function ImportButton() {
                 </div>
               ))}
             </div>
-            <div className="rounded-lg bg-white/[0.03] p-4 text-xs text-zinc-400">
+            <div className="rounded-lg bg-white/[0.03] p-3 text-xs text-zinc-400">
               <p><b className="text-zinc-200">{valid.length}</b> issues ready{body.length - valid.length > 0 && `, ${body.length - valid.length} rows skipped (no title)`}. First: <span className="text-zinc-200">{valid[0] ? cell(valid[0], 'title') : '—'}</span></p>
               {unknownPeople.length > 0 && <p className="mt-1 text-amber-400">Not on the team, left unassigned: {unknownPeople.slice(0, 5).join(', ')}{unknownPeople.length > 5 && '…'}</p>}
             </div>
             {err && <p className="text-sm text-rose-400">{err}</p>}
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={reset}>Back</button>
-              <button className="btn-primary" disabled={busy || !valid.length || !projectId} onClick={run}>{busy ? <><Loader2 size={16} className="animate-spin" /> Importing…</> : `Import ${valid.length} issues`}</button>
+              <button className="btn-primary" disabled={busy || !valid.length || !projectId} onClick={run}>{busy ? <><Loader2 size={15} className="animate-spin" /> Importing…</> : `Import ${valid.length} issues`}</button>
             </div>
           </div>
         )}

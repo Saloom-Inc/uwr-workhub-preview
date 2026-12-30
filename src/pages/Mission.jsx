@@ -21,7 +21,7 @@ function Clock() {
   const now = useNow()
   return (
     <div className="text-right">
-      <p className="whitespace-nowrap font-mono text-[1.5rem] font-semibold sm:text-[2.25rem] tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+      <p className="whitespace-nowrap font-mono text-2xl font-semibold sm:text-4xl tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
       <p className="text-sm text-zinc-400">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     </div>
   )
@@ -39,7 +39,7 @@ function Countdown({ to }) {
     <div className="flex gap-2">
       {parts.map(([v, u]) => (
         <div key={u} className="min-w-16 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center">
-          <p className="font-mono text-[1.875rem] font-semibold tabular-nums">{String(v).padStart(2, '0')}</p>
+          <p className="font-mono text-3xl font-semibold tabular-nums">{String(v).padStart(2, '0')}</p>
           <p className="text-[10px]st text-zinc-500">{u}</p>
         </div>
       ))}
@@ -63,7 +63,7 @@ function Kpi({ label, value, tone, alert, to }) {
     <Link to={to} className="block rounded-2xl transition-transform hover:-translate-y-0.5"><Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
       {alert && <span className="absolute right-4 top-4 h-3 w-3 animate-ping rounded-full bg-rose-500" />}
       <p className="text-xs text-zinc-400">{label}</p>
-      <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-[3.75rem] font-bold ${tone}`} />
+      <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-6xl font-bold ${tone}`} />
     </Glass></Link>
   )
 }
@@ -78,7 +78,7 @@ function Ring({ pct, label, sub }) {
         <circle cx="46" cy="46" r={r} fill="none" stroke="var(--color-sun)" strokeWidth="8" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)' }} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[1.125rem] font-bold">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-lg font-bold">{pct}%</span>
       </div>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{label}</p>
@@ -190,7 +190,7 @@ export default function Mission() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="font-display text-[2.25rem] font-bold tracking-tight text-snow xl:text-[3rem]">Mission Control</h1>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-snow xl:text-5xl">Mission Control</h1>
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                 <Radio size={12} className="animate-pulse" /> LIVE
               </span>
@@ -257,7 +257,7 @@ export default function Mission() {
             <Title>Next session</Title>
             {next ? (
               <div className="rounded-2xl border border-board-line bg-board-tint p-4">
-                <Link to={`/workshops?open=${next.id}`} className="block text-[1.125rem] font-semibold hover:underline">{next.title}</Link>
+                <Link to={`/workshops?open=${next.id}`} className="block text-lg font-semibold hover:underline">{next.title}</Link>
                 <p className="mb-3 text-sm text-zinc-400">{next.location}, {memberName(next.trainerId)}, {next.participants} learners</p>
                 <Countdown to={next.at} />
               </div>
@@ -307,7 +307,7 @@ export default function Mission() {
             <div className="mt-4 grid grid-cols-5 gap-2 text-center">
               {CONTENT_STAGES.map((s) => (
                 <Link key={s} to="/content?view=pipeline" className="block rounded-lg hover:bg-white/[0.04]">
-                  <span className="block text-[1.5rem] font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</span>
+                  <span className="block text-2xl font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</span>
                   <span className="block text-[10px] text-zinc-500">{s}</span>
                 </Link>
               ))}
@@ -329,8 +329,8 @@ export default function Mission() {
           <div className="mc-pop rounded-3xl border border-amber-300/40 bg-zinc-950/80 px-10 py-8 text-center shadow-[0_0_80px_var(--color-amber-400)] backdrop-blur-xl">
             <Trophy size={44} className="mx-auto text-amber-300" />
             <p className="mt-3 text-sm text-amber-300">Mission accomplished</p>
-            <p className="mt-2 text-[1.875rem] font-bold">{win.name}</p>
-            <p className="mt-1 text-[1.125rem] text-zinc-300">{win.text}</p>
+            <p className="mt-2 text-3xl font-bold">{win.name}</p>
+            <p className="mt-1 text-lg text-zinc-300">{win.text}</p>
           </div>
         </div>
       )}

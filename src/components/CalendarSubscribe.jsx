@@ -12,16 +12,16 @@ function LinkRow({ title, hint, url }) {
   const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`
   const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500) }
   return (
-    <div className="rounded-lg border border-white/[0.08] p-4">
+    <div className="rounded-lg border border-white/[0.08] p-3">
       <p className="text-sm font-medium">{title}</p>
       <p className="mb-2 text-xs text-zinc-500">{hint}</p>
       <div className="flex gap-2">
-        <input readOnly value={url} onFocus={(e) => e.target.select()} className="input h-8 flex-1 font-mono text-xs" />
-        <button onClick={copy} className="btn-ghost h-8 px-2 text-xs">{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy'}</button>
+        <input readOnly value={url} onFocus={(e) => e.target.select()} className="input h-8 flex-1 font-mono text-[11px]" />
+        <button onClick={copy} className="btn-ghost h-8 px-2 text-xs">{copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}</button>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <a href={google} target="_blank" rel="noreferrer" className="btn-primary h-8 px-4 text-xs"><CalendarPlus size={16} /> Add to Google Calendar</a>
-        <a href={webcal} className="btn-ghost h-8 px-4 text-xs">Apple / Outlook</a>
+        <a href={google} target="_blank" rel="noreferrer" className="btn-primary h-8 px-3 text-xs"><CalendarPlus size={13} /> Add to Google Calendar</a>
+        <a href={webcal} className="btn-ghost h-8 px-3 text-xs">Apple / Outlook</a>
       </div>
     </div>
   )
@@ -43,14 +43,14 @@ export default function CalendarSubscribe() {
 
   return (
     <>
-      <button className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={show}><CalendarPlus size={16} /> Add to Google Calendar</button>
+      <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={show}><CalendarPlus size={15} /> Add to Google Calendar</button>
       <Modal open={open} title="Add WorkHub to your calendar" onClose={() => setOpen(false)}>
         {!live ? (
           <p className="text-sm text-zinc-400">Calendar links work on the live site, where everyone shares the same data.</p>
         ) : !token ? (
           <p className="text-sm text-zinc-400">{err || 'Making your private link…'}</p>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <p className="text-sm text-zinc-400">Subscribe once. Google Calendar then keeps it up to date by itself (Google refreshes every few hours).</p>
             <LinkRow title="My work" hint="Issues assigned to you, your training sessions, your content and projects you own." url={base} />
             <LinkRow title="Whole team" hint="Everyone's deadlines and every training session." url={`${base}&scope=all`} />

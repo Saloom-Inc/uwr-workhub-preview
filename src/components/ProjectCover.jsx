@@ -5,7 +5,7 @@ export default function ProjectCover({ p, pct }) {
   const built = Math.round((pct / 100) * 12)
   return (
     <span aria-hidden="true" className="flex h-20 justify-between overflow-hidden rounded-t-lg px-5" style={{ background: ground, color: ink }}>
-      <span className="cover-part mt-3 h-fit font-display text-[2.25rem] font-bold tracking-tight" style={{ '--to': 'translateX(6px)' }}>{p.key}</span>
+      <span className="cover-part mt-3 h-fit font-display text-4xl font-bold tracking-tight" style={{ '--to': 'translateX(6px)' }}>{p.key}</span>
       <svg viewBox="0 0 132 100" className="h-20 shrink-0">
         {Array.from({ length: 12 }, (_, i) => {
           const x = (i % 4) * 33 + 1, y = 72 - Math.floor(i / 4) * 27

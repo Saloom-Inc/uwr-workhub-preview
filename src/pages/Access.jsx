@@ -12,12 +12,12 @@ const job = (m) => (m.isOwner ? 'Owner' : ACCESS_LABEL[m.access] || 'Member')
 /** Names in a sentence: Ali, Liya and Sara. */
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 const TONE = { manage: 'bg-sun font-semibold text-on-sun', work: 'bg-brand-500/15 font-medium text-zinc-100', view: 'bg-zinc-800 text-zinc-200', own: 'text-zinc-300 ring-1 ring-inset ring-zinc-500', none: 'text-zinc-500' }
-const Level = ({ area, level }) => <span className={`inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs ${TONE[level]}`}>{levelName(area, level)}</span>
+const Level = ({ area, level }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs ${TONE[level]}`}>{levelName(area, level)}</span>
 
 function LevelSelect({ id, label, member, area, value, onChange }) {
   const usual = usualLevel(member, area)
   return (
-    <select id={id} aria-label={label} className="input h-10 w-56 shrink-0 py-0 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select id={id} aria-label={label} className="input h-9 w-56 shrink-0 py-0 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
       {LEVELS.map((l) => <option key={l} value={l}>{levelName(area, l)}{l === usual ? ' (usual)' : ''}</option>)}
     </select>
   )
@@ -25,16 +25,16 @@ function LevelSelect({ id, label, member, area, value, onChange }) {
 
 /** What each option means in an area, in the order of the list. */
 const Meanings = ({ area, open }) => (
-  <details open={open} className="mt-4 rounded-lg bg-zinc-800 px-4 py-2 text-sm text-zinc-200">
+  <details open={open} className="mt-3 rounded-lg bg-zinc-800 px-3.5 py-2.5 text-sm text-zinc-200">
     <summary className="min-h-6 cursor-pointer font-medium">What the options mean</summary>
-    <dl className="mt-2 space-y-2">
-      {LEVELS.map((l) => <div key={l} className="sm:flex sm:gap-4"><dt className="w-44 shrink-0 font-medium text-zinc-100">{area ? levelName(area, l) : l === 'own' ? 'Own … only' : levelName('classes', l)}</dt><dd className="text-zinc-300">{area ? levelMeans(area, l) : l === 'own' ? 'Sees and updates only their own: their classes, projects, enquiries and so on.' : levelMeans('classes', l)}</dd></div>)}
+    <dl className="mt-2 space-y-1.5">
+      {LEVELS.map((l) => <div key={l} className="sm:flex sm:gap-3"><dt className="w-44 shrink-0 font-medium text-zinc-100">{area ? levelName(area, l) : l === 'own' ? 'Own … only' : levelName('classes', l)}</dt><dd className="text-zinc-300">{area ? levelMeans(area, l) : l === 'own' ? 'Sees and updates only their own: their classes, projects, enquiries and so on.' : levelMeans('classes', l)}</dd></div>)}
     </dl>
   </details>
 )
 /** Who can open every student record at this level. */
 const opensRecords = (area, level) => !!areaOf(area).records && (mayWork(level) || (level === 'view' && area !== 'competitions'))
-const RecordsNote = ({ children }) => <p className="mt-4 flex gap-2 text-sm text-zinc-200"><ShieldCheck size={16} aria-hidden="true" className="mt-1 shrink-0" /><span>{children}</span></p>
+const RecordsNote = ({ children }) => <p className="mt-3 flex gap-2 text-sm text-zinc-200"><ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" /><span>{children}</span></p>
 
 /** Saves the changed people one by one and stops at the first that fails, so the page never claims more than was saved. */
 function useSave(onClose) {
@@ -49,9 +49,9 @@ function useSave(onClose) {
   return { busy, save, problem: failed ? error || 'That did not save. Try again.' : '' }
 }
 const Foot = ({ problem, busy, n, onClose }) => (
-  <div className="sticky bottom-0 -mx-4 -mb-4 mt-4 border-t border-zinc-700/70 bg-zinc-900 px-4 py-4">
+  <div className="sticky bottom-0 -mx-6 -mb-6 mt-4 border-t border-zinc-700/70 bg-zinc-900 px-6 py-4">
     {problem && <p role="alert" className="mb-2 text-sm font-medium text-rose-400">{problem}</p>}
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-3">
       <span role="status" className="text-sm text-zinc-500">{n ? `${n} ${n === 1 ? 'change' : 'changes'} not saved yet` : 'No changes'}</span>
       <span className="flex gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary" disabled={busy || !n}>{busy ? 'Saving' : 'Save'}</button></span>
     </div>
@@ -89,7 +89,7 @@ function AreaEditor({ area: a, onClose }) {
         <p className="text-sm text-zinc-300">{`The person in charge ${a.does[0].toLowerCase()}${a.does.slice(1)}`}</p>
         <Meanings area={a.key} />
         {a.records && <RecordsNote>{a.key === 'competitions' ? '“Works here” and “In charge”' : '“Can view”, “Works here” and “In charge”'} open every student record, with parents’ phone numbers.</RecordsNote>}
-          <div className="mt-4 rounded-lg bg-zinc-800 p-4">
+          <div className="mt-4 rounded-lg bg-zinc-800 p-3.5">
             <label className="label" htmlFor="ac-to">Hand it over to one person</label>
             <div className="flex flex-wrap gap-2">
               <select id="ac-to" className="input w-60" value={to} onChange={(e) => setTo(e.target.value)}><option value="">Choose a person</option>{[...rows].sort((x, y) => x.name.localeCompare(y.name)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
@@ -97,9 +97,9 @@ function AreaEditor({ area: a, onClose }) {
             </div>
             <p className="mt-2 text-xs text-zinc-400">Everyone else in charge steps back. Check the list below, then save.</p>
           </div>
-        <ul className="mt-4 divide-y divide-zinc-700/70">
+        <ul className="mt-3 divide-y divide-zinc-700/70">
           {rows.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
+            <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
               <Avatar name={m.name} size="h-8 w-8" />
               <span className="min-w-36 flex-1"><span className="block text-sm font-medium text-zinc-100">{m.name}</span><span className="block text-xs text-zinc-500">{m.role || job(m)}{now(m) !== levelOf(m, a.key) && <strong className="font-semibold text-amber-400">, was “{levelName(a.key, levelOf(m, a.key))}”</strong>}</span></span>
               <LevelSelect label={`${a.label} for ${m.name}`} member={m} area={a.key} value={now(m)} onChange={(l) => setDraft({ ...draft, [m.id]: l })} />
@@ -137,17 +137,17 @@ function PersonEditor({ member: m, onClose }) {
   return (
     <Modal open title={m.name} onClose={onClose} width={560}>
       <form onSubmit={submit}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div><label className="label" htmlFor="ac-job">Job in WorkHub</label><select id="ac-job" className="input w-60" value={access} onChange={(e) => { setAccess(e.target.value); setDraft({}) }}>{JOBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           {m.id !== me && !previewing && <button type="button" className="btn-ghost" onClick={() => { startPreview(m.id); onClose() }}><Eye size={16} aria-hidden="true" /> See WorkHub as {first(m)}</button>}
         </div>
         <p className="mt-2 text-xs text-zinc-500">The job sets the usual levels. Change any of them below.</p>
         {!admin && <Meanings />}
-        {admin ? <p className="mt-4 rounded-lg bg-zinc-800 p-4 text-sm text-zinc-200">An admin has everything: all student records, Sales, Marketing and the team list.</p> : (
-          <ul className="mt-4 divide-y divide-zinc-700/70">
+        {admin ? <p className="mt-4 rounded-lg bg-zinc-800 p-3.5 text-sm text-zinc-200">An admin has everything: all student records, Sales, Marketing and the team list.</p> : (
+          <ul className="mt-3 divide-y divide-zinc-700/70">
             {AREAS.map(({ key, label, icon: Icon }) => (
-              <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
-                <Icon size={20} aria-hidden="true" className="text-zinc-500" /><label htmlFor={`ac-${key}`} className="min-w-36 flex-1 text-sm font-medium text-zinc-100">{label}</label>
+              <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+                <Icon size={18} aria-hidden="true" className="text-zinc-500" /><label htmlFor={`ac-${key}`} className="min-w-36 flex-1 text-sm font-medium text-zinc-100">{label}</label>
                 <LevelSelect id={`ac-${key}`} member={next} area={key} value={now(key)} onChange={(l) => setDraft({ ...draft, [key]: l })} />
               </li>
             ))}
@@ -170,7 +170,7 @@ export default function Access() {
   return (
     <>
       <PageHeader title="Access" subtitle="Who is in charge of each part of WorkHub, and who can see it. Only you can change this." />
-      <div className="mb-6"><Pills label="Show" value={view === 'people' ? 'people' : 'areas'} onChange={(v) => setView(v === 'people' ? v : '')} options={[['areas', 'By area'], ['people', 'By person']]} /></div>
+      <div className="mb-5"><Pills label="Show" value={view === 'people' ? 'people' : 'areas'} onChange={(v) => setView(v === 'people' ? v : '')} options={[['areas', 'By area'], ['people', 'By person']]} /></div>
       {view !== 'people' ? (
         <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
           {AREAS.map(({ key, label, icon: Icon }) => {
@@ -178,15 +178,15 @@ export default function Access() {
             const rest = [[at('work').length, 'work here'], [at('view').length, 'can view'], [at('own').length, 'see only their own']].filter(([n]) => n).map(([n, t]) => `${n} ${t.replace(/^work/, n === 1 ? 'works' : 'work').replace(/^see/, n === 1 ? 'sees' : 'see')}`)
             return (
               <li key={key}>
-                <button type="button" onClick={() => setOpen(key)} className="group flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 text-left hover:bg-white/[0.04]">
-                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-200"><Icon size={20} /></span>
-                  <span className="w-48 font-display text-sm font-bold tracking-tight text-zinc-100">{label}</span>
-                  <span className="flex min-w-56 flex-1 items-center gap-4">
+                <button type="button" onClick={() => setOpen(key)} className="group flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-left hover:bg-white/[0.04]">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-200"><Icon size={20} /></span>
+                  <span className="w-48 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{label}</span>
+                  <span className="flex min-w-56 flex-1 items-center gap-3">
                     {lead.length > 0 && <span aria-hidden="true"><People names={lead.map((m) => m.name)} max={4} /></span>}
                     <span className="text-sm"><span className="block font-medium text-zinc-100">{lead.length ? list(lead.map(first)) : 'Only the admins'}</span>
                       <span className="block text-zinc-500">{rest.length ? list(rest) : 'Nobody else can see it'}</span></span>
                   </span>
-                  <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-400">Change <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-400">Change <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></span>
                 </button>
               </li>
             )
@@ -196,12 +196,12 @@ export default function Access() {
         <section className="panel overflow-hidden">
           <div tabIndex={0} role="region" aria-label="Access by person" className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-zinc-700/70 text-left text-xs text-zinc-500"><th scope="col" className="sticky left-0 z-10 bg-zinc-900 px-4 py-2 font-normal">Person</th>{AREAS.map((a) => <th key={a.key} scope="col" className="whitespace-nowrap px-2 py-2 font-normal">{a.label}</th>)}</tr></thead>
+              <thead><tr className="border-b border-zinc-700/70 text-left text-xs text-zinc-500"><th scope="col" className="sticky left-0 z-10 bg-zinc-900 px-5 py-3 font-normal">Person</th>{AREAS.map((a) => <th key={a.key} scope="col" className="whitespace-nowrap px-2 py-3 font-normal">{a.label}</th>)}</tr></thead>
               <tbody className="divide-y divide-zinc-700/50">
                 {people.map((m) => (
                   <tr key={m.id} onClick={() => setOpen(m.id)} className="cursor-pointer hover:bg-white/[0.04]">
-                    <th scope="row" className="sticky left-0 z-10 bg-zinc-900 px-4 py-2 text-left font-normal"><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(m.id) }} className="block min-h-6 text-left"><span className="block max-w-40 truncate font-medium text-zinc-100 sm:max-w-52">{m.name}</span><span className="block text-xs text-zinc-500">{job(m)}</span></button></th>
-                    {AREAS.map((a) => <td key={a.key} className="px-2 py-2"><Level area={a.key} level={levelOf(m, a.key)} /></td>)}
+                    <th scope="row" className="sticky left-0 z-10 bg-zinc-900 px-5 py-2.5 text-left font-normal"><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(m.id) }} className="block min-h-6 text-left"><span className="block max-w-40 truncate font-medium text-zinc-100 sm:max-w-52">{m.name}</span><span className="block text-xs text-zinc-500">{job(m)}</span></button></th>
+                    {AREAS.map((a) => <td key={a.key} className="px-2 py-2.5"><Level area={a.key} level={levelOf(m, a.key)} /></td>)}
                   </tr>
                 ))}
               </tbody>

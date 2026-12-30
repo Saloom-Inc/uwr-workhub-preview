@@ -66,7 +66,7 @@ function ThemeSwitch() {
   }, [])
   return (
     <SegmentedControl label="Theme" size="sm" layout="fill" value={choice} onChange={setTheme}>
-      {THEMES.map(([k, Icon, label]) => <SegmentedControlItem key={k} value={k} label={label} icon={<Icon size={16} />} />)}
+      {THEMES.map(([k, Icon, label]) => <SegmentedControlItem key={k} value={k} label={label} icon={<Icon size={13} />} />)}
     </SegmentedControl>
   )
 }
@@ -85,23 +85,23 @@ function UserMenu({ compact = false, up = false }) {
   const words = name.trim().split(/\s+/), initials = ((words[0]?.[0] || '?') + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase() // the letters on the round button
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={compact ? `${initials}, account menu, ${name}` : undefined} className={`flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm text-zinc-300 transition hover:bg-white/[0.06] ${compact ? 'justify-center' : ''}`}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={compact ? `${initials}, account menu, ${name}` : undefined} className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-sm text-zinc-300 transition hover:bg-white/[0.06] ${compact ? 'justify-center' : ''}`}>
         <Avatar name={name} size="h-8 w-8" />
         {!compact && <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-medium text-zinc-100">{name}</span>
-          <span className="block text-xs text-zinc-500">{amOwner ? 'Owner' : ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ', also trains' : ''}</span>
+          <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
+          <span className="block text-[11px] text-zinc-500">{amOwner ? 'Owner' : ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ', also trains' : ''}</span>
         </span>}
-        {!compact && <ChevronsUpDown size={16} className="text-zinc-500" />}
+        {!compact && <ChevronsUpDown size={14} className="text-zinc-500" />}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className={`anim-pop glass absolute z-50 w-60 p-2 ${up ? 'bottom-12 left-0' : 'right-0 top-12'}`}>
-            <p className="px-2 py-2 text-xs text-zinc-500">{live ? 'Live workspace, shared with the team' : 'Demo data, saved in this browser'}</p>
-            <div className="px-2 pb-2"><ThemeSwitch /></div>
-            <button onClick={() => setStill(!still)} aria-pressed={still} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]">{still ? <Play size={16} /> : <Pause size={16} />} {still ? 'Play animations' : 'Pause animations'}</button>
-            <button onClick={() => { setOpen(false); openShortcuts() }} className="hidden w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-zinc-300 hover:bg-white/[0.06] md:flex"><Keyboard size={16} /> Keyboard shortcuts <kbd className="ml-auto rounded border border-zinc-700 px-2 font-sans text-xs text-zinc-500">?</kbd></button>
-            {live && <button onClick={logout} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><LogOut size={16} /> Log out</button>}
+          <div className={`anim-pop panel absolute z-50 w-60 p-1.5 shadow-xl ${up ? 'bottom-12 left-0' : 'right-0 top-11'}`}>
+            <p className="px-2.5 py-2 text-xs text-zinc-500">{live ? 'Live workspace, shared with the team' : 'Demo data, saved in this browser'}</p>
+            <div className="px-1.5 pb-1.5"><ThemeSwitch /></div>
+            <button onClick={() => setStill(!still)} aria-pressed={still} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]">{still ? <Play size={15} /> : <Pause size={15} />} {still ? 'Play animations' : 'Pause animations'}</button>
+            <button onClick={() => { setOpen(false); openShortcuts() }} className="hidden w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06] md:flex"><Keyboard size={15} /> Keyboard shortcuts <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">?</kbd></button>
+            {live && <button onClick={logout} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><LogOut size={15} /> Log out</button>}
           </div>
         </>
       )}
@@ -121,7 +121,6 @@ export default function App() {
   if (state?.visit && state.visit !== visit) setVisit(state.visit)
   // Name each page in the browser tab, and move the keyboard to its start when the page changes.
   const mainRef = useRef(null)
-  const [over, setOver] = useState(false) // is the page scrolled under the top bar?
   const lastPath = useRef(pathname)
   const pageName = useTrail().map(([label]) => label).reverse().join(', ') || 'Home'
   useEffect(() => { document.title = `${pathname === '/mission' ? 'Mission Control' : pageName} | UWR WorkHub` }, [pathname, pageName])
@@ -162,59 +161,59 @@ export default function App() {
     <ClickSpark sparkColor={['#ffcf45', '#0a7a4c']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
     <div className="flex h-full">
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); mainRef.current?.focus() }}>Skip to the page</a>
-      <aside aria-label="Sidebar" className={`sidebar theme-dark relative my-4 ml-4 hidden shrink-0 print:!hidden flex-col rounded-xl md:flex ${collapsed ? 'nav-mini w-[72px]' : 'w-64'}`}>
-        <div className={`relative flex h-[72px] items-center gap-2 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
-          <Robot size={40} />
+      <aside aria-label="Sidebar" className={`sidebar theme-dark relative my-3 ml-3 hidden shrink-0 print:!hidden flex-col rounded-xl md:flex ${collapsed ? 'nav-mini w-[72px]' : 'w-[244px]'}`}>
+        <div className={`relative flex h-[72px] items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+          <Robot size={38} />
           {!collapsed && <div className="min-w-0 flex-1 leading-tight">
-            <p className="font-display text-sm font-bold tracking-tight text-board-type">WorkHub</p>
-            <p className="truncate text-xs text-board-muted">Unique World Robotics</p>
+            <p className="font-display text-lg font-bold leading-tight tracking-tight text-board-type">WorkHub</p>
+            <p className="truncate text-[11px] text-board-muted">Unique World Robotics</p>
           </div>}
           {!collapsed && <button onClick={toggleNav} title="Collapse sidebar" className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftClose size={16} /></button>}
         </div>
-        {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-2 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
-        <nav aria-label="Pages" className={`relative flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-4'}`}>
+        {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
+        <nav aria-label="Pages" className={`relative flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
           <MenuList person={person} counts={counts} mini={collapsed} />
         </nav>
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
-          {!collapsed && <div className="mt-2 flex items-center justify-between px-2 text-xs text-zinc-500">
-            <span>v5.15</span>
+          {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
+            <span>v5.14</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
       </aside>
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <header data-over={over || undefined} className="top-bar absolute inset-x-0 top-0 z-30 flex h-16 print:hidden items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="relative z-30 flex h-16 print:hidden shrink-0 items-center gap-3 bg-zinc-950 px-4 lg:px-8">
           <PhoneMenu person={person} counts={counts} />
           <Crumbs className="hidden md:flex" />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5">
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))}
-              className="hidden h-10 w-64 items-center gap-2 rounded-md bg-zinc-900 px-4 text-sm text-zinc-500 shadow-[var(--shadow-stock)] transition-colors hover:text-zinc-300 sm:flex md:w-48 lg:w-64 xl:w-80">
-              <Search size={16} /> Search or jump to…
-              <kbd className="ml-auto rounded border border-zinc-700 px-2 font-sans text-xs text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+              className="hidden h-9 w-64 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-500 shadow-[var(--shadow-stock)] transition-colors hover:text-zinc-300 sm:flex md:w-48 lg:w-64 xl:w-80">
+              <Search size={15} /> Search or jump to…
+              <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>
-            <button type="button" aria-label="Search" onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100 sm:hidden"><Search size={20} aria-hidden="true" /></button>
+            <button type="button" aria-label="Search" onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100 sm:hidden"><Search size={18} aria-hidden="true" /></button>
             <Inbox />
-            <span className="ml-1"><Button variant="secondary" label="Create" icon={<Plus size={16} />} onClick={() => openCreate()} /></span>
+            <span className="ml-1"><Button variant="primary" label="Create" icon={<Plus size={16} />} onClick={() => openCreate()} /></span>
             <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
-        <main id="main" ref={mainRef} tabIndex={-1} onScroll={(e) => setOver(e.currentTarget.scrollTop > 8)} className="scroll-pt-20 pt-16 print:pt-0 flex-1 overflow-y-auto outline-none">
-          <div key={pathname + visit} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-36 pt-4 sm:px-6 lg:px-8">
+        <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
+          <div key={pathname + visit} className="anim-page mx-auto w-full max-w-[1480px] px-4 pb-36 pt-3 sm:px-6 lg:px-8">
           {/* Whatever page is printed or saved as PDF carries the logos. A student report has them already. */}
           {!pathname.endsWith('/report') && <Letterhead printOnly />}
-          <Crumbs className="mb-4 md:hidden" />
+          <Crumbs className="mb-3 md:hidden" />
           {error && (
-            <div role="alert" className="mb-4 flex items-start justify-between gap-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-4 text-sm text-rose-300">
+            <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
               <span>{error}</span>
               <button onClick={clearError} aria-label="Dismiss"><X size={16} /></button>
             </div>
           )}
           {previewing && (
-            <div role="status" data-unsaved className="mb-4 flex flex-wrap print:hidden items-center justify-between gap-4 rounded-lg border border-brand-500/40 bg-brand-500/10 px-4 py-4 text-sm text-zinc-200">
+            <div role="status" data-unsaved className="mb-4 flex flex-wrap print:hidden items-center justify-between gap-3 rounded-lg border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm text-zinc-200">
               <span><strong>Previewing as {memberName(previewing)}</strong>, {members.find((m) => m.id === previewing)?.team || 'no team'}. This is what they see. Changes are switched off.</span>
-              <button onClick={stopPreview} className="btn-primary h-8 px-4 text-xs">Exit preview</button>
+              <button onClick={stopPreview} className="btn-primary h-8 px-3 text-xs">Exit preview</button>
             </div>
           )}
           {loading ? <div role="status" className="flex h-64 items-center justify-center text-zinc-500"><Loader2 className="animate-spin" aria-hidden="true" /><span className="sr-only">Loading</span></div> : closed ? (

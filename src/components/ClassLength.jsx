@@ -13,13 +13,13 @@ const dates = (list) => list.slice(0, 4).map((s) => fmtDate(s.date)).join(', ') 
 export function LengthEffect({ plan, cancel, setCancel }) {
   const { done, doneHours, total, leftHours, ahead, sizes, changes, clashes, surplus, missing } = plan
   return (
-    <div aria-live="polite" className="space-y-4 rounded-lg bg-zinc-800/60 p-4 text-sm text-zinc-300">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="font-display text-xl font-bold tracking-tight text-zinc-100">{ahead ? `${classWord(ahead)} left` : 'No classes left'}</p>
+    <div aria-live="polite" className="space-y-3 rounded-lg bg-zinc-800/60 p-4 text-sm text-zinc-300">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className="font-display text-2xl font-bold tracking-tight text-zinc-100">{ahead ? `${classWord(ahead)} left` : 'No classes left'}</p>
         {ahead > 0 && <p>{sizes.map(([m, n]) => `${n} of ${lengthText(m)}`).join(', ')}</p>}
       </div>
       <p>{doneHours} of {total} hours done in {classWord(done)}, so {leftHours} hours are left. The course becomes {classWord(plan.planned)} in total.</p>
-      <ul className="list-disc space-y-1 pl-4">
+      <ul className="list-disc space-y-1 pl-5">
         {changes.length > 0 && <li>{classWord(changes.length)} already booked {changes.length === 1 ? 'gets' : 'get'} the new end time. The trainer gets one alert.</li>}
         {clashes.length > 0 && <li>The trainer has something else straight after on {dates(clashes)}. {clashes.length === 1 ? 'That class keeps its' : 'Those classes keep their'} length, and the hours are counted that way.</li>}
         {missing > 0 && <li>{classWord(missing)} still to book.</li>}
@@ -65,7 +65,7 @@ export function ClassLength({ enrolment, onClose, onBook }) {
       ) : (
         <form onSubmit={save} className="space-y-4">
           <p className="text-sm text-zinc-400">{course?.name}. Now {classWord(p.planned)}{usual > 0 && ` of ${lengthText(usual)}`}, {p.done} done.</p>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div><label className="label" htmlFor="cl-min">New class length</label><select id="cl-min" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: Number(e.target.value) })}>{lengthsWith(f.minutes, usual).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
             <div><label className="label" htmlFor="cl-from">Starting with</label><select id="cl-from" className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} disabled={!ahead.length}>
               {!ahead.length && <option value={f.from}>The next class</option>}

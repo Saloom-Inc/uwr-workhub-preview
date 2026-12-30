@@ -15,8 +15,8 @@ const day = (iso) => (iso ? fmtDate(iso.slice(0, 10)) : '')
 /** Levels that open every student record. */
 const opensRecords = (r) => r.kind === 'access' && areaOf(r.area)?.records && (['work', 'manage'].includes(r.level) || (r.level === 'view' && r.area !== 'competitions'))
 
-const Steps = ({ g }) => <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-zinc-200">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-const BOX = 'rounded-lg bg-sun/20 p-4'
+const Steps = ({ g }) => <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-zinc-200">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+const BOX = 'rounded-lg bg-sun/20 p-3.5'
 
 /** While a head writes: what WorkHub already does that looks like it, with the steps. */
 function AlreadyThere({ guides, onAccess, onClose }) {
@@ -28,7 +28,7 @@ function AlreadyThere({ guides, onAccess, onClose }) {
         <details key={g.title} open={i === 0} className="mt-2 border-t border-zinc-600/60 pt-2">
           <summary className="min-h-6 cursor-pointer text-sm font-medium text-zinc-100">{g.title}</summary>
           <Steps g={g} />
-          {canFollow(g, myself) ? <Link to={g.to} onClick={onClose} aria-label={`Open it: ${g.title}`} className="mt-2 inline-flex min-h-6 items-center gap-2 text-sm font-medium text-brand-400 underline underline-offset-4">Open it <ArrowRight size={16} aria-hidden="true" /></Link>
+          {canFollow(g, myself) ? <Link to={g.to} onClick={onClose} aria-label={`Open it: ${g.title}`} className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-brand-400 underline underline-offset-4">Open it <ArrowRight size={14} aria-hidden="true" /></Link>
             : g.area && higherLevels(myself, g.area).length ? <button type="button" onClick={() => onAccess(g)} className="mt-2 min-h-6 text-sm font-medium text-brand-400 underline underline-offset-4">You need access to {areaOf(g.area).label}. Ask for it</button>
               : <p className="mt-2 text-sm text-zinc-300">Your job in WorkHub doesn’t open this page.</p>}
         </details>))}
@@ -79,7 +79,7 @@ function RequestForm({ request: r, onClose }) {
             <select id="rq-area" required className="input" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value, level: '' })}><option value="">Choose</option>{areas.map((a) => <option key={a.key} value={a.key}>{a.label}, now: {levelName(a.key, levelOf(myself, a.key)).toLowerCase()}</option>)}</select></div>
           <div><label className="label" htmlFor="rq-level">What you need to do there</label>
             <select id="rq-level" required disabled={!f.area} className="input" value={f.level} onChange={set('level')}><option value="">Choose</option>{levels.map((l) => <option key={l} value={l}>{levelName(f.area, l)}</option>)}</select>
-            {f.level && <p className="mt-2 text-sm text-zinc-400">{levelMeans(f.area, f.level)}</p>}</div>
+            {f.level && <p className="mt-1.5 text-sm text-zinc-400">{levelMeans(f.area, f.level)}</p>}</div>
         </>) : (<>
           <div><label className="label" htmlFor="rq-title">What should WorkHub do</label><input id="rq-title" required maxLength={200} className="input" value={f.title} onChange={set('title')} placeholder="e.g. Export the lead log to Excel" /></div>
           <AlreadyThere guides={guides} onClose={onClose} onAccess={(g) => setF({ ...f, kind: 'access', area: g.area, level: g.need, detail: f.detail || `I need it to: ${f.title}` })} />
@@ -112,8 +112,8 @@ function Decide({ request: r, yes, onClose }) {
     <Modal open title={yes ? 'Approve request' : 'Decline request'} onClose={onClose} width={520}>
       <form onSubmit={submit} className="space-y-4">
         <p className="font-medium text-zinc-100">{r.title}<span className="block text-sm font-normal text-zinc-500">{who?.name}</span></p>
-        {access && yes && <div><label className="label" htmlFor="rq-give">Give {first}</label><select id="rq-give" className="input" value={level} onChange={(e) => setLevel(e.target.value)}>{['own', 'view', 'work', 'manage'].map((l) => <option key={l} value={l}>{levelName(r.area, l)}</option>)}</select><p className="mt-2 text-sm text-zinc-400">{levelMeans(r.area, level)}</p></div>}
-        {yes && opensRecords({ ...r, level }) && <p className="flex gap-2 text-sm text-zinc-200"><ShieldCheck size={16} aria-hidden="true" className="mt-1 shrink-0" />{first} will be able to open every student record, with parents’ phone numbers.</p>}
+        {access && yes && <div><label className="label" htmlFor="rq-give">Give {first}</label><select id="rq-give" className="input" value={level} onChange={(e) => setLevel(e.target.value)}>{['own', 'view', 'work', 'manage'].map((l) => <option key={l} value={l}>{levelName(r.area, l)}</option>)}</select><p className="mt-1.5 text-sm text-zinc-400">{levelMeans(r.area, level)}</p></div>}
+        {yes && opensRecords({ ...r, level }) && <p className="flex gap-2 text-sm text-zinc-200"><ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />{first} will be able to open every student record, with parents’ phone numbers.</p>}
         {yes && <p className="text-sm text-zinc-300">{access ? `${first} gets it as soon as you press Approve. You can change it later on the Access page.` : `It goes on the list to build. ${first} is told now, and again when it is in WorkHub.`}</p>}
         <div><label className="label" htmlFor="rq-answer">{yes ? 'Note (optional)' : `Tell ${first} why (optional)`}</label><textarea id="rq-answer" rows={2} maxLength={1000} className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} /></div>
         {failed && <p role="alert" className="text-sm font-medium text-rose-400">{error || 'That did not save. Try again.'}</p>}
@@ -125,9 +125,9 @@ function Decide({ request: r, yes, onClose }) {
 
 const About = ({ r }) => {
   const Icon = r.kind === 'access' ? KeyRound : Sparkles
-  return <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden="true" />{r.kind === 'access' ? 'Access' : r.area ? `New in ${areaOf(r.area)?.label}` : 'New in the app'}</span>
+  return <span className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden="true" />{r.kind === 'access' ? 'Access' : r.area ? `New in ${areaOf(r.area)?.label}` : 'New in the app'}</span>
 }
-const Title = ({ children, n }) => <h2 className="mb-4 font-display text-xl font-bold tracking-tight">{children}<span className="ml-2 text-sm text-zinc-500">{n}</span></h2>
+const Title = ({ children, n }) => <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{children}<span className="ml-2 text-base text-zinc-500">{n}</span></h2>
 
 function OwnerView({ list }) {
   const { memberName, update, previewing } = useStore()
@@ -138,9 +138,9 @@ function OwnerView({ list }) {
     <section className="mb-8">
       <Title n={waiting.length}>Waiting for you</Title>
       {waiting.length ? <ul className="grid items-start gap-4 lg:grid-cols-2">{waiting.map((r) => (
-        <li key={r.id} id={`item-${r.id}`} className="anim-item panel flex flex-col gap-4 p-4">
-          <div className="flex items-center gap-4 text-sm"><Avatar name={memberName(r.memberId)} size="h-10 w-10" /><span className="min-w-0 flex-1"><span className="block font-medium text-zinc-100">{memberName(r.memberId)}</span><span className="block text-xs text-zinc-500">{day(r.createdAt)}</span></span><span className="text-xs text-zinc-400"><About r={r} /></span></div>
-          <h3 className="font-display text-sm font-bold tracking-tight text-zinc-100">{r.title}</h3>
+        <li key={r.id} id={`item-${r.id}`} className="anim-item panel flex flex-col gap-3 p-5">
+          <div className="flex items-center gap-3 text-sm"><Avatar name={memberName(r.memberId)} size="h-9 w-9" /><span className="min-w-0 flex-1"><span className="block font-medium text-zinc-100">{memberName(r.memberId)}</span><span className="block text-xs text-zinc-500">{day(r.createdAt)}</span></span><span className="text-xs text-zinc-400"><About r={r} /></span></div>
+          <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h3>
           {r.detail && <p className="whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}
           <OwnerHint request={r} />
           <div className="flex gap-2"><button type="button" className="btn-primary" disabled={!!previewing} aria-label={`Approve ${r.title}`} onClick={() => setDeciding([r, true])}><Check size={16} aria-hidden="true" /> Approve</button><button type="button" className="btn-ghost" disabled={!!previewing} aria-label={`Decline ${r.title}`} onClick={() => setDeciding([r, false])}><X size={16} aria-hidden="true" /> Decline</button></div>
@@ -148,11 +148,11 @@ function OwnerView({ list }) {
     </section>
     {building.length > 0 && <section className="mb-8"><Title n={building.length}>Approved, to be built</Title>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{building.map((r) => (
-        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4"><div className="min-w-56 flex-1"><p className="font-medium text-zinc-100">{r.title}</p><p className="text-sm text-zinc-500">{memberName(r.memberId)}, approved {day(r.decidedAt)}</p>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}</div>
+        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4"><div className="min-w-56 flex-1"><p className="font-medium text-zinc-100">{r.title}</p><p className="text-sm text-zinc-500">{memberName(r.memberId)}, approved {day(r.decidedAt)}</p>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}</div>
           <CardButton aria-label={`Take back approval of ${r.title}`} onClick={() => update('requests', r.id, { status: 'New' })}>Take back approval</CardButton></li>))}</ul></section>}
     {done.length > 0 && <section><Title n={done.length}>Decided</Title>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{done.map((r) => (
-        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-4 text-sm"><span className="min-w-56 flex-1"><span className="font-medium text-zinc-100">{r.title}</span><span className="text-zinc-500">, {memberName(r.memberId)}</span></span><span className={r.status === 'Live' ? 'text-emerald-400' : 'text-zinc-500'}>{r.status === 'Live' ? (r.kind === 'access' ? 'Access given' : 'In the app') : 'Declined'} {day(r.liveAt || r.decidedAt)}</span></li>))}</ul></section>}
+        <li key={r.id} id={`item-${r.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 text-sm"><span className="min-w-56 flex-1"><span className="font-medium text-zinc-100">{r.title}</span><span className="text-zinc-500">, {memberName(r.memberId)}</span></span><span className={r.status === 'Live' ? 'text-emerald-400' : 'text-zinc-500'}>{r.status === 'Live' ? (r.kind === 'access' ? 'Access given' : 'In the app') : 'Declined'} {day(r.liveAt || r.decidedAt)}</span></li>))}</ul></section>}
     {deciding && <Decide request={deciding[0]} yes={deciding[1]} onClose={() => setDeciding(null)} />}
   </>)
 }
@@ -169,10 +169,10 @@ function MyRequests({ list, onEdit }) {
   if (!list.length) return <EmptyState text="No requests yet. Press New request and say what you need." />
   return (
     <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{list.map((r) => (
-      <li key={r.id} id={`item-${r.id}`} className="grid gap-x-8 gap-y-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 font-display text-xl font-bold tracking-tight text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
-          {r.status === 'New' && <div className="mt-4 flex gap-2"><CardButton aria-label={`Change ${r.title}`} onClick={() => onEdit(r)}><Pencil size={16} aria-hidden="true" /> Change</CardButton><CardButton aria-label={`Withdraw ${r.title}`} onClick={() => remove('requests', r.id)}><Trash2 size={16} aria-hidden="true" /> Withdraw</CardButton></div>}</div>
-        <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-4 whitespace-pre-line break-words rounded-md bg-zinc-800 px-4 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>
+      <li key={r.id} id={`item-${r.id}`} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
+          {r.status === 'New' && <div className="mt-3 flex gap-2"><CardButton aria-label={`Change ${r.title}`} onClick={() => onEdit(r)}><Pencil size={14} aria-hidden="true" /> Change</CardButton><CardButton aria-label={`Withdraw ${r.title}`} onClick={() => remove('requests', r.id)}><Trash2 size={14} aria-hidden="true" /> Withdraw</CardButton></div>}</div>
+        <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-3 whitespace-pre-line break-words rounded-md bg-zinc-800 px-3 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>
       </li>))}</ul>
   )
 }

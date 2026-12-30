@@ -69,12 +69,12 @@ function Overview() {
         <Stat label="Planned 2 weeks ahead" value={ahead.length} hint={`${ahead.filter((c) => c.status === 'Ready').length} ready`} icon={CalendarDays} tone="text-sky-400" warn={ahead.length < 8} to="/marketing?tab=content" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="anim-item panel p-4">
-          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Which channel brings students?</h2>
+        <section className="anim-item panel p-5">
+          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Which channel brings students?</h2>
           <p className="mb-4 text-xs text-zinc-500">This month: enquiries by channel (bar) and how many became paid students</p>
           {bySource.length === 0 ? <p className="text-sm text-zinc-500">No enquiries this month yet.</p> : (
-            <div className="space-y-2">{bySource.map((x) => (
-              <div key={x.src} className="grid grid-cols-[110px_1fr_90px] items-center gap-4 text-sm">
+            <div className="space-y-2.5">{bySource.map((x) => (
+              <div key={x.src} className="grid grid-cols-[110px_1fr_90px] items-center gap-3 text-sm">
                 <span className="truncate text-zinc-300">{x.src}</span>
                 <div className="h-5 overflow-hidden rounded bg-zinc-800" title={`${x.enquiries} enquiries, ${x.enrolled} enrolled`}><div className="h-full rounded bg-brand-500" style={{ width: `${(x.enquiries / maxSrc) * 100}%` }} /></div>
                 <span className="text-right text-xs tabular-nums text-zinc-400">{x.enquiries}, <span className="font-semibold text-emerald-400">{x.enrolled} paid</span></span>
@@ -82,28 +82,28 @@ function Overview() {
             ))}</div>
           )}
         </section>
-        <section className="anim-item panel p-4">
-          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Focus programs: enquiries vs target</h2>
+        <section className="anim-item panel p-5">
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs: enquiries vs target</h2>
           {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs this month. Sales sets them under Targets.</p> : focus.map((r) => (
-            <Link key={r.program.id} to="/marketing?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-2 hover:bg-white/[0.04]">
+            <Link key={r.program.id} to="/marketing?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
               <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enquiries}/{r.enquiryTarget || '?'}{r.enquiryGap ? <span className="ml-1 text-amber-400">({r.enquiryGap} short)</span> : null}</span></div>
               <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${r.enquiryTarget ? Math.min(100, (r.enquiries / r.enquiryTarget) * 100) : 0}%` }} /></div>
             </Link>
           ))}
         </section>
-        <section className="anim-item panel p-4">
-          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Campaigns: cost per result</h2>
+        <section className="anim-item panel p-5">
+          <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Campaigns: cost per result</h2>
           {campaigns.length === 0 ? <p className="text-sm text-zinc-500">No campaigns yet.</p> : (
             <table className="w-full text-sm"><thead><tr className="text-xs text-zinc-500"><th className="pb-2 text-left font-medium">Campaign</th><th className="pb-2 text-right font-medium">Enquiries</th><th className="pb-2 text-right font-medium">Paid</th><th className="pb-2 text-right font-medium">Per enquiry</th><th className="pb-2 text-right font-medium">Per enrolment</th></tr></thead>
               <tbody>{campaigns.map((c) => { const k = campaignStats(c, leads, adSpend); return (
                 <tr key={c.id} className="border-t border-zinc-800"><td className="py-2 text-zinc-200"><Link to="/marketing?tab=campaigns" className="inline-block min-h-6 hover:underline">{c.name}</Link></td><td className="text-right tabular-nums">{k.enquiries}</td><td className="text-right tabular-nums">{k.enrolled}</td><td className="text-right tabular-nums">{k.cpe == null ? '–' : aed(k.cpe)}</td><td className="text-right tabular-nums">{k.cpen == null ? '–' : aed(k.cpen)}</td></tr>) })}</tbody></table>
           )}
         </section>
-        <section className="anim-item panel p-4">
-          <h2 className="mb-1 font-display text-xl font-bold tracking-tight text-zinc-100">Coming up: before, during, after</h2>
-          <p className="mb-4 text-xs text-zinc-500">Campaigns start 4 weeks before; results go out within 48 hours.</p>
+        <section className="anim-item panel p-5">
+          <h2 className="mb-1 font-display text-base font-bold tracking-tight text-zinc-100">Coming up: before, during, after</h2>
+          <p className="mb-3 text-xs text-zinc-500">Campaigns start 4 weeks before; results go out within 48 hours.</p>
           {upcoming.length === 0 ? <p className="text-sm text-zinc-500">Nothing in the next 6 weeks.</p> : (
-            <ul className="space-y-2">{upcoming.map((a) => (
+            <ul className="space-y-2.5">{upcoming.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="min-w-0"><Link to="/marketing?tab=activities" className="inline-block min-h-6 text-zinc-200 hover:underline">{a.name}</Link><span className="ml-2 text-xs text-zinc-500">{fmtDate(a.startDate)}</span></span>
                 <span className="flex gap-1"><Badge value={a.beforeStatus} /><Badge value={a.duringStatus} /><Badge value={a.afterStatus} /></span>
@@ -127,17 +127,17 @@ function PostCalendar({ rows, open }) {
         const inWeek = rows.filter((r) => mondayOf(r.date) === w)
         return (
           <section key={w} className="anim-item">
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-display text-sm font-bold tracking-tight">{w === now ? 'This week' : w === addDaysIso(now, 7) ? 'Next week' : `Week of ${fmtDate(w)}`}</h3><p className={`text-sm ${inWeek.length < 4 && w >= now ? 'font-medium text-amber-400' : 'text-zinc-500'}`}>{inWeek.length} of 4 posts planned</p></div>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-display text-lg font-bold tracking-tight">{w === now ? 'This week' : w === addDaysIso(now, 7) ? 'Next week' : `Week of ${fmtDate(w)}`}</h3><p className={`text-sm ${inWeek.length < 4 && w >= now ? 'font-medium text-amber-400' : 'text-zinc-500'}`}>{inWeek.length} of 4 posts planned</p></div>
             <ol className="panel grid divide-y divide-zinc-700/70 overflow-hidden lg:grid-cols-7 lg:divide-x lg:divide-y-0">
               {DAY_NAMES.map((name, i) => {
                 const d = addDaysIso(w, i), posts = inWeek.filter((r) => r.date === d)
                 return (
-                  <li key={d} className={`${posts.length ? '' : 'hidden lg:block'} min-w-0 p-4 lg:min-h-36 ${d === t0 ? 'bg-sun/20' : ''}`}>
-                    <p className="mb-2 flex items-baseline gap-2 text-xs text-zinc-500"><span>{name}</span><span className="font-display text-sm font-bold text-zinc-100">{Number(d.slice(8))}</span>{d === t0 && <span>today</span>}</p>
+                  <li key={d} className={`${posts.length ? '' : 'hidden lg:block'} min-w-0 p-3 lg:min-h-36 ${d === t0 ? 'bg-sun/20' : ''}`}>
+                    <p className="mb-2 flex items-baseline gap-1.5 text-xs text-zinc-500"><span>{name}</span><span className="font-display text-base font-bold text-zinc-100">{Number(d.slice(8))}</span>{d === t0 && <span>today</span>}</p>
                     <ul className="space-y-2">{posts.map((r) => (
                       <li key={r.id}><button type="button" onClick={() => open(r)} className="block w-full rounded-md bg-zinc-800 p-2 text-left text-xs transition-colors hover:bg-zinc-700">
-                        <span className="inline-block rounded-full px-2 py-1 text-xs font-medium text-on-sun" style={{ background: CHANNEL_TINT(r.channel) }}>{r.channel}</span>
-                        <span className="my-1 block break-words text-sm font-medium text-zinc-100">{r.topic}</span><span className="block text-zinc-400">{r.status}{r.enquiries ? `, ${r.enquiries} enquiries` : ''}</span></button></li>))}</ul>
+                        <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium text-on-sun" style={{ background: CHANNEL_TINT(r.channel) }}>{r.channel}</span>
+                        <span className="my-1 block break-words text-sm font-medium leading-snug text-zinc-100">{r.topic}</span><span className="block text-zinc-400">{r.status}{r.enquiries ? `, ${r.enquiries} enquiries` : ''}</span></button></li>))}</ul>
                   </li>
                 )
               })}
@@ -160,7 +160,7 @@ function ContentCalendar() {
     <CrudTable collection="mktContent" title="Content calendar" hint="Every post, ad, flyer and school email, planned 2 weeks ahead. At least 4 posts a week; one shows real students." addLabel="Plan content"
       picture={{ label: 'Calendar', show: (list, open) => <PostCalendar rows={list} open={open} /> }}
       rows={rows} defaults={{ date: addDaysIso(t0, 7), channel: 'Instagram', contentType: 'Post', status: 'Idea' }}
-      extra={<select aria-label="Dates shown" value={range} onChange={(e) => setRange(e.target.value)} className="input h-10 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
+      extra={<select aria-label="Dates shown" value={range} onChange={(e) => setRange(e.target.value)} className="input h-9 w-36"><option value="upcoming">From last week</option><option value="all">Everything</option></select>}
       fields={[
         { name: 'topic', label: 'Topic / idea', required: true, full: true },
         { name: 'date', label: 'Date', type: 'date', required: true },
@@ -193,12 +193,12 @@ function Campaigns() {
   return (
     <CrudTable collection="campaigns" title="Campaigns" hint="One per key moment, briefed 4 weeks before. Enquiries and paid students count from leads tagged with the campaign, and spend from the weekly uploads linked to it." addLabel="New campaign"
       picture={{ label: 'Budget and results', show: (list, open) => (
-        <ul className="grid gap-6 lg:grid-cols-2">{list.map((c) => { const k = campaignStats(c, leads, adSpend), over = k.spent > c.budget; return (
-          <li key={c.id} id={`item-${c.id}`} className="anim-item lift panel relative flex flex-col gap-6 p-4">
-            <div className="flex items-start justify-between gap-4"><div><h3><button type="button" onClick={() => open(c)} className="card-open text-left font-display text-xl font-bold tracking-tight text-zinc-100">{c.name}</button></h3><p className="text-sm text-zinc-500">{[c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', ')}</p></div>
+        <ul className="grid gap-5 lg:grid-cols-2">{list.map((c) => { const k = campaignStats(c, leads, adSpend), over = k.spent > c.budget; return (
+          <li key={c.id} id={`item-${c.id}`} className="anim-item lift panel relative flex flex-col gap-5 p-5">
+            <div className="flex items-start justify-between gap-3"><div><h3><button type="button" onClick={() => open(c)} className="card-open text-left font-display text-xl font-bold leading-snug tracking-tight text-zinc-100">{c.name}</button></h3><p className="text-sm text-zinc-500">{[c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', ')}</p></div>
               {c.approved ? <Badge value="Approved" /> : isOps && mayEdit('campaigns') ? <CardButton strong className="relative z-[2]" onClick={() => update('campaigns', c.id, { approved: true })} aria-label={`Approve ${c.name}`}>Approve</CardButton> : <span className="text-xs font-medium text-amber-400">Awaiting Mukhtar</span>}</div>
-            <div><p className="flex justify-between gap-4 text-sm"><span className={`font-medium ${over ? 'text-rose-400' : 'text-zinc-200'}`}>{aed(k.spent)} spent</span><span className="text-zinc-500">of {aed(c.budget)}</span></p><span aria-hidden="true" className="mt-2 block h-3 overflow-hidden rounded-full bg-zinc-700"><span className={`block h-full rounded-full ${over ? 'bg-rose-500' : 'bar-one bg-sun'}`} style={{ width: `${c.budget ? Math.min(100, (k.spent / c.budget) * 100) : 0}%` }} /></span></div>
-            <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-zinc-700/70 pt-4 sm:grid-cols-4">{[['Enquiries', k.enquiries], ['Became paid', k.enrolled], ['Per enquiry', k.cpe == null ? '–' : aed(k.cpe)], ['Per paid student', k.cpen == null ? '–' : aed(k.cpen)]].map(([l, v]) => <div key={l} className="flex flex-col-reverse justify-end"><dt className="text-xs text-zinc-500">{l}</dt><dd className="figure text-xl text-zinc-100">{v}</dd></div>)}</dl>
+            <div><p className="flex justify-between gap-3 text-sm"><span className={`font-medium ${over ? 'text-rose-400' : 'text-zinc-200'}`}>{aed(k.spent)} spent</span><span className="text-zinc-500">of {aed(c.budget)}</span></p><span aria-hidden="true" className="mt-2 block h-3 overflow-hidden rounded-full bg-zinc-700"><span className={`block h-full rounded-full ${over ? 'bg-rose-500' : 'bar-one bg-sun'}`} style={{ width: `${c.budget ? Math.min(100, (k.spent / c.budget) * 100) : 0}%` }} /></span></div>
+            <dl className="mt-auto grid grid-cols-2 gap-3 border-t border-zinc-700/70 pt-4 sm:grid-cols-4">{[['Enquiries', k.enquiries], ['Became paid', k.enrolled], ['Per enquiry', k.cpe == null ? '–' : aed(k.cpe)], ['Per paid student', k.cpen == null ? '–' : aed(k.cpen)]].map(([l, v]) => <div key={l} className="flex flex-col-reverse justify-end"><dt className="text-xs text-zinc-500">{l}</dt><dd className="figure text-xl text-zinc-100">{v}</dd></div>)}</dl>
           </li>) })}</ul>
       ) }}
       rows={[...campaigns].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))} defaults={{ startDate: addDaysIso(today(), 28) }}
@@ -222,8 +222,8 @@ function Campaigns() {
         { key: 'paid', label: 'Paid', render: (c) => campaignStats(c, leads, adSpend).enrolled },
         { key: 'cpe', label: 'Per enquiry', render: (c) => { const k = campaignStats(c, leads, adSpend); return k.cpe == null ? '–' : aed(k.cpe) } },
         { key: 'cpen', label: 'Per enrolment', render: (c) => { const k = campaignStats(c, leads, adSpend); return k.cpen == null ? '–' : aed(k.cpen) } },
-        { key: 'approved', label: 'Brief', render: (c) => (c.approved ? <span className="flex items-center gap-1 text-xs text-emerald-400"><BadgeCheck size={16} /> Approved</span>
-          : isOps && mayEdit('campaigns') ? <button onClick={(e) => { e.stopPropagation(); update('campaigns', c.id, { approved: true }) }} className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Approve</button>
+        { key: 'approved', label: 'Brief', render: (c) => (c.approved ? <span className="flex items-center gap-1 text-xs text-emerald-400"><BadgeCheck size={14} /> Approved</span>
+          : isOps && mayEdit('campaigns') ? <button onClick={(e) => { e.stopPropagation(); update('campaigns', c.id, { approved: true }) }} className="btn h-7 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Approve</button>
             : <span className="text-xs text-amber-400">Awaiting Mukhtar</span>) },
       ]} />
   )
@@ -237,9 +237,9 @@ function Activities() {
     <CrudTable collection="activities" title="Challenges & activities" hint="Before: promote and drive sign-ups. During: live updates and photos (with consent). After: results within 48 hours, website, thank-yous." addLabel="Add activity"
       picture={{ label: 'Stages', show: (list, open) => (
         <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{list.map((a) => (
-          <li key={a.id} className="anim-item relative grid gap-x-6 gap-y-4 p-4 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_6rem]">
-            <div className="flex min-w-0 items-start gap-4">{a.startDate ? <DateLeaf date={a.startDate} /> : <span className="flex w-14 shrink-0 items-center justify-center rounded-md bg-zinc-800 py-4 text-xs text-zinc-400">No date</span>}
-              <div className="min-w-0"><h3><button type="button" onClick={() => open(a)} className="card-open text-left font-display text-xl font-bold tracking-tight text-zinc-100">{a.name}</button></h3><p className="text-sm text-zinc-500">{[a.type, a.programId && pName(a.programId), a.ownerId && memberName(a.ownerId)].filter(Boolean).join(', ')}</p></div></div>
+          <li key={a.id} className="anim-item relative grid gap-x-6 gap-y-4 p-5 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_6rem]">
+            <div className="flex min-w-0 items-start gap-4">{a.startDate ? <DateLeaf date={a.startDate} /> : <span className="flex w-14 shrink-0 items-center justify-center rounded-md bg-zinc-800 py-5 text-xs text-zinc-400">No date</span>}
+              <div className="min-w-0"><h3><button type="button" onClick={() => open(a)} className="card-open text-left font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{a.name}</button></h3><p className="text-sm text-zinc-500">{[a.type, a.programId && pName(a.programId), a.ownerId && memberName(a.ownerId)].filter(Boolean).join(', ')}</p></div></div>
             <PathLine label={`Stages of ${a.name}`} steps={[['Before', 'Promote it', a.beforeStatus], ['During', 'Live updates', a.duringStatus], ['After', 'Results and thank-yous', a.afterStatus]].map(([k, t, st], i, all) => ({ key: k, title: `${k}: ${t.toLowerCase()}`, note: st, state: st === 'Done' ? 'done' : st === 'In progress' ? 'now' : all.slice(0, i).every((x) => x[2] === 'Done') ? 'next' : 'later' }))} />
             <p className="text-sm text-zinc-500 lg:text-right"><span className="figure block text-xl text-zinc-100">{a.enquiries || 0}</span>enquiries, {a.enrolled || 0} paid</p>
           </li>))}</ul>
@@ -298,13 +298,13 @@ function Website() {
             { key: 'status', label: 'Status', render: (w) => <Badge value={w.status} /> },
           ]} />
       </div>
-      <section className="anim-item panel h-fit p-4">
-        <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Monthly health check</h2>
-        <p className="mb-4 text-xs text-zinc-500">Run on the 1st, then log it. Every Thursday: remove past items and send a test enquiry.</p>
+      <section className="anim-item panel h-fit p-5">
+        <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Monthly health check</h2>
+        <p className="mb-3 text-xs text-zinc-500">Run on the 1st, then log it. Every Thursday: remove past items and send a test enquiry.</p>
         <ul className="space-y-2">{HEALTH_CHECK.map((h) => (
-          <li key={h}><label className="flex cursor-pointer items-start gap-2 text-sm text-zinc-300"><input type="checkbox" checked={!!checks[h]} onChange={() => setChecks({ ...checks, [h]: !checks[h] })} className="mt-1 accent-brand-500" />{h}</label></li>
+          <li key={h}><label className="flex cursor-pointer items-start gap-2 text-sm text-zinc-300"><input type="checkbox" checked={!!checks[h]} onChange={() => setChecks({ ...checks, [h]: !checks[h] })} className="mt-0.5 accent-brand-500" />{h}</label></li>
         ))}</ul>
-        <p className="mt-4 text-xs text-zinc-500">{Object.values(checks).filter(Boolean).length}/{HEALTH_CHECK.length} checked</p>
+        <p className="mt-3 text-xs text-zinc-500">{Object.values(checks).filter(Boolean).length}/{HEALTH_CHECK.length} checked</p>
       </section>
     </div>
   )

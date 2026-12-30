@@ -75,19 +75,19 @@ function FolderCard({ f, ix, small, where, onOpen }) {
     <button className={CARD} onClick={() => onOpen(f.id)}>
       <span className="relative block w-full">
         <FolderCover f={f} ix={ix} className={`${small ? 'h-20' : 'h-24'} rounded-t-lg`} />
-        {session && <span aria-hidden="true" className="absolute bottom-3 left-3 flex h-12 min-w-12 items-center justify-center rounded-md bg-zinc-900 px-2 font-display text-xl font-bold text-zinc-100">{session}</span>}
+        {session && <span aria-hidden="true" className="absolute bottom-3 left-3 flex h-11 min-w-11 items-center justify-center rounded-md bg-zinc-900 px-2 font-display text-xl font-bold text-zinc-100">{session}</span>}
       </span>
       <span className="flex w-full flex-1 flex-col gap-1 p-4">
-        <span className="break-words font-display text-sm font-bold tracking-tight text-zinc-100">{f.name}</span>
+        <span className="break-words font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{f.name}</span>
         {where && <span className="text-sm text-zinc-500">{where}</span>}
-        <span className="mt-auto flex items-center gap-2 pt-2 text-xs text-zinc-400"><Folder size={16} aria-hidden="true" />{[some(ix.count(f.id), 'file'), inside > 0 && some(inside, 'folder')].filter(Boolean).join(', ')}</span>
+        <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-zinc-400"><Folder size={13} aria-hidden="true" />{[some(ix.count(f.id), 'file'), inside > 0 && some(inside, 'folder')].filter(Boolean).join(', ')}</span>
       </span>
     </button>
   )
 }
 
 const fileMeta = (f) => [fileKind(f.mime).label, f.modified_at && `changed ${fmtDate(String(f.modified_at).slice(0, 10))}`].filter(Boolean).join(', ')
-const DriveLink = ({ f, children, className }) => <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Open in Drive: ${f.name}`} className={className}><ExternalLink size={16} aria-hidden="true" />{children}</a>
+const DriveLink = ({ f, children, className }) => <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Open in Drive: ${f.name}`} className={className}><ExternalLink size={15} aria-hidden="true" />{children}</a>
 
 function FileCard({ f, where, onOpen }) {
   return (
@@ -100,15 +100,15 @@ function FileCard({ f, where, onOpen }) {
           {where && <span className="text-xs text-zinc-500">{where}</span>}
         </span>
       </button>
-      <DriveLink f={f} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100" />
+      <DriveLink f={f} className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100" />
     </div>
   )
 }
 
 function FileRow({ f, where, onOpen }) {
   return (
-    <div className="cover-host flex items-center gap-4 px-4 py-4">
-      <FileArt mime={f.mime} className="h-12 w-16 shrink-0 rounded-md" />
+    <div className="cover-host flex items-center gap-3 px-4 py-3">
+      <FileArt mime={f.mime} className="h-11 w-16 shrink-0 rounded-md" />
       <button className="min-w-0 flex-1 rounded text-left hover:underline" onClick={() => onOpen(f)}>
         <span className="block break-words font-medium leading-snug text-zinc-100">{f.name}</span>
         <span className="block text-xs text-zinc-500">{[fileMeta(f), where].filter(Boolean).join(', ')}</span>
@@ -128,9 +128,9 @@ function Files({ files, title, view, setView, where, onOpen }) {
   if (!files.length) return null
   return (
     <section>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
-        <div className="flex max-w-full flex-wrap items-center gap-4">
+        <div className="flex max-w-full flex-wrap items-center gap-3">
         {files.length > 6 && kinds.length > 1 && <Pills label="Kind of file" value={picked} onChange={setKind} options={[['', 'All', files.length], ...kinds.map((k) => [k, k, files.filter((f) => fileKind(f.mime).label === k).length])]} />}
         <Pills label="Show files as" value={view} onChange={setView} options={[['cards', 'Cards'], ['list', 'List']]} />
         </div>
@@ -143,7 +143,7 @@ function Files({ files, title, view, setView, where, onOpen }) {
   )
 }
 
-const Loading = () => <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" /> Loading the library</p>
+const Loading = () => <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Loading the library</p>
 const Folders = ({ id, children }) => <ul key={id} className={GRID}><AnimatePresence mode="popLayout">{children}</AnimatePresence></ul>
 
 export default function ContentLibrary() {
@@ -271,24 +271,24 @@ export default function ContentLibrary() {
   return (
     <>
       {here && <>
-        <button className="btn-ghost -ml-4 mb-2" onClick={() => { setQ(''); if (trail.length > (only ? 2 : 1)) go(trail[trail.length - 2].id); else setFolderId('') }}><ArrowLeft size={16} aria-hidden="true" /> {trail.length > (only ? 2 : 1) ? trail[trail.length - 2].name : 'All content'}</button>
-        <header key={here.id} className="cover-host anim-item relative mb-6 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
+        <button className="btn-ghost -ml-3 mb-2" onClick={() => { setQ(''); if (trail.length > (only ? 2 : 1)) go(trail[trail.length - 2].id); else setFolderId('') }}><ArrowLeft size={15} aria-hidden="true" /> {trail.length > (only ? 2 : 1) ? trail[trail.length - 2].name : 'All content'}</button>
+        <header key={here.id} className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
           <FolderCover f={here} ix={ix} align="xMaxYMid" className="h-32 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
-          <div className="relative flex flex-col justify-end px-6 py-6 sm:px-8 md:min-h-48 md:w-[58%]">
+          <div className="relative flex flex-col justify-end px-6 py-6 sm:px-9 md:min-h-48 md:w-[58%]">
             {ix.kindOf(here) && <p className="text-sm font-medium text-inherit">{ix.kindOf(here).label}</p>}
-            <h1 className="mt-1 break-words font-display text-3xl font-bold tracking-tight text-balance text-inherit">{here.name}</h1>
+            <h1 className="mt-1 break-words font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-4xl">{here.name}</h1>
             <p className="mt-2 text-sm text-inherit">{[some(ix.count(here.id), 'file'), ix.folders(here.id).length > 0 && some(ix.folders(here.id).length, 'folder')].filter(Boolean).join(', ')}</p>
           </div>
         </header>
         {trail.length > 2 && <nav aria-label="Folder" className="mb-4 flex flex-wrap items-center gap-1 text-sm">
-          {trail.slice(only ? 1 : 0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button className="rounded px-1 py-1 text-zinc-400 hover:underline" onClick={() => go(p.id)}>{p.name}</button><ChevronRight size={16} aria-hidden="true" className="text-zinc-500" /></span>)}
+          {trail.slice(only ? 1 : 0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button className="rounded px-1 py-1 text-zinc-400 hover:underline" onClick={() => go(p.id)}>{p.name}</button><ChevronRight size={14} aria-hidden="true" className="text-zinc-500" /></span>)}
           <span aria-current="page" className="px-1 text-zinc-300">{here.name}</span>
         </nav>}
       </>}
-      {sources.length > 0 && <div className="mb-6 flex flex-wrap items-center gap-4">
+      {sources.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3">
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search all files</span>
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
           <input aria-label="Search all files" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all files" className="input h-10 rounded-full pl-10" />
         </label>
         {tabs && <Pills label="Level" value={on?.id ?? ''} onChange={setGroup} options={[['', 'All', allCards], ...groups.map((g) => [g.id, label(g), ix.folders(g.id).length])]} />}
@@ -302,7 +302,7 @@ export default function ContentLibrary() {
 
       {!sources.length ? (
         <div className="panel flex flex-col items-start gap-4 p-6">
-          <span className="flex h-14 w-14 items-center justify-center rounded-md text-on-sun" style={{ background: '#ffcf45' }}><FolderPlus size={24} aria-hidden="true" /></span>
+          <span className="flex h-14 w-14 items-center justify-center rounded-md text-on-sun" style={{ background: '#ffcf45' }}><FolderPlus size={26} aria-hidden="true" /></span>
           <div className="max-w-xl">
             <h2 className="font-display text-xl font-bold tracking-tight">Bring your Drive content here</h2>
             <p className="mt-1 text-sm text-zinc-400">{manage ? 'Choose the Google Drive folder that holds your teaching content. Everyone who teaches can then browse, search and open it from this page.' : 'The head of content has not added the Drive folder yet.'}</p>
@@ -314,9 +314,9 @@ export default function ContentLibrary() {
       <Modal open={!!open} title={open?.name ?? ''} onClose={() => setOpen(null)} width={960}>
         {open && <>
           {live ? <iframe title={open.name} src={viewer(open)} allow="fullscreen" className="aspect-[4/3] w-full rounded-lg border-0 bg-zinc-800" /> : <p className="flex aspect-[2/1] items-center justify-center rounded-lg bg-zinc-800 p-6 text-center text-sm text-zinc-400">The file shows here on the live site.</p>}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-zinc-400">Nothing showing? Sign in to Google with the account that can open this file.</p>
-            <a href={open.url} target="_blank" rel="noreferrer" className="btn-primary"><ExternalLink size={16} aria-hidden="true" /> Open in Drive</a>
+            <a href={open.url} target="_blank" rel="noreferrer" className="btn-primary"><ExternalLink size={15} aria-hidden="true" /> Open in Drive</a>
           </div>
         </>}
       </Modal>
@@ -336,8 +336,8 @@ function SourceTools({ s, manage, busy, run }) {
         <button className="btn-ghost text-rose-400" disabled={!!busy} onClick={() => run('remove', s)}>Yes, remove</button>
         <button className="btn-ghost" onClick={() => setSure(false)}>Keep</button>
       </> : <>
-        <button className="btn-ghost" disabled={!!busy} onClick={() => run('refresh', s)}><RefreshCw size={16} aria-hidden="true" className={busy === `refresh${s.id}` ? 'animate-spin' : ''} /> Check for new files</button>
-        <button className="btn-ghost" aria-label={`Remove ${s.name} from the library`} disabled={!!busy} onClick={() => setSure(true)}><Unplug size={16} aria-hidden="true" /></button>
+        <button className="btn-ghost" disabled={!!busy} onClick={() => run('refresh', s)}><RefreshCw size={15} aria-hidden="true" className={busy === `refresh${s.id}` ? 'animate-spin' : ''} /> Check for new files</button>
+        <button className="btn-ghost" aria-label={`Remove ${s.name} from the library`} disabled={!!busy} onClick={() => setSure(true)}><Unplug size={15} aria-hidden="true" /></button>
       </>)}
     </div>
   )
@@ -359,12 +359,12 @@ function AddFolder({ email, live, onClose, onDone }) {
   }
   return (
     <Modal open title="Add Drive folder" onClose={busy ? () => {} : onClose}>
-      {!st ? <p role="status" className="flex items-center gap-2 py-4 text-sm text-zinc-500"><Loader2 size={16} className="animate-spin" /> Checking your Google account</p> : !st.content ? (
+      {!st ? <p role="status" className="flex items-center gap-2 py-4 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Checking your Google account</p> : !st.content ? (
         <div className="space-y-4">
           <p className="text-sm text-zinc-300">First, let WorkHub read your Drive files. Choose <b>{email || 'your work account'}</b> on the Google page and tick every box.</p>
           <p className="text-sm text-zinc-500">WorkHub lists the folder you add next and opens the course overview files to fill in the course sheets. It cannot change or delete anything in Drive.</p>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
-          <div className="flex justify-end"><button className="btn-primary" disabled={busy} onClick={connect}>{busy && <Loader2 size={16} className="animate-spin" />} Connect Google</button></div>
+          <div className="flex justify-end"><button className="btn-primary" disabled={busy} onClick={connect}>{busy && <Loader2 size={15} className="animate-spin" />} Connect Google</button></div>
         </div>
       ) : (
         <form onSubmit={add} className="space-y-4">
@@ -374,9 +374,9 @@ function AddFolder({ email, live, onClose, onDone }) {
             <p className="mt-2 text-sm text-zinc-500">The folder must be shared with {st.google_email}. Add only the main folder. Every folder and file inside comes with it.</p>
           </div>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
-          <div className="flex items-center justify-end gap-4">
+          <div className="flex items-center justify-end gap-3">
             {busy && <span role="status" className="text-sm text-zinc-500">Reading the folder, this can take a minute or two</span>}
-            <button className="btn-primary" disabled={busy || !url.trim()}>{busy && <Loader2 size={16} className="animate-spin" />} Add folder</button>
+            <button className="btn-primary" disabled={busy || !url.trim()}>{busy && <Loader2 size={15} className="animate-spin" />} Add folder</button>
           </div>
         </form>
       )}
