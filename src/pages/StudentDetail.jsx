@@ -35,7 +35,7 @@ function ClassTrack({ done, booked, planned }) {
   const n = Math.min(Math.max(planned, done), 40)
   return (
     <div aria-hidden="true" className="mt-4 flex flex-wrap gap-1.5">
-      {Array.from({ length: n }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < done ? 'bar-grow bg-brand-500' : i < done + booked ? 'bg-sun ring-1 ring-inset ring-black/20' : 'bg-zinc-700'}`} style={{ animationDelay: `${i * 35}ms` }} />)}
+      {Array.from({ length: n }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < done ? 'bar-grow bg-brand-500' : i < done + booked ? 'bar-sun bg-sun ring-1 ring-inset ring-black/20' : 'bg-zinc-700'}`} style={{ animationDelay: `${i * 35}ms` }} />)}
     </div>
   )
 }

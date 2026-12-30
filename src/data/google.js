@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { Say } from '../../supabase/functions/wh-leads/read.js'
 
 // Per-person Google Calendar and Drive. Google only hands out a refresh token on an OAuth sign-in that asks
 // for offline access, so "Connect" signs in with Google again (same account) and the token is handed to the
@@ -11,9 +12,9 @@ export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events ht
 const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
 const BACK = 'wh-google-back'
 
-export async function connectGoogle({ content = false, email = '' } = {}) {
+export async function connectGoogle({ content = false, email = '', back = content ? '/content' : '/integrations' } = {}) {
   localStorage.setItem(FLAG, String(Date.now()))
-  localStorage.setItem(BACK, content ? '/content' : '/integrations')
+  localStorage.setItem(BACK, back)
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -58,3 +59,12 @@ const call = (fn) => async (job, more = {}) => {
 
 export const googleCall = call('wh-google')
 export const contentCall = call('wh-content')
+export const leadsCall = call('wh-leads')
+/** The same look at a sheet on a site with sample data: netlify/functions/sheet.mjs, only for sheets that anyone with the link can open. */
+export async function openSheet(url) {
+  const r = await fetch('/api/sheet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) }).catch(() => null)
+  const j = await r?.json().catch(() => null)
+  if (!j) throw new Say('Sheet links can’t be read here. Upload a downloaded copy instead.')
+  if (!r.ok) throw new Say(j.error?.startsWith('This sheet is private') ? 'This sheet is private, and this test site has no Google login. Open the sheet to anyone with the link, or upload a downloaded copy.' : j.error || 'The sheet could not be read.')
+  return j
+}

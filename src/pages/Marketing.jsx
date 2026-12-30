@@ -2,18 +2,24 @@
 // Built from the UWR Marketing Team weekly operating guide. Success = enquiries that become paid students.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck } from 'lucide-react'
+import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck, Coins, FileSpreadsheet } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, DateLeaf } from '../components/ui'
 import { CardButton } from '../components/ui/card'
 import { PathLine } from '../components/Tracks'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
-import { MKT_CHANNELS, MKT_CONTENT_TYPES, MKT_CONTENT_STATUSES, WEB_CHANGES, WEB_STATUSES, ACTIVITY_TYPES, STAGE_STATUSES, LEAD_SOURCES } from '../data/constants'
+import LeadSheets from '../components/LeadSheets'
+import LeadSources, { AdSpend } from '../components/LeadSources'
+import { campaignSpent, leadCosts } from '../data/leadSources'
+import { MKT_CHANNELS, MKT_CONTENT_TYPES, MKT_CONTENT_STATUSES, WEB_CHANGES, WEB_STATUSES, ACTIVITY_TYPES, STAGE_STATUSES, LEAD_CHANNELS } from '../data/constants'
 import { DAY_NAMES, today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { aed, isEnrolled, leadStats, monthStart, nextMonth, targetRows, weekRange } from '../data/growth'
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: BarChart3 },
+  { key: 'cost', label: 'Leads and cost', icon: Coins },
+  { key: 'sheets', label: 'Lead sheets', icon: FileSpreadsheet },
+  { key: 'spend', label: 'Weekly spend', icon: Wallet },
   { key: 'targets', label: 'Targets', icon: Target },
   { key: 'content', label: 'Content calendar', icon: CalendarDays },
   { key: 'campaigns', label: 'Campaigns', icon: Megaphone },
@@ -25,26 +31,29 @@ const TABS = [
 const HEALTH_CHECK = ['No past events, expired offers or old dates', 'Every link and button works (WhatsApp, forms, social)', 'Fast on a phone; images compressed', 'Program details, ages and schedules match Sales', 'No typos, placeholder text or duplicate pages', 'Recent photos, every student has parent consent', 'Contact details and location correct', 'Enquiry form tested end to end']
 
 /** Enquiries and enrolments a campaign brought in, from leads tagged with it. */
-const campaignStats = (c, leads) => {
+const campaignStats = (c, leads, adSpend) => {
+  const spent = campaignSpent(c, adSpend)
   const mine = leads.filter((l) => l.campaignId === c.id)
   const enrolled = mine.filter(isEnrolled).length
-  return { enquiries: mine.length, enrolled, cpe: mine.length ? c.spent / mine.length : null, cpen: enrolled ? c.spent / enrolled : null }
+  return { spent, enquiries: mine.length, enrolled, cpe: mine.length && spent ? spent / mine.length : null, cpen: enrolled && spent ? spent / enrolled : null }
 }
 
 function Overview() {
-  const { leads, programs, targets, mktContent, campaigns, activities } = useStore()
+  const { leads, programs, targets, mktContent, campaigns, activities, adSpend } = useStore()
   const t0 = today(), month = monthStart(t0), to = nextMonth(month)
   const s = leadStats(leads, month, to)
   const rows = targetRows(programs, targets, leads, month)
   const focus = rows.filter((r) => r.focus)
   const enquiryTarget = focus.reduce((n, r) => n + r.enquiryTarget, 0)
-  const spent = campaigns.filter((c) => (c.startDate || '') < to && (!c.endDate || c.endDate >= month)).reduce((n, c) => n + c.spent, 0)
+  const spent = campaigns.filter((c) => (c.startDate || '') < to && (!c.endDate || c.endDate >= month)).reduce((n, c) => n + campaignSpent(c, adSpend), 0)
+  // Once ad spend is uploaded, the card shows real spend and cost for the last 4 weeks.
+  const four = leadCosts({ leads, adSpend, from: addDaysIso(mondayOf(t0), -21), to: addDaysIso(mondayOf(t0), 7) }).all
   const wk = mondayOf(t0), wkEnd = addDaysIso(wk, 7)
   const weekPosts = mktContent.filter((c) => c.date >= wk && c.date < wkEnd)
   const published = weekPosts.filter((c) => c.status === 'Published').length
   const ahead = mktContent.filter((c) => c.date > t0 && c.date <= addDaysIso(t0, 14))
-  const bySource = LEAD_SOURCES.map((src) => {
-    const mine = leads.filter((l) => l.source === src)
+  const bySource = LEAD_CHANNELS.map((src) => {
+    const mine = leads.filter((l) => l.channel === src)
     return { src, enquiries: mine.filter((l) => l.enquiryDate >= month && l.enquiryDate < to).length, enrolled: mine.filter((l) => isEnrolled(l) && l.closedDate >= month && l.closedDate < to).length }
   }).filter((x) => x.enquiries || x.enrolled).sort((a, b) => b.enrolled - a.enrolled || b.enquiries - a.enquiries)
   const maxSrc = Math.max(1, ...bySource.map((x) => x.enquiries))
@@ -54,14 +63,15 @@ function Overview() {
       <div className="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Stat label="Enquiries this month" value={s.enquiries} hint={enquiryTarget ? `Target ${enquiryTarget} for focus programs` : 'Set targets with Sales'} icon={Inbox} tone="text-brand-400" to="/sales?tab=leads&status=all" />
         <Stat label="Became paid students" value={s.enrolled} hint="From the Sales lead log" icon={CheckCircle2} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
-        <Stat label="Campaign spend" value={aed(spent)} hint={s.enquiries ? `${aed(spent / s.enquiries)} per enquiry` : 'No enquiries yet'} icon={Wallet} tone="text-amber-400" to="/marketing?tab=campaigns" />
+        {adSpend.length > 0 ? <Stat label="Ad spend, last 4 weeks" value={aed(four.spend)} hint={four.perLead == null ? 'No leads to set it against' : `${aed(four.perLead)} per lead`} icon={Wallet} tone="text-amber-400" to="/marketing?tab=cost" />
+          : <Stat label="Campaign spend" value={aed(spent)} hint={s.enquiries ? `${aed(spent / s.enquiries)} per enquiry` : 'No enquiries yet'} icon={Wallet} tone="text-amber-400" to="/marketing?tab=campaigns" />}
         <Stat label="Posts this week" value={`${published}/${weekPosts.length}`} hint="Standard: at least 4 a week" icon={Send} tone="text-violet-400" warn={weekPosts.length < 4} to="/marketing?tab=content" />
         <Stat label="Planned 2 weeks ahead" value={ahead.length} hint={`${ahead.filter((c) => c.status === 'Ready').length} ready`} icon={CalendarDays} tone="text-sky-400" warn={ahead.length < 8} to="/marketing?tab=content" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="anim-item panel p-5">
           <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Which channel brings students?</h2>
-          <p className="mb-4 text-xs text-zinc-500">This month: enquiries by source (bar) and how many became paid students</p>
+          <p className="mb-4 text-xs text-zinc-500">This month: enquiries by channel (bar) and how many became paid students</p>
           {bySource.length === 0 ? <p className="text-sm text-zinc-500">No enquiries this month yet.</p> : (
             <div className="space-y-2.5">{bySource.map((x) => (
               <div key={x.src} className="grid grid-cols-[110px_1fr_90px] items-center gap-3 text-sm">
@@ -85,7 +95,7 @@ function Overview() {
           <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Campaigns: cost per result</h2>
           {campaigns.length === 0 ? <p className="text-sm text-zinc-500">No campaigns yet.</p> : (
             <table className="w-full text-sm"><thead><tr className="text-xs text-zinc-500"><th className="pb-2 text-left font-medium">Campaign</th><th className="pb-2 text-right font-medium">Enquiries</th><th className="pb-2 text-right font-medium">Paid</th><th className="pb-2 text-right font-medium">Per enquiry</th><th className="pb-2 text-right font-medium">Per enrolment</th></tr></thead>
-              <tbody>{campaigns.map((c) => { const k = campaignStats(c, leads); return (
+              <tbody>{campaigns.map((c) => { const k = campaignStats(c, leads, adSpend); return (
                 <tr key={c.id} className="border-t border-zinc-800"><td className="py-2 text-zinc-200"><Link to="/marketing?tab=campaigns" className="inline-block min-h-6 hover:underline">{c.name}</Link></td><td className="text-right tabular-nums">{k.enquiries}</td><td className="text-right tabular-nums">{k.enrolled}</td><td className="text-right tabular-nums">{k.cpe == null ? '–' : aed(k.cpe)}</td><td className="text-right tabular-nums">{k.cpen == null ? '–' : aed(k.cpen)}</td></tr>) })}</tbody></table>
           )}
         </section>
@@ -177,17 +187,17 @@ function ContentCalendar() {
 }
 
 function Campaigns() {
-  const { campaigns, leads, programs, isOps, update, mayEdit } = useStore()
+  const { campaigns, leads, programs, adSpend, isOps, update, mayEdit } = useStore()
   const { programOpts } = useOptions()
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? '–'
   return (
-    <CrudTable collection="campaigns" title="Campaigns" hint="One per key moment, briefed 4 weeks before. Enquiries and paid students count from leads tagged with the campaign." addLabel="New campaign"
+    <CrudTable collection="campaigns" title="Campaigns" hint="One per key moment, briefed 4 weeks before. Enquiries and paid students count from leads tagged with the campaign, and spend from the weekly uploads linked to it." addLabel="New campaign"
       picture={{ label: 'Budget and results', show: (list, open) => (
-        <ul className="grid gap-5 lg:grid-cols-2">{list.map((c) => { const k = campaignStats(c, leads), over = c.spent > c.budget; return (
+        <ul className="grid gap-5 lg:grid-cols-2">{list.map((c) => { const k = campaignStats(c, leads, adSpend), over = k.spent > c.budget; return (
           <li key={c.id} className="anim-item lift panel relative flex flex-col gap-5 p-5">
             <div className="flex items-start justify-between gap-3"><div><h3><button type="button" onClick={() => open(c)} className="card-open text-left font-display text-xl font-bold leading-snug tracking-tight text-zinc-100">{c.name}</button></h3><p className="text-sm text-zinc-500">{[c.programId && pName(c.programId), `${c.startDate ? fmtDate(c.startDate) : '?'} – ${c.endDate ? fmtDate(c.endDate) : '?'}`].filter(Boolean).join(', ')}</p></div>
               {c.approved ? <Badge value="Approved" /> : isOps && mayEdit('campaigns') ? <CardButton strong className="relative z-[2]" onClick={() => update('campaigns', c.id, { approved: true })} aria-label={`Approve ${c.name}`}>Approve</CardButton> : <span className="text-xs font-medium text-amber-400">Awaiting Mukhtar</span>}</div>
-            <div><p className="flex justify-between gap-3 text-sm"><span className={`font-medium ${over ? 'text-rose-400' : 'text-zinc-200'}`}>{aed(c.spent)} spent</span><span className="text-zinc-500">of {aed(c.budget)}</span></p><span aria-hidden="true" className="mt-2 block h-3 overflow-hidden rounded-full bg-zinc-700"><span className={`block h-full rounded-full ${over ? 'bg-rose-500' : 'bg-sun'}`} style={{ width: `${c.budget ? Math.min(100, (c.spent / c.budget) * 100) : 0}%` }} /></span></div>
+            <div><p className="flex justify-between gap-3 text-sm"><span className={`font-medium ${over ? 'text-rose-400' : 'text-zinc-200'}`}>{aed(k.spent)} spent</span><span className="text-zinc-500">of {aed(c.budget)}</span></p><span aria-hidden="true" className="mt-2 block h-3 overflow-hidden rounded-full bg-zinc-700"><span className={`block h-full rounded-full ${over ? 'bg-rose-500' : 'bar-one bg-sun'}`} style={{ width: `${c.budget ? Math.min(100, (k.spent / c.budget) * 100) : 0}%` }} /></span></div>
             <dl className="mt-auto grid grid-cols-2 gap-3 border-t border-zinc-700/70 pt-4 sm:grid-cols-4">{[['Enquiries', k.enquiries], ['Became paid', k.enrolled], ['Per enquiry', k.cpe == null ? '–' : aed(k.cpe)], ['Per paid student', k.cpen == null ? '–' : aed(k.cpen)]].map(([l, v]) => <div key={l} className="flex flex-col-reverse justify-end"><dt className="text-xs text-zinc-500">{l}</dt><dd className="figure text-xl text-zinc-100">{v}</dd></div>)}</dl>
           </li>) })}</ul>
       ) }}
@@ -200,18 +210,18 @@ function Campaigns() {
         { name: 'startDate', label: 'Start', type: 'date' },
         { name: 'endDate', label: 'End', type: 'date' },
         { name: 'budget', label: 'Budget (AED)', type: 'number' },
-        { name: 'spent', label: 'Spent (AED)', type: 'number' },
+        { name: 'spent', label: 'Spent (AED), used until weekly spend is uploaded', type: 'number' },
         { name: 'notes', label: 'Message, offer and notes', type: 'textarea' },
       ]}
       columns={[
         { key: 'name', label: 'Campaign', main: true, render: (c) => <span className="font-medium text-zinc-200">{c.name}</span> },
         { key: 'programId', label: 'Program', render: (c) => <span className="text-xs">{pName(c.programId)}</span> },
         { key: 'dates', label: 'Dates', render: (c) => <span className="text-xs">{c.startDate ? fmtDate(c.startDate) : '?'} – {c.endDate ? fmtDate(c.endDate) : '?'}</span> },
-        { key: 'budget', label: 'Spent / budget', render: (c) => <span className={c.spent > c.budget ? 'font-medium text-rose-400' : ''}>{aed(c.spent)} / {aed(c.budget)}</span> },
-        { key: 'enq', label: 'Enquiries', render: (c) => campaignStats(c, leads).enquiries },
-        { key: 'paid', label: 'Paid', render: (c) => campaignStats(c, leads).enrolled },
-        { key: 'cpe', label: 'Per enquiry', render: (c) => { const k = campaignStats(c, leads); return k.cpe == null ? '–' : aed(k.cpe) } },
-        { key: 'cpen', label: 'Per enrolment', render: (c) => { const k = campaignStats(c, leads); return k.cpen == null ? '–' : aed(k.cpen) } },
+        { key: 'budget', label: 'Spent / budget', render: (c) => { const spent = campaignSpent(c, adSpend); return <span className={spent > c.budget ? 'font-medium text-rose-400' : ''}>{aed(spent)} / {aed(c.budget)}</span> } },
+        { key: 'enq', label: 'Enquiries', render: (c) => campaignStats(c, leads, adSpend).enquiries },
+        { key: 'paid', label: 'Paid', render: (c) => campaignStats(c, leads, adSpend).enrolled },
+        { key: 'cpe', label: 'Per enquiry', render: (c) => { const k = campaignStats(c, leads, adSpend); return k.cpe == null ? '–' : aed(k.cpe) } },
+        { key: 'cpen', label: 'Per enrolment', render: (c) => { const k = campaignStats(c, leads, adSpend); return k.cpen == null ? '–' : aed(k.cpen) } },
         { key: 'approved', label: 'Brief', render: (c) => (c.approved ? <span className="flex items-center gap-1 text-xs text-emerald-400"><BadgeCheck size={14} /> Approved</span>
           : isOps && mayEdit('campaigns') ? <button onClick={(e) => { e.stopPropagation(); update('campaigns', c.id, { approved: true }) }} className="btn h-7 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5">Approve</button>
             : <span className="text-xs text-amber-400">Awaiting Mukhtar</span>) },
@@ -301,7 +311,7 @@ function Website() {
 }
 
 export default function Marketing() {
-  const { leads, mktContent, sees } = useStore()
+  const { leads, mktContent, adSpend, sees } = useStore()
   // Numbers, targets and campaigns are for people who see all of Marketing.
   const tabs = TABS.filter((t) => sees('marketing') || ['content', 'activities', 'website', 'actions'].includes(t.key))
   const [tab, setTab] = useTab(tabs)
@@ -312,7 +322,8 @@ export default function Marketing() {
     const wk = leads.filter((l) => l.enquiryDate >= from && l.enquiryDate < to)
     const by = (src) => wk.filter((l) => src.includes(l.source)).length
     const posts = mktContent.filter((c) => c.date >= from && c.date < to)
-    return { enquiries: s.enquiries, instagram: by(['Instagram', 'Facebook']), whatsapp: by(['WhatsApp']), website: by(['Website']), schools: by(['School partner']), other: by(['Referral', 'Walk-in', 'Event', 'Other']),
+    const { spend, perLead } = leadCosts({ leads, adSpend, from, to }).all
+    return { spend, perLead: perLead ?? 0, enquiries: s.enquiries, instagram: by(['Instagram', 'Facebook']), whatsapp: by(['WhatsApp']), website: by(['Website']), google: by(['Google Ads']), schools: by(['School partner']), other: by(['Referral', 'Walk-in', 'Event', 'Other']),
       enrolled: wk.filter(isEnrolled).length, planned: posts.length, published: posts.filter((c) => c.status === 'Published').length }
   }
   return (
@@ -320,14 +331,17 @@ export default function Marketing() {
       <PageHeader title="Marketing" subtitle="Bring in enough good enquiries for every program's target. Success is enquiries that become paid students, not likes." />
       <Tabs tabs={tabs} tab={tab} setTab={setTab} />
       {tab === 'overview' && <Overview />}
+      {tab === 'cost' && <LeadSources />}
+      {tab === 'sheets' && <LeadSheets />}
+      {tab === 'spend' && <AdSpend />}
       {tab === 'targets' && <TargetsTable mode="marketing" month={month} setMonth={setMonth} />}
       {tab === 'content' && <ContentCalendar />}
       {tab === 'campaigns' && <Campaigns />}
       {tab === 'activities' && <Activities />}
       {tab === 'website' && <Website />}
       {tab === 'report' && <WeeklyReportPanel team="Marketing" numbersFor={numbersFor}
-        numberLabels={[['enquiries', 'Total enquiries'], ['instagram', 'Instagram / Facebook'], ['whatsapp', 'WhatsApp'], ['website', 'Website'], ['schools', 'School partners'], ['other', 'Referral / other'], ['enrolled', 'Enrolled from these'], ['published', 'Posts published'], ['planned', 'Posts planned']]}
-        questions={[['spend', 'Spend this week (AED)', 1], ['best', 'Best result'], ['didnt', "What didn't work"], ['test', "This week's test and what it showed"], ['sales', 'What Sales said about lead quality'], ['need', 'What you need from Mukhtar']]} />}
+        numberLabels={[['enquiries', 'Total enquiries'], ['instagram', 'Instagram / Facebook'], ['whatsapp', 'WhatsApp'], ['website', 'Website'], ['google', 'Google Ads'], ['schools', 'School partners'], ['other', 'Referral / other'], ['enrolled', 'Enrolled from these'], ['spend', 'Ad spend', aed], ['perLead', 'Cost per lead', aed], ['published', 'Posts published'], ['planned', 'Posts planned']]}
+        questions={[['spend', 'Notes on this week’s spend', 1], ['best', 'Best result'], ['didnt', "What didn't work"], ['test', "This week's test and what it showed"], ['sales', 'What Sales said about lead quality'], ['need', 'What you need from Mukhtar']]} />}
       {tab === 'actions' && <ActionsPanel team="Marketing" />}
     </>
   )

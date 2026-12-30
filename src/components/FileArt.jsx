@@ -1,7 +1,7 @@
 // Pictures for the content library: one drawing per kind of file, and a shelf for a folder of courses.
 // Same idea as the course covers: the parts move when the card is hovered (.cover-host in index.css).
 /* eslint-disable react-refresh/only-export-components */
-const C = { sun: '#ffcf45', tomato: '#ea5338', blue: '#2f6fed', sky: '#8ccbf5', leaf: '#0a7a4c', mint: '#8fe0b8', night: '#142f3f', pine: '#0b3a2a', lilac: '#c3b3f5', plum: '#35215f', peach: '#ffab7a', pink: '#f8c6dc', white: '#ffffff', line: '#d9e4dc' }
+const C = { sun: 'var(--art-sun)', tomato: 'var(--art-tomato)', blue: 'var(--art-blue)', sky: 'var(--art-sky)', leaf: 'var(--art-leaf)', mint: 'var(--art-mint)', night: 'var(--art-night)', pine: 'var(--art-pine)', lilac: 'var(--art-lilac)', plum: 'var(--art-plum)', peach: 'var(--art-peach)', pink: 'var(--art-pink)', white: '#ffffff', line: '#d9e4dc' }
 const move = (x, y, r = 0) => ({ '--to': `translate(${x}px, ${y}px) rotate(${r}deg)` })
 const Lines = ({ x, y, widths, gap = 14, ink = C.line }) => widths.map((w, i) => <rect key={i} x={x} y={y + i * gap} width={w} height="7" rx="3.5" fill={ink} />)
 const Sheet = ({ x, y, w = 96, h = 124, fill = C.white, children }) => <g transform={`translate(${x} ${y})`}><rect width={w} height={h} rx="8" fill={fill} />{children}</g>
@@ -76,7 +76,7 @@ export function FileArt({ mime, className = '' }) {
   return <div aria-hidden="true" className={`overflow-hidden ${className}`} style={{ background: ground }}><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" className="h-full w-full"><Art /></svg></div>
 }
 
-const SHELF = [C.leaf, '#c23a22', C.night, '#1f55c4', C.plum]
+const SHELF = [C.leaf, 'var(--art-brick)', C.night, 'var(--art-cobalt)', C.plum]
 const seed = (t) => [...String(t)].reduce((a, ch) => a + ch.charCodeAt(0), 0)
 export const shelfGround = (name) => SHELF[seed(name) % SHELF.length]
 /** A folder with sheets that slide out of it. */

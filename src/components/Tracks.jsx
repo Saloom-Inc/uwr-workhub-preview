@@ -4,8 +4,8 @@ import { Check } from 'lucide-react'
 /** One segment per planned class: green when done, yellow when booked. Long courses become one bar. */
 export function ClassTrack({ done, booked, planned }) {
   const n = Math.max(planned, done)
-  if (n > 24) return <span aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-zinc-700"><span className="bg-brand-500" style={{ width: `${(done / n) * 100}%` }} /><span className="bg-sun" style={{ width: `${(Math.min(booked, n - done) / n) * 100}%` }} /></span>
-  return <span aria-hidden="true" className="flex gap-1">{Array.from({ length: n }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? 'bg-brand-500' : i < done + booked ? 'bg-sun' : 'bg-zinc-700'}`} />)}</span>
+  if (n > 24) return <span aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-zinc-700"><span className="bg-brand-500" style={{ width: `${(done / n) * 100}%` }} /><span className="bar-sun bg-sun" style={{ width: `${(Math.min(booked, n - done) / n) * 100}%` }} /></span>
+  return <span aria-hidden="true" className="flex gap-1">{Array.from({ length: n }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? 'bg-brand-500' : i < done + booked ? 'bar-sun bg-sun' : 'bg-zinc-700'}`} />)}</span>
 }
 
 const STOP = { done: 'bg-brand-500 text-snow', now: 'bg-board text-snow', next: 'bg-sun text-on-sun', later: 'bg-zinc-900 text-zinc-400 ring-2 ring-inset ring-zinc-600' }

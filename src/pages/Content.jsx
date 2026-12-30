@@ -22,7 +22,7 @@ const fields = (members) => {
   ]
 }
 
-const TYPE = { Curriculum: [Library, '#8fe0b8'], 'Lesson plan': [NotebookText, '#ffcf45'], Video: [Clapperboard, '#ffab7a'], Worksheet: [FileText, '#8ccbf5'], 'Kit guide': [Wrench, '#c3b3f5'], Assessment: [ClipboardCheck, '#f8c6dc'] }
+const TYPE = { Curriculum: [Library, 'var(--art-mint)'], 'Lesson plan': [NotebookText, 'var(--art-sun)'], Video: [Clapperboard, 'var(--art-peach)'], Worksheet: [FileText, 'var(--art-sky)'], 'Kit guide': [Wrench, 'var(--art-lilac)'], Assessment: [ClipboardCheck, 'var(--art-pink)'] }
 const icon = (type) => { const I = (TYPE[type] || TYPE.Curriculum)[0]; return <I size={12} aria-hidden="true" /> }
 
 export default function Content() {
