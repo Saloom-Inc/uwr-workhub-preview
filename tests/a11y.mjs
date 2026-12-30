@@ -39,7 +39,7 @@ const STATES = {
   '/?check=trial': async (page) => { await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('uwr-workhub-v7')); d.trials.find((t) => t.id === 'tx2').trainerId = 'm1'; localStorage.setItem('uwr-workhub-v7', JSON.stringify(d)) }); await page.reload(); await page.getByText('The trial has ended').waitFor(); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('uwr-workhub-v7')); d.trials.find((t) => t.id === 'tx2').trainerId = 'm6'; localStorage.setItem('uwr-workhub-v7', JSON.stringify(d)) }) },
   ...Object.fromEntries(['/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table'].map((u) => [u, async (page) => { await page.getByRole('group', { name: 'Show as' }).getByRole('button').nth(1).click(); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wh-show-')).forEach((k) => localStorage.removeItem(k))) }])),
   '/marketing?tab=sheets&check=connect': async (page) => { await page.getByRole('button', { name: 'Connect a sheet' }).click(); await page.getByRole('button', { name: 'Upload a file' }).click(); await page.setInputFiles('#ls-file', { name: 'leads.csv', mimeType: 'text/csv', buffer: Buffer.from('id,created_time,ad_name,campaign_name,full_name,phone_number,Which day?\nl:12345678901,2026-12-28T10:00:00+04:00,Ad one,Camp,Test Parent,p:+971500000001,Sat') }); await page.locator('#ls-channel').waitFor() },
-  '/sales?tab=leads&check=hide': async (page) => { await page.evaluate(() => { localStorage.setItem('wh-hide-cols-leads', '["grade","email"]'); localStorage.setItem('wh-hide-rows-leads', '["ld4","ld5"]') }); await page.reload(); await page.getByText('(2 hidden)').click(); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wh-hide-')).forEach((k) => localStorage.removeItem(k))) },
+  '/sales?tab=leads&check=hide': async (page) => { await page.getByRole('button', { name: 'Excel view' }).click(); await page.evaluate(() => { localStorage.setItem('wh-hide-cols-leads', '["grade","email"]'); localStorage.setItem('wh-hide-rows-leads', '["ld4","ld5"]') }); await page.reload(); await page.getByText('(2 hidden)').click(); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wh-hide-')).forEach((k) => localStorage.removeItem(k))) },
   '/marketing?tab=spend&check=type': async (page) => { await page.getByRole('button', { name: 'Type an amount' }).click(); await page.getByRole('dialog').waitFor() },
   '/workshops?check=look': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm5')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.locator('main li button').first().click(); await page.getByRole('dialog').waitFor() },
   '/year-long?check=start': async (page) => { await page.getByRole('button', { name: /^Start next course/ }).first().click(); await page.getByRole('dialog').waitFor() },
@@ -102,8 +102,24 @@ async function sweep(theme, width, list) {
     if (width === 320) {
       const wide = await page.evaluate(() => [document.documentElement, document.querySelector('main')].filter(Boolean).some((el) => el.scrollWidth > el.clientWidth + 1))
       if (wide) problems.push(`320px ${path} scrolls sideways`)
+      // iPhones zoom the page in when a field with smaller text is touched.
+      const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox], [type=radio]), select, textarea')].filter((el) => el.offsetWidth > 1 && parseFloat(getComputedStyle(el).fontSize) < 16).length)
+      if (small) problems.push(`320px ${path} has ${small} fields that make an iPhone zoom in`)
     }
   }
+  await page.context().close()
+}
+
+// On a phone, the Inbox opens inside the screen.
+async function phone() {
+  const page = await open('light', 390)
+  await page.goto(BASE + '/'); await page.getByRole('button', { name: /^Inbox/ }).click(); await page.waitForTimeout(400)
+  const box = await page.getByText('Inbox', { exact: true }).last().locator('xpath=../..').boundingBox()
+  if (!box || box.x < 0 || box.x + box.width > 390) problems.push('390px Inbox runs off the screen')
+  await page.goto(BASE + '/sales?tab=leads'); await page.waitForTimeout(700)
+  if (!await page.locator('.stack-table').count()) problems.push('390px the lead log does not start with the readable rows')
+  await page.keyboard.press('Control+Shift+KeyM'); await page.waitForTimeout(300)
+  if (!await page.locator('.ask-button .robot').isVisible()) problems.push('390px the Ask button is empty in Minimal')
   await page.context().close()
 }
 
@@ -205,7 +221,7 @@ async function keyboard() {
 
 const half = Math.ceil(PAGES.length / 2)
 const parts = [PAGES.slice(0, half), PAGES.slice(half)]
-await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l), sweep('minimal', 1360, l)])])
+await Promise.all([keyboard(), phone(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l), sweep('minimal', 1360, l)])])
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }

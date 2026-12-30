@@ -60,7 +60,7 @@ function Overview() {
   const upcoming = activities.filter((a) => a.startDate && a.startDate >= addDaysIso(t0, -7) && a.startDate <= addDaysIso(t0, 42)).sort((a, b) => a.startDate.localeCompare(b.startDate))
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Stat label="Enquiries this month" value={s.enquiries} hint={enquiryTarget ? `Target ${enquiryTarget} for focus programs` : 'Set targets with Sales'} icon={Inbox} tone="text-brand-400" to="/sales?tab=leads&status=all" />
         <Stat label="Became paid students" value={s.enrolled} hint="From the Sales lead log" icon={CheckCircle2} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
         {adSpend.length > 0 ? <Stat label="Ad spend, last 4 weeks" value={aed(four.spend)} hint={four.perLead == null ? 'No leads to set it against' : `${aed(four.perLead)} per lead`} icon={Wallet} tone="text-amber-400" to="/marketing?tab=cost" />
@@ -175,7 +175,7 @@ function ContentCalendar() {
       rowClass={(r) => (r.date === t0 ? 'bg-brand-500/[0.05]' : '')}
       columns={[
         { key: 'date', label: 'Date', render: (r) => <span className={r.date === t0 ? 'font-semibold text-brand-400' : ''}>{fmtDate(r.date)}</span> },
-        { key: 'topic', label: 'Topic', render: (r) => <span className="font-medium text-zinc-200">{r.topic}</span> },
+        { key: 'topic', label: 'Topic', main: true, render: (r) => <span className="font-medium text-zinc-200">{r.topic}</span> },
         { key: 'channel', label: 'Channel' },
         { key: 'contentType', label: 'Type' },
         { key: 'programId', label: 'Program', render: (r) => <span className="text-xs">{pName(r.programId)}</span> },
@@ -214,7 +214,7 @@ function Campaigns() {
         { name: 'notes', label: 'Message, offer and notes', type: 'textarea' },
       ]}
       columns={[
-        { key: 'name', label: 'Campaign', render: (c) => <span className="font-medium text-zinc-200">{c.name}</span> },
+        { key: 'name', label: 'Campaign', main: true, render: (c) => <span className="font-medium text-zinc-200">{c.name}</span> },
         { key: 'programId', label: 'Program', render: (c) => <span className="text-xs">{pName(c.programId)}</span> },
         { key: 'dates', label: 'Dates', render: (c) => <span className="text-xs">{c.startDate ? fmtDate(c.startDate) : '?'} – {c.endDate ? fmtDate(c.endDate) : '?'}</span> },
         { key: 'budget', label: 'Spent / budget', render: (c) => { const spent = campaignSpent(c, adSpend); return <span className={spent > c.budget ? 'font-medium text-rose-400' : ''}>{aed(spent)} / {aed(c.budget)}</span> } },
@@ -260,7 +260,7 @@ function Activities() {
         { name: 'notes', label: 'Notes', type: 'textarea' },
       ]}
       columns={[
-        { key: 'name', label: 'Activity', render: (a) => <div><p className="font-medium text-zinc-200">{a.name}</p><p className="text-xs text-zinc-500">{a.type}, {pName(a.programId)}</p></div> },
+        { key: 'name', label: 'Activity', main: true, render: (a) => <div><p className="font-medium text-zinc-200">{a.name}</p><p className="text-xs text-zinc-500">{a.type}, {pName(a.programId)}</p></div> },
         { key: 'dates', label: 'Dates', render: (a) => <span className="text-xs">{a.startDate ? fmtDate(a.startDate) : 'TBC'}{a.endDate ? ` – ${fmtDate(a.endDate)}` : ''}</span> },
         { key: 'ownerId', label: 'Owner', render: (a) => (a.ownerId ? memberName(a.ownerId) : '–') },
         { key: 'before', label: 'Before', render: (a) => <Badge value={a.beforeStatus} /> },
@@ -291,7 +291,7 @@ function Website() {
           ]}
           columns={[
             { key: 'date', label: 'Date', render: (w) => fmtDate(w.date) },
-            { key: 'page', label: 'Page', render: (w) => <span className="font-medium text-zinc-200">{w.page}</span> },
+            { key: 'page', label: 'Page', main: true, render: (w) => <span className="font-medium text-zinc-200">{w.page}</span> },
             { key: 'changeType', label: 'Change' },
             { key: 'what', label: 'What', render: (w) => <span className="text-xs text-zinc-400">{w.what}</span> },
             { key: 'doneBy', label: 'Done / approved', render: (w) => <span className="text-xs">{w.doneBy ? memberName(w.doneBy) : '–'} / {w.approvedBy ? memberName(w.approvedBy) : <span className="text-amber-400">needs approval</span>}</span> },
