@@ -42,7 +42,7 @@ export const GUIDES = [
   { title: 'Everything in one calendar', to: '/calendar', words: ['calendar', 'google|sync|phone|subscribe|one|all|see|everything'], steps: ['Open Calendar in the menu, under Work.', 'To see it in Google Calendar, use the private link on that page.', 'Or press Connect Google on the Integrations page and classes go into your calendar.'] },
   { title: 'Rules that send alerts by themselves', to: '/automations', words: ['automat|rule|automatic', 'alert|remind|notif|when|send|status|assign'], steps: ['Open Automations. Switch on a ready-made rule, or press New automation.', 'Choose what happens, and then what WorkHub should do.', 'Alerts show up under the bell. Only ops admins and admins can open this page.'] },
   { title: 'Ask for something new in WorkHub or for access', to: '/requests', words: ['request|ask|need|want', 'access|feature|new page|permission'], steps: ['Heads open Requests and press New request.', 'Choose Something new in the app or Access to a page, and say what you need.', 'Mukhtar approves it. If you don’t have the Requests page, ask your head.'] },
-  { title: 'Dark mode', to: '/', words: ['dark|night mode|theme'], steps: ['Click your name at the bottom of the menu.', 'Choose Light, Dark or Auto. Shift and D switches it too.'] },
+  { title: 'Dark mode', to: '/', words: ['dark|night mode|theme'], steps: ['Click your name at the bottom of the menu.', 'Choose Light or Dark. Shift and D switches it too.'] },
 ]
 
 /** Answers that are not steps for one job: how WorkHub works, what each page is for, and what to do when something is wrong. For Ask WorkHub only.

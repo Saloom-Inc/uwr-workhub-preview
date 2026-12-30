@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Plus, Search, LogOut, X, Loader2, Sun, Moon, Contrast, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pause, Play } from 'lucide-react'
+import { Plus, Search, LogOut, X, Loader2, Sun, Moon, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -54,7 +54,7 @@ import { canSee, navItemFor } from './data/nav'
 const Moved = ({ to }) => <Navigate to={to + useLocation().search} replace />
 
 const ROLE_LABEL = { admin: 'Admin', ops: 'Ops admin', trainer: 'Trainer', member: 'Member' }
-const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['minimal', Contrast, 'Minimal']]
+const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark']]
 
 function ThemeSwitch() {
   const [choice, setChoice] = useState(getThemeChoice)

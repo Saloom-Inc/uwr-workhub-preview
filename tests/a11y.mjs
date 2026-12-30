@@ -189,6 +189,13 @@ async function keyboard() {
     await go('/content'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
     return await page.title() === 'Courses | UWR WorkHub' && await focused() === 'main'
   })
+  await step('Ctrl+Shift+M turns Minimal on and off, also while typing, and the menu does not offer it', async () => {
+    const look = () => page.evaluate(() => document.documentElement.className.match(/theme-(dark|minimal)/)?.[1] ?? 'light')
+    await go('/'); await page.evaluate(() => document.activeElement.blur()); await press('Shift+D'); const a = await look(); await press('Control+Shift+KeyM'); const b = await look()
+    await press('Control+K'); await press('Control+Shift+KeyM'); const c = await look(); await press('Escape'); await press('Shift+D')
+    await page.getByRole('button', { name: /Mukhtar.*Owner/ }).first().click(); await page.waitForTimeout(300)
+    return a === 'dark' && b === 'minimal' && c === 'dark' && await page.getByText('Dark', { exact: true }).count() > 0 && !await page.getByText('Minimal', { exact: true }).count()
+  })
   await page.context().close()
 }
 
@@ -198,5 +205,5 @@ await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l),
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }
-console.log(`Accessibility: ${PAGES.length} pages in light, dark, minimal and at 320px, and 16 keyboard checks. No problems found.`)
+console.log(`Accessibility: ${PAGES.length} pages in light, dark, minimal and at 320px, and 17 keyboard checks. No problems found.`)
 process.exit(0)
