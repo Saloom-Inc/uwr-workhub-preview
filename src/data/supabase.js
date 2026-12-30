@@ -19,6 +19,7 @@ export const TABLES = {
   attachments: { table: 'wh_attachments', fields: { taskId: 'task_id', kind: 'kind', name: 'name', url: 'url', path: 'path', size: 'size', mime: 'mime', authorId: 'author_id', createdAt: 'created_at' } },
   activity: { table: 'wh_activity', readOnly: true, fields: { taskId: 'task_id', actorId: 'actor_id', field: 'field', oldValue: 'old_value', newValue: 'new_value', createdAt: 'created_at' } },
   availability: { table: 'wh_availability', fields: { memberId: 'member_id', weekStart: 'week_start', day: 'day', start: 'start_time', end: 'end_time', note: 'note' } },
+  leave: { table: 'wh_leave', readOnly: true, fields: { memberId: 'member_id', start: 'start_date', end: 'end_date', from: 'from_time', to: 'to_time' } },
   courses: { table: 'wh_courses', fields: { name: 'name', level: 'level', sessionsPlanned: 'sessions_planned', skills: 'skills', description: 'description', programId: 'program_id', audience: 'audience', duration: 'duration', format: 'format', outcomes: 'outcomes', builds: 'builds', price: 'price', pitch: 'pitch', faq: 'faq', brochureUrl: 'brochure_url', sampleUrl: 'sample_url', overviewNote: 'overview_note', published: 'published', createdAt: 'created_at' } },
   students: { table: 'wh_students', fields: { name: 'name', school: 'school', grade: 'grade', className: 'class_name', guardianName: 'guardian_name', guardianPhone: 'guardian_phone', guardianEmail: 'guardian_email', notifyGuardian: 'notify_guardian', status: 'status', notes: 'notes', driveFolderUrl: 'drive_folder_url', createdAt: 'created_at' } },
   enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', courseHours: 'course_hours', classMinutes: 'class_minutes', startDate: 'start_date', status: 'status', batchId: 'batch_id', midcourseSentAt: 'midcourse_sent_at', createdAt: 'created_at' } },
@@ -88,6 +89,7 @@ export const fromRow = (collection, row) => {
     item.areas = row.areas ?? {}
   }
   if (collection === 'availability') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.day = Number(row.day) }
+  if (collection === 'leave') { item.from = String(row.from_time).slice(0, 5); item.to = String(row.to_time).slice(0, 5) }
   if (collection === 'students') item.notifyGuardian = row.notify_guardian !== false
   if (collection === 'sessions') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.ratings = row.ratings ?? {} }
   if (collection === 'batches') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.days = row.days ?? [] }

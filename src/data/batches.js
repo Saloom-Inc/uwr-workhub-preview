@@ -1,5 +1,6 @@
 // Batches: students who take a course together, with one trainer at the same time. Rules live in supabase/v36_batches.sql.
 import { DAY_NAMES, addDaysIso, fmtDate, today, toMin } from './dates'
+import { leaveOn } from './leave'
 import { trainerSlotStatus } from './training'
 
 export const dayOf = (iso) => (new Date(`${iso}T00:00:00`).getDay() + 6) % 7
@@ -61,10 +62,11 @@ export function demoBatch(db, action, a, uid) {
     return [next, n]
   }
   if (action === 'book') {
-    const group = next.enrolments.filter((e) => e.batchId === b.id && e.status === 'Active'), out = { dates: 0, classes: 0, busy: [], full: group.filter((e) => room(e) <= 0).length }
+    const group = next.enrolments.filter((e) => e.batchId === b.id && e.status === 'Active'), out = { dates: 0, classes: 0, busy: [], leave: [], full: group.filter((e) => room(e) <= 0).length }
     for (let i = 0; i < a.p_weeks * 7; i++) {
       const date = addDaysIso(a.p_from, i)
       if (!b.days.includes(dayOf(date))) continue
+      if (leaveOn(next.leave, b.trainerId, date, b.start, b.end)) { out.leave.push(date); continue }
       if (busy(b.trainerId, date, b.start, b.end)) { out.busy.push(date); continue }
       const go = group.filter((e) => room(e) > 0 && !has(e, date))
       next.sessions = [...next.sessions, ...go.map((e) => row(e, { ...b, date }, ['both', 'parent'].includes(a.p_tell) ? 'parent' : 'none'))]
@@ -77,6 +79,7 @@ export function demoBatch(db, action, a, uid) {
     if (!a.p_new) return [next, patch(pick, { status: 'Cancelled' })]
     const { date, start, end, trainer, location } = a.p_new
     if (busy(trainer, date, start, end)) throw new Error(TAKEN)
+    if (!(date === a.p_date && next.sessions.some((s) => pick(s) && s.trainerId === trainer)) && leaveOn(next.leave, trainer, date, start, end)) throw new Error('This trainer is on leave then. Choose another trainer or day.')
     return [next, patch(pick, { date, start, end, trainerId: trainer, location })]
   }
   // save
@@ -84,6 +87,8 @@ export function demoBatch(db, action, a, uid) {
   const mine = next.sessions.filter((s) => ahead(s) && s.start === b.start)
   if (f.status === 'Finished' && next.sessions.some(ahead)) throw new Error('This batch still has classes booked. Cancel them first.')
   const moved = f.start !== b.start || f.end !== b.end || trainer !== b.trainerId || f.location !== b.location
+  const off = trainer !== b.trainerId && mine.find((s) => leaveOn(next.leave, trainer, s.date, f.start, f.end))
+  if (off) throw new Error(`This trainer is on leave on ${fmtDate(off.date)}. Choose another trainer or day.`)
   if (moved && mine.some((s) => busy(trainer, s.date, f.start, f.end))) throw new Error(TAKEN)
   next.batches = next.batches.map((x) => (x.id === b.id ? { ...x, ...f, trainerId: trainer } : x))
   next.enrolments = next.enrolments.map((e) => (e.batchId === b.id ? { ...e, trainerId: trainer } : e))
@@ -92,8 +97,9 @@ export function demoBatch(db, action, a, uid) {
 }
 
 /** What booking did, in words. */
-export const bookedText = ({ dates, classes, busy, full }) => [
+export const bookedText = ({ dates, classes, busy, leave = [], full }) => [
   dates ? `Booked ${dates} ${dates === 1 ? 'class' : 'classes'} for the batch (${classes} student ${classes === 1 ? 'place' : 'places'}).` : 'Nothing new to book.',
   busy.length ? `The trainer is busy on ${busy.map(fmtDate).join(', ')}, so those days are left out.` : '',
+  leave.length ? `The trainer is on leave on ${leave.map(fmtDate).join(', ')}, so those days are left out.` : '',
   full ? `${full} ${full === 1 ? 'student has' : 'students have'} all the classes of the course already.` : '',
 ].filter(Boolean).join(' ')

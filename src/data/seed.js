@@ -69,6 +69,11 @@ export function seedData() {
     slot('v1', 'm3', 0, '09:00', '13:00'), slot('v2', 'm3', 1, '14:00', '18:00'), slot('v3', 'm3', 3, '09:00', '17:00'), slot('v4', 'm3', 5, '10:00', '14:00'),
     slot('v5', 'm6', 0, '10:00', '12:00'), slot('v6', 'm6', 2, '09:00', '15:00'), slot('v7', 'm6', 3, '13:00', '19:00'),
   ]
+  // Comes from UWR Leave on the live site. Sara's is on a class of the batch.
+  const leave = [
+    { id: 'lv1', memberId: 'm6', start: day(9), end: day(13), from: '00:00', to: '24:00' },
+    { id: 'lv2', memberId: 'm3', start: day(24), end: day(24), from: '15:00', to: '24:00' },
+  ]
   const courses = [
     { id: 'c1', name: 'Robotics Level 1', level: 'Beginner', sessionsPlanned: 12, skills: ['Building', 'Coding', 'Problem solving', 'Teamwork'], description: 'Children build their first robots with motors and sensors and program them with blocks. No experience needed.',
       programId: 'pg3', audience: 'Ages 8 to 11, no experience needed', duration: '12 weeks, one 90 minute class a week', format: 'Weekend class at our centre, groups of up to 8', price: 'AED 1,450, kit use included',
@@ -270,5 +275,5 @@ export function seedData() {
     { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
     { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
-  return { batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

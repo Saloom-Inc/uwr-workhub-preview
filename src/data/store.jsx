@@ -16,7 +16,7 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], leave: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -30,6 +30,7 @@ const loadLocal = () => {
       if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
       if (!saved.leadSheets) { const s = seedData(); Object.assign(saved, { leadSheets: s.leadSheets, adSpend: s.adSpend, leads: s.leads }) }
       if (!saved.batches) saved.batches = []
+      if (!saved.leave) saved.leave = seedData().leave
       if (!saved.asks) saved.asks = seedData().asks
       if (!saved.requests) saved.requests = seedData().requests
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
@@ -369,6 +370,7 @@ export function StoreProvider({ children }) {
     return {
       ...db,
       enrolments,
+      leave: classes ? db.leave : db.leave.filter((l) => l.memberId === me),
       students: everyone ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
       sessions: sessionsSeen, batches: records ? db.batches : db.batches.filter((b) => mine(b) || sessionsSeen.some((s) => s.batchId === b.id)), schoolGroups: groups, schoolLogs,

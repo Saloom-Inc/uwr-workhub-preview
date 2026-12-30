@@ -10,6 +10,8 @@ import { StudentPicker } from './YearPlans'
 import { useStore } from '../data/store'
 import { DAY_NAMES, addDaysIso, fmtDate, fmtDay, toHm, toMin, today } from '../data/dates'
 import { isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { leaveTill } from '../data/leave'
+import { LeaveFlag } from './Leave'
 import { classWord, lengthText, lengthsWith, startPlan, usualMinutes } from '../data/classLength'
 import { batchClasses, batchMinutes, batchTime, bookedText, inBatch, isAhead, nextDay } from '../data/batches'
 
@@ -22,13 +24,13 @@ const Confirm = ({ text, no = 'Keep it', yes, busy, onNo, onYes }) => (
 
 /** Name, course, days, time, trainer and place. Classes already booked follow a change. */
 function BatchForm({ batch, onDone, onBack }) {
-  const { courses, members, availability, sessions, trials, add, batchAction, error } = useStore()
+  const { courses, members, availability, leave, sessions, trials, add, batchAction, error } = useStore()
   const [f, setF] = useState(() => ({ name: '', courseId: courses[0]?.id || '', trainerId: '', days: [], start: '16:00', location: '', status: 'Active', note: '', ...batch, minutes: batch ? batchMinutes(batch) : 90 }))
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => { setProblem(''); setF({ ...f, [k]: e.target.value }) }
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes)), date = nextDay(f.days, addDaysIso(today(), 1))
-  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === f.trainerId), date, f.start || '0:00', end, { availability, sessions, trials, batchId: batch?.id })
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === f.trainerId), date, f.start || '0:00', end, { availability, leave, sessions, trials, batchId: batch?.id })
   const ahead = batch ? batchClasses(sessions).filter((c) => c.batchId === batch.id && c.start === batch.start && isAhead(c)).length : 0
   const save = async (e) => {
     e.preventDefault()
@@ -182,15 +184,16 @@ export function BatchDetails({ batch, start, onClose, onOpen, onOpenClass }) {
 
 /** One class of a batch: who is in it, their reports, and moving or cancelling it for everybody. */
 export function BatchClass({ c, onClose, onReport, onOpenBatch, onOpenOne, onMoved }) {
-  const { batches, students, members, availability, sessions, trials, memberName, can, me, batchAction } = useStore()
+  const { batches, students, members, availability, leave, sessions, trials, memberName, can, me, batchAction } = useStore()
   const b = batches.find((x) => x.id === c.batchId), runs = can('classes'), left = c.rows.filter((r) => r.status === 'Scheduled')
   const [mode, setMode] = useState('view')
   const [f, setF] = useState({ date: c.date, start: c.start, minutes: toMin(c.end) - toMin(c.start), trainerId: c.trainerId, location: c.location || '' })
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
-  const ranked = mode === 'change' ? rankTrainers(members.filter((m) => isTrainer(m) || m.id === c.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, batchId: c.batchId }) : []
-  const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
+  const ranked = mode === 'change' ? rankTrainers(members.filter((m) => isTrainer(m) || m.id === c.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, batchId: c.batchId }) : []
+  const chosen = ranked.find((r) => r.m.id === f.trainerId), busy = chosen?.st === 'busy'
+  const away = chosen?.st === 'leave' && !(f.trainerId === c.trainerId && f.date === c.date)
   const save = async (p_new) => {
     setSaving(true)
     const { error } = await batchAction('class', { p_batch: c.batchId, p_date: c.date, p_start: c.start, p_new })
@@ -209,12 +212,13 @@ export function BatchClass({ c, onClose, onReport, onOpenBatch, onOpenOne, onMov
           <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={c.trainerId} usualNote="(now)" /></div>
           <div><label className="label" htmlFor="bc-place">Place or link</label><input id="bc-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></div>
           <p className="text-xs text-zinc-500">Only this class changes. To change every class, edit the batch.</p>
-          <Problem>{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : problem}</Problem>
-          <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Back</button><button type="submit" className="btn-primary" disabled={busy || saving}>Save the change</button></div>
+          <Problem>{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : away ? `${memberName(f.trainerId)} is on leave ${leaveTill(chosen.away)}. Choose another trainer or day.` : problem}</Problem>
+          <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Back</button><button type="submit" className="btn-primary" disabled={busy || away || saving}>Save the change</button></div>
         </form>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-zinc-300">{fmtDay(c.date)}, {c.start}–{c.end}, with {memberName(c.trainerId)}{c.location && !/^https?:/i.test(c.location) && `, ${c.location}`}{/^https?:/i.test(c.location) && <>, <a href={c.location} target="_blank" rel="noreferrer" className={LINK}>join online</a></>}</p>
+          {left[0] && <LeaveFlag x={left[0]} />}
           <ul aria-label="Students in this class" className="divide-y divide-zinc-700/70 rounded-lg bg-zinc-800/60 px-3">
             {c.rows.map((r) => ({ r, name: students.find((s) => s.id === r.studentId)?.name ?? 'Student' })).sort((x, y) => x.name.localeCompare(y.name)).map(({ r, name }) => (
               <li key={r.id} className="flex items-center gap-3 py-2"><Avatar name={name} /><button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-zinc-100 hover:underline" onClick={() => onOpenOne(r.id)}>{name}<span className="sr-only">, open their class</span></button>
@@ -248,6 +252,7 @@ export function BatchCard({ c, onOpen }) {
         <p className="text-zinc-500">{course?.name}, {many(c.rows.length)}</p>
         <ul className="mt-2 space-y-0.5 text-zinc-200">{c.rows.map((r) => students.find((s) => s.id === r.studentId)?.name ?? 'Student').sort().map((n, i) => <li key={n + i} className="truncate">{n}</li>)}</ul>
         <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(c.trainerId)} size="h-5 w-5" />{memberName(c.trainerId)}</p>
+        <LeaveFlag x={{ ...c, status: done === c.rows.length ? 'Completed' : 'Scheduled' }} className="mt-1.5" />
         {due > 0 && <p className="mt-2 font-medium text-amber-400">{due} {due === 1 ? 'report' : 'reports'} to log</p>}
       </div>
     </div>
