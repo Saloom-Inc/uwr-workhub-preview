@@ -12,6 +12,7 @@ import { minimalTheme } from './theme/minimalTheme'
 import App from './App.jsx'
 import { initTheme, useStill, useThemeChoice } from './data/theme'
 import { StoreProvider } from './data/store.jsx'
+import AutoUpdate from './components/AutoUpdate.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import PublicReport from './pages/PublicReport.jsx'
 
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')).render(
     <Root>
     {shared ? <PublicReport token={shared[1]} /> : (
       <BrowserRouter>
+        <AutoUpdate />
         <AuthGate>
           <StoreProvider>
             <App />

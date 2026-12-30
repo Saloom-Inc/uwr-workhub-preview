@@ -48,6 +48,7 @@ import AskWorkHub from './components/AskWorkHub'
 import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setStill, setTheme, useStill } from './data/theme'
 import { today } from './data/dates'
+import { useKeepPlace } from './data/autoUpdate'
 
 import { canSee, navItemFor } from './data/nav'
 
@@ -110,6 +111,7 @@ function UserMenu({ compact = false, up = false }) {
 
 export default function App() {
   const { loading, error, clearError, myAccess, can, isOps, inGrowth, me, myself, tasks, sessions, trials, leads, requests, amOwner, previewing, stopPreview, memberName, members } = useStore()
+  useKeepPlace(loading)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const person = myself || { access: myAccess, isOwner: false }
   const allowed = (n) => canSee(n, person)
@@ -209,7 +211,7 @@ export default function App() {
             </div>
           )}
           {previewing && (
-            <div role="status" className="mb-4 flex flex-wrap print:hidden items-center justify-between gap-3 rounded-lg border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm text-zinc-200">
+            <div role="status" data-unsaved className="mb-4 flex flex-wrap print:hidden items-center justify-between gap-3 rounded-lg border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm text-zinc-200">
               <span><strong>Previewing as {memberName(previewing)}</strong>, {members.find((m) => m.id === previewing)?.team || 'no team'}. This is what they see. Changes are switched off.</span>
               <button onClick={stopPreview} className="btn-primary h-8 px-3 text-xs">Exit preview</button>
             </div>

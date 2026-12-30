@@ -92,7 +92,13 @@ export function StoreProvider({ children }) {
     COLLECTIONS.forEach((c) => {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: TABLES[c].table }, () => { clearTimeout(waiting[c]); waiting[c] = setTimeout(() => fetchCollection(c), 250) })
     })
-    channel.subscribe()
+    // After a lost connection (the laptop slept), the changes made meanwhile were never announced: read everything once more.
+    let joined = false
+    channel.subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return
+      if (joined) COLLECTIONS.forEach(fetchCollection)
+      joined = true
+    })
     return () => { Object.values(waiting).forEach(clearTimeout); supabase.removeChannel(channel) }
   }, [fetchCollection])
 
