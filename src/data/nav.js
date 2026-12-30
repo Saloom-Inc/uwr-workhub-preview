@@ -19,13 +19,13 @@ export const GROUPS = [
   { key: 'classes', title: 'Classes', icon: School, items: [
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, area: 'classes' },
     { to: '/students', label: 'Students', icon: School, students: true },
+    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
     { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
     { to: '/class-overview', label: 'Class overview', icon: BarChart3, area: 'classes' },
   ] },
   { key: 'programs', title: 'Programs', icon: Trophy, items: [
     { to: '/workshops', label: 'Workshops', icon: GraduationCap, area: 'workshops' },
     { to: '/competitions', label: 'Competitions', icon: Trophy, area: 'competitions' },
-    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
     { to: '/schools', label: 'Schools', icon: Building2, area: 'schools' },
   ] },
   { key: 'teaching', title: 'Courses and content', icon: BookOpenText, items: [
