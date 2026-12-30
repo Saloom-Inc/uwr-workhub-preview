@@ -126,7 +126,7 @@ Edge function sources are in `supabase/functions/`.
 - Marketing → Weekly spend: upload the Meta or Google Ads export, or type an amount. Uploading a week again replaces it. Choices per ad campaign are remembered.
 - Leads and cost (also Sales → Lead sources): by channel, program, ad campaign and ad. Cost per lead uses only weeks whose spend is uploaded for that channel.
 - Excel view (Sales → Lead log and Marketing → Weekly spend): select, copy and paste to and from Excel or Google Sheets, drag the corner to copy, undo and redo, paste new rows, resize columns (src/components/SheetGrid.jsx). The old table is one press away.
-- Colour mode "Minimal" replaces "Auto": colours only (src/theme/minimalTheme.js and the theme-minimal block in src/index.css).
+- Colour mode "Minimal", only by the shortcut Ctrl+Shift+M (again to go back). "Auto" is no longer in the menu: colours only (src/theme/minimalTheme.js and the theme-minimal block in src/index.css).
 - To go live: run supabase/v34_lead_sources.sql, deploy the `wh-leads` function (no JWT check, like wh-content) and enable the Google Sheets API in the Google Cloud project. Test: `npm run test:leads`.
 
 ## v2.3 (booking alerts)
@@ -175,7 +175,7 @@ Edge function sources are in `supabase/functions/`.
 
 ## v1.0: polish and quality-of-life
 
-- **Dark mode**: Light, Dark or Auto (follows the computer). In the user menu (bottom of the sidebar), or press Shift+D.
+- **Dark mode**: Light or Dark. In the user menu (bottom of the sidebar), or press Shift+D.
 - **Inbox** (bell in the header): what needs you (overdue, due today/tomorrow, today's sessions, feedback to log) and new comments/changes on your issues.
 - **Your day** on Home: today's sessions, workshops and issues in time order, with a ring for this week's progress.
 - **Collapsible sidebar** with counts (my open issues, sessions waiting for feedback), user card with role.
