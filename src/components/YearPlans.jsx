@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, Play, Plus, Route, X } from 'lucide-react'
+import { StartLength } from './ClassLength'
+import { startPlan } from '../data/classLength'
 import { useStore } from '../data/store'
 import { Badge, Modal } from './ui'
 import { PLAN_STATUSES, currentPlan, needText, planState } from '../data/plans'
@@ -156,7 +158,8 @@ export function StartCourse({ row, onClose }) {
   const last = st.now?.enrolment || st.steps.filter((s) => s.enrolment).at(-1)?.enrolment
   const [courseId, setCourseId] = useState(st.next?.id || '')
   const course = courses.find((c) => c.id === courseId)
-  const [f, setF] = useState({ trainerId: last?.trainerId || '', startDate: today(), planned: '' })
+  const [f, setF] = useState({ trainerId: last?.trainerId || '', startDate: today() })
+  const [size, setSize] = useState({ minutes: '', planned: '' })
   const [close, setClose] = useState(!!st.now?.enrolment && st.left <= 2)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -166,7 +169,7 @@ export function StartCourse({ row, onClose }) {
     e.preventDefault()
     setBusy(true)
     const already = enrolments.some((x) => x.studentId === row.studentId && x.courseId === courseId && ['Active', 'Paused'].includes(x.status))
-    const ok = already || await add('enrolments', { studentId: row.studentId, courseId, trainerId: f.trainerId, sessionsPlanned: Number(f.planned) || course.sessionsPlanned || 12, startDate: f.startDate, status: 'Active' })
+    const ok = already || await add('enrolments', { studentId: row.studentId, courseId, trainerId: f.trainerId, ...startPlan(course, size.minutes, size.planned), startDate: f.startDate, status: 'Active' })
     if (ok && close && st.now?.enrolment) await update('enrolments', st.now.enrolment.id, { status: 'Completed' })
     setBusy(false)
     if (ok) onClose(); else setProblem(error || 'That did not save. Try again.')
@@ -175,10 +178,10 @@ export function StartCourse({ row, onClose }) {
     <Modal open title={`Next course for ${name}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <div><label className="label" htmlFor="nc-course">Course</label><select id="nc-course" className="input" value={courseId} onChange={(e) => setCourseId(e.target.value)}>{st.steps.filter((s) => ['next', 'later'].includes(s.state)).map((s) => <option key={s.id} value={s.id}>{s.course.name}{s.state === 'next' ? ' (next in the plan)' : ''}</option>)}</select></div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="nc-tr">Trainer</label><select id="nc-tr" required className="input" value={f.trainerId} onChange={(e) => setF({ ...f, trainerId: e.target.value })}><option value="">Choose</option>{teachers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
           <div><label className="label" htmlFor="nc-start">Starts</label><input id="nc-start" type="date" required className="input" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></div>
-          <div><label className="label" htmlFor="nc-n">Classes</label><input id="nc-n" type="number" min="1" max="500" className="input" value={f.planned} onChange={(e) => setF({ ...f, planned: e.target.value })} placeholder={String(course?.sessionsPlanned || 12)} /></div>
+          <StartLength id="nc" course={course} value={size} onChange={setSize} />
         </div>
         {st.now?.enrolment && <label className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={close} onChange={(e) => setClose(e.target.checked)} />Mark {st.now.course.name} as completed ({st.now.p.done} of {st.now.p.planned} classes done)</label>}
         <Problem>{problem}</Problem>

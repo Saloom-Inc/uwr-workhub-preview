@@ -2,6 +2,7 @@
 import { search } from '../src/data/ask.js'
 
 const EXPECT = {
+  'parent wants longer classes': 'Change the class length', 'change session duration': 'Change the class length',
   'how do i book a class': 'Book a class', 'i want to cancle tomorrow class': 'Move a class, change the trainer or cancel it', 'trainr availabilty': 'See when trainers are free',
   'where do i fill the report after class': 'Fill in a class report with feedback', 'how to send report to parent': 'Student report for parents', 'how to add new student': 'Add a student',
   'how to add a parent enquiry': 'Add an enquiry', 'request for trial': 'Free trials', 'where can i find ppt for the lesson': 'Find teaching files', 'assign task to someone': 'Give a task to someone',

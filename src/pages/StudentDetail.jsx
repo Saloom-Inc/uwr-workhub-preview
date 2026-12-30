@@ -5,12 +5,30 @@ import { useStore } from '../data/store'
 import { Badge, DateLeaf, Modal, PageHeader, RecordForm } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
+import { ClassLength, StartLength } from '../components/ClassLength'
+import { lengthText, startPlan, usualMinutes } from '../data/classLength'
 import { Photos } from '../components/Media'
 import { StudentPlan } from '../components/YearPlans'
 import { StudentCompetitions } from '../components/Competing'
 import { studentFields } from './Students'
 import { ENROLMENT_STATUSES, avgRating, courseHours, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
+
+/** Start a course for this student. The number of classes follows from the length of one class. */
+function EnrolForm({ courses, trainers, onSubmit }) {
+  const [f, setF] = useState({ courseId: courses[0]?.id || '', trainerId: trainers[0]?.value || '', startDate: today() })
+  const [size, setSize] = useState({ minutes: '', planned: '' })
+  const course = courses.find((c) => c.id === f.courseId)
+  return (
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit({ ...f, ...startPlan(course, size.minutes, size.planned), status: 'Active' }) }}>
+      <div><label className="label" htmlFor="en-course">Course</label><select id="en-course" className="input" value={f.courseId} onChange={(e) => { setF({ ...f, courseId: e.target.value }); setSize({ minutes: '', planned: '' }) }}>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}{c.level ? `, ${c.level}` : ''}</option>)}</select></div>
+      <div><label className="label" htmlFor="en-trainer">Trainer</label><select id="en-trainer" className="input" value={f.trainerId} onChange={(e) => setF({ ...f, trainerId: e.target.value })}>{trainers.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
+      <StartLength id="en" course={course} value={size} onChange={setSize} />
+      <div><label className="label" htmlFor="en-start">Start date</label><input id="en-start" type="date" className="input" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></div>
+      <div className="flex justify-end sm:col-span-2"><button type="submit" className="btn-primary" disabled={!course}>Enrol</button></div>
+    </form>
+  )
+}
 
 /** One dot per planned class: filled when done, ringed when booked. */
 function ClassTrack({ done, booked, planned }) {
@@ -30,6 +48,8 @@ export default function StudentDetail() {
   const [enrol, setEnrol] = useState(null)
   const [booking, setBooking] = useState(null)
   const [feedback, setFeedback] = useState(null)
+  const [length, setLength] = useState(null)
+  const [rest, setRest] = useState(false)
   const s = students.find((x) => x.id === id)
   if (!s) return <p className="text-zinc-400">Student not found, or not one of yours. <Link className="text-brand-400" to="/students">Back to students</Link></p>
 
@@ -45,8 +65,10 @@ export default function StudentDetail() {
     { name: 'status', label: 'Status', type: 'select', options: ENROLMENT_STATUSES },
   ]
   const saveEnrol = async (d) => {
-    const course = courses.find((c) => c.id === d.courseId)
-    const data = { ...d, studentId: id, sessionsPlanned: Number(d.sessionsPlanned) || course?.sessionsPlanned || 12 }
+    const course = courses.find((c) => c.id === d.courseId), n = Number(d.sessionsPlanned) || course?.sessionsPlanned || 12
+    const data = { ...d, studentId: id, sessionsPlanned: n }
+    // Classes added or taken away by hand bring their hours with them.
+    if (enrol !== 'new' && enrol.courseHours && n !== enrol.sessionsPlanned) data.courseHours = Math.max(0.25, enrol.courseHours + ((n - enrol.sessionsPlanned) * usualMinutes(enrol, course, sessions)) / 60)
     if (enrol === 'new') await add('enrolments', data); else await update('enrolments', enrol.id, data)
     setEnrol(null)
   }
@@ -73,7 +95,7 @@ export default function StudentDetail() {
             <div className="space-y-3">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
-                const c = courses.find((x) => x.id === e.courseId), h = courseHours(e, sessions, c)
+                const c = courses.find((x) => x.id === e.courseId), h = courseHours(e, sessions, c), each = usualMinutes(e, c, sessions)
                 return (
                   <div key={e.id} className="cover-host overflow-hidden rounded-lg bg-zinc-800/60 sm:flex">
                     {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
@@ -83,10 +105,11 @@ export default function StudentDetail() {
                         <div className="flex items-center gap-1"><Badge value={e.status} />
                           {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
                           {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                          {runs && ['Active', 'Paused'].includes(e.status) && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setLength(e)}>Class length</button>}
                         </div>
                       </div>
                       <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
-                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}{h.total > 0 && `. ${h.done} of ${h.total} hours`}</p>
+                      <p className="mt-2 text-xs text-zinc-400">{p.done} of {p.planned} classes done, {p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}{h.total > 0 && `. ${h.done} of ${h.total} hours`}{each > 0 && `, ${lengthText(each)} a class`}</p>
                     </div>
                   </div>
                 )
@@ -144,10 +167,11 @@ export default function StudentDetail() {
           onDelete={!heads('classes') ? undefined : () => { if (window.confirm(`Delete ${s.name} with all their sessions and feedback? This can't be undone.`)) { remove('students', id); window.history.back() } }} />
       </Modal>
       <Modal open={!!enrol} title={enrol === 'new' ? 'Enrol in a course' : 'Edit enrolment'} onClose={() => setEnrol(null)}>
-        <RecordForm fields={enrolFields} initial={enrol === 'new' ? { courseId: courses[0]?.id, trainerId: trainerOptions[0]?.value, sessionsPlanned: courses[0]?.sessionsPlanned || 12, startDate: t0, status: 'Active' } : enrol} onSubmit={saveEnrol}
-          onDelete={heads('classes') && enrol && enrol !== 'new' ? () => { if (window.confirm('Remove this enrolment and its sessions?')) { remove('enrolments', enrol.id); setEnrol(null) } } : undefined} />
+        {enrol === 'new' ? <EnrolForm courses={courses} trainers={trainerOptions} onSubmit={saveEnrol} /> : <RecordForm fields={enrolFields} initial={enrol} onSubmit={saveEnrol}
+          onDelete={heads('classes') ? () => { if (window.confirm('Remove this enrolment and its sessions?')) { remove('enrolments', enrol.id); setEnrol(null) } } : undefined} />}
       </Modal>
-      {booking && <BookSession open enrolmentId={booking} onClose={() => setBooking(null)} />}
+      {length && <ClassLength enrolment={length} onClose={() => setLength(null)} onBook={(e) => { setLength(null); setBooking(e); setRest(true) }} />}
+      {booking && <BookSession open enrolmentId={booking} rest={rest} onClose={() => { setBooking(null); setRest(false) }} />}
       {feedback && <SessionFeedback session={feedback} onClose={() => setFeedback(null)} />}
     </>
   )

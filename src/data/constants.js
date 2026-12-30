@@ -6,7 +6,7 @@ export const DOMAINS = ['Competitions', ...TEAMS]
 export const LEAD_STATUSES = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid', 'Paid', 'Active', 'Lost']
 export const OPEN_LEAD = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid']
 export const LEAD_SOURCES = ['Instagram', 'WhatsApp', 'Website', 'Google Ads', 'School partner', 'Event', 'Referral', 'Walk-in', 'Facebook', 'Other']
-// Where a lead came in. The same list is checked in the database (supabase/v33_lead_sources.sql).
+// Where a lead came in. The same list is checked in the database (supabase/v34_lead_sources.sql).
 export const LEAD_CHANNELS = ['Meta Insta/FB', 'Meta WhatsApp', 'Google Ads', 'Websites', 'Others']
 export const REASONS_LOST = ['Price', 'Timing', 'Location / distance', 'Not interested', 'No reply', 'Chose competitor', 'Other']
 export const MKT_CHANNELS = ['Instagram', 'Facebook', 'WhatsApp', 'LinkedIn', 'Website', 'School email', 'Print / flyer', 'Event']
