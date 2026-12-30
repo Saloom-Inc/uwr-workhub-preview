@@ -25,7 +25,7 @@ function ChangeSession({ x, enrolment, course, onDone, onBack }) {
   const [rest, setRest] = useState(true)
   const [cancel, setCancel] = useState(null)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
-  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, ignoreId: x.id })
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, sessions, trials, ignoreId: x.id, batchId: f.date === x.date && f.start === x.start && f.trainerId === x.trainerId ? x.batchId : '' })
   const busy = ranked.find((r) => r.m.id === f.trainerId)?.st === 'busy'
   // Another length changes how many classes are left, because the hours of the course stay the same.
   const was = toMin(x.end) - toMin(x.start), longer = Number(f.minutes) !== was
@@ -58,6 +58,7 @@ function ChangeSession({ x, enrolment, course, onDone, onBack }) {
         <LengthEffect plan={plan} cancel={drop} setCancel={rest ? setCancel : null} /></fieldset>}
       <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={x.trainerId} usualNote="(now)" /></div>
       <div><label className="label" htmlFor="cs-place">Place or link</label><input id="cs-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Room 2, school, or Meet link" /></div>
+      {x.batchId && <p className="text-xs text-zinc-500">This student has the class in a batch. Another day, time or trainer moves only this student, out of the class of the batch.</p>}
       {(busy || problem) && <p role="alert" className="text-sm font-medium text-rose-400">{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : problem}</p>}
       <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onBack}>Back</button><button type="submit" className="btn-primary" disabled={busy || !f.trainerId}>Save the change</button></div>
     </form>
@@ -65,7 +66,8 @@ function ChangeSession({ x, enrolment, course, onDone, onBack }) {
 }
 
 export function SessionDetails({ x, onClose, onReport, onMoved }) {
-  const { students, enrolments, courses, sessions, memberName, can, me, update } = useStore()
+  const { students, enrolments, courses, sessions, batches, memberName, can, me, update } = useStore()
+  const batch = batches.find((b) => b.id === x.batchId)
   const runs = can('classes')
   const [mode, setMode] = useState('view')
   const student = students.find((s) => s.id === x.studentId)
@@ -82,6 +84,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="When">{when(x)}</Row>
           <Row label="Student">{student && <><Link to={`/students/${x.studentId}`} className={LINK}>{student.name}</Link>{[student.grade, student.school].filter(Boolean).map((t) => `, ${t}`)}</>}</Row>
           <Row label="Course">{course && <><Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>, class {nth} of {enrolment.sessionsPlanned}</>}</Row>
+          <Row label="Batch">{batch && <Link to={`/sessions?batch=${batch.id}`} className={LINK}>{batch.name}</Link>}</Row>
           <Row label="Trainer"><Person name={memberName(x.trainerId)} /></Row>
           <Row label="Place">{x.location && <Place text={x.location} />}</Row>
           <Row label="Attendance">{x.attendance}</Row>
