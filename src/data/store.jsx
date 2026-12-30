@@ -254,7 +254,7 @@ export function StoreProvider({ children }) {
   // Batches (supabase/v36_batches.sql): the whole group is changed in one step. Gives { result } or { error }.
   const batchAction = useCallback(async (action, args) => {
     if (!live) {
-      try { const [next, result] = demoBatch(dbRef.current, action, args, uid); dbRef.current = next; setDb(next); return { result } } catch (e) { return { error: e.message } }
+      try { const [next, result] = demoBatch(dbRef.current, action, args, uid); setDb(next); return { result } } catch (e) { return { error: e.message } }
     }
     const { data, error: e } = await supabase.rpc(`wh_batch_${action}`, args)
     if (e) return { error: e.message }

@@ -1,7 +1,7 @@
 // To-dos given to me, and the ones I gave to others.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check, UserPlus } from 'lucide-react'
+import { Check, Circle, UserPlus } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { useStore } from '../data/store'
 import { fmtDate, today } from '../data/dates'
@@ -86,6 +86,25 @@ export function GivenToMe() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Team view: what a person was asked to do and has not finished. */
+export function StillAssigned({ asks }) {
+  const { me, memberName } = useStore()
+  if (!asks.length) return null
+  return (
+    <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">Assigned, still to do</h3>
+      <ul className="space-y-2">
+        {asks.map((a) => (
+          <li key={a.id} className="flex items-start gap-2 text-sm">
+            <Circle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-zinc-500" />
+            <div className="min-w-0"><p className="break-words text-zinc-200">{a.title}</p>
+              {a.note && <p className="whitespace-pre-line break-words text-zinc-400">{a.note}</p>}
+              <p className="text-xs text-zinc-500">From {a.fromId === me ? 'you' : a.fromId ? memberName(a.fromId) : 'someone who left'}{a.due && ', '}<Due a={a} /></p></div>
+          </li>
+        ))}
+      </ul></div>
   )
 }
 
