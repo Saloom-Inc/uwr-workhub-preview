@@ -33,7 +33,7 @@ const fromForm = (d) => ({ ...d, alsoTeams: (d.alsoTeams || []).filter((t) => t 
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-200">{children}</span>
 
 /** Everyone gets their own robot, in the next colours down the list. It frowns when they have overdue work. */
-const ROBOTS = [['#8fe0b8', '#0b3a2a', '#ffffff'], ['#ffcf45', '#c23a22', '#ffffff'], ['#8ccbf5', '#142f3f', '#ffcf45'], ['#c3b3f5', '#35215f', '#ffffff'], ['#ffab7a', '#ffffff', '#35215f'], ['#0a7a4c', '#ffcf45', '#0b3a2a'], ['#142f3f', '#8fe0b8', '#142f3f'], ['#c23a22', '#ffffff', '#c23a22']]
+const ROBOTS = [['var(--art-mint)', 'var(--art-pine)', '#ffffff'], ['var(--art-sun)', 'var(--art-brick)', '#ffffff'], ['var(--art-sky)', 'var(--art-night)', 'var(--art-sun)'], ['var(--art-lilac)', 'var(--art-plum)', '#ffffff'], ['var(--art-peach)', '#ffffff', 'var(--art-plum)'], ['var(--art-leaf)', 'var(--art-sun)', 'var(--art-pine)'], ['var(--art-night)', 'var(--art-mint)', 'var(--art-night)'], ['var(--art-brick)', '#ffffff', 'var(--art-brick)']]
 function PersonArt({ n, busy }) {
   const [ground, head, ink] = ROBOTS[n % ROBOTS.length]
   return (

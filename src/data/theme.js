@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-// Light / dark / follow the computer. The dark palette is the same token set Mission Control uses.
+// Light / dark / follow the computer, and minimal (a light look in blue and slate, only by shortcut). The dark palette is the same token set Mission Control uses.
 const KEY = 'wh-theme'
 const media = () => window.matchMedia?.('(prefers-color-scheme: dark)')
 
@@ -13,6 +13,7 @@ export const isDark = (choice = getThemeChoice()) => choice === 'dark' || (choic
 export function applyTheme(choice = getThemeChoice()) {
   const dark = isDark(choice)
   document.documentElement.classList.toggle('theme-dark', dark)
+  document.documentElement.classList.toggle('theme-minimal', choice === 'minimal')
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
 }
 
@@ -22,8 +23,17 @@ export function setTheme(choice) {
   window.dispatchEvent(new Event('wh-theme'))
 }
 
+// Minimal is not in the menu: Ctrl+Shift+M turns it on, and again goes back to the look from before.
+const BEFORE = 'wh-theme-before'
+export function toggleMinimal() {
+  const kept = localStorage.getItem(KEY) || 'light'
+  if (kept === 'minimal') setTheme(localStorage.getItem(BEFORE) || 'light')
+  else { localStorage.setItem(BEFORE, kept); setTheme('minimal') }
+}
+
 export function initTheme() {
   applyTheme()
+  window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && !e.repeat && e.code === 'KeyM') { e.preventDefault(); toggleMinimal() } })
   applyMotion()
   const print = (on) => () => { printing = on; applyTheme(); window.dispatchEvent(new Event('wh-theme')) }
   window.addEventListener('beforeprint', print(true)); window.addEventListener('afterprint', print(false))
@@ -42,7 +52,7 @@ export function useIsDark() {
   return dark
 }
 
-// React hook: the stored choice ('light' | 'dark' | 'system'), for the Astryx <Theme mode>.
+// React hook: the stored choice ('light' | 'dark' | 'system' | 'minimal'), for the Astryx <Theme mode>.
 export function useThemeChoice() {
   const [choice, setChoice] = useState(getThemeChoice)
   useEffect(() => {

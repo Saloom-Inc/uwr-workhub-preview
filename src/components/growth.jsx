@@ -18,7 +18,7 @@ export function useTab(tabs) {
 
 export const Tabs = ({ tabs, tab, setTab }) => <div className="mb-5"><Pills label="Section" value={tab} onChange={setTab} options={tabs.map(({ key, label, count }) => [key, label, count || undefined])} /></div>
 
-const CHIP = { 'text-brand-400': '#8fe0b8', 'text-emerald-400': '#8fe0b8', 'text-rose-400': '#ffab7a', 'text-amber-400': '#ffcf45', 'text-violet-400': '#c3b3f5', 'text-sky-400': '#8ccbf5' }
+const CHIP = { 'text-brand-400': 'var(--art-mint)', 'text-emerald-400': 'var(--art-mint)', 'text-rose-400': 'var(--art-peach)', 'text-amber-400': 'var(--art-sun)', 'text-violet-400': 'var(--art-lilac)', 'text-sky-400': 'var(--art-sky)' }
 /** A number worth knowing, with its icon on a coloured tile. */
 export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to, onClick, pressed }) {
   const body = (<>
@@ -43,7 +43,7 @@ export const useOptions = () => {
 }
 
 // Only whoever is in charge of the area deletes its records. Mirrors the "_lead_deletes" policies.
-const AREA_OF = { leads: 'sales', campaigns: 'marketing', mktContent: 'marketing', activities: 'marketing', websiteLog: 'marketing' }
+const AREA_OF = { leads: 'sales', campaigns: 'marketing', leadSheets: 'marketing', adSpend: 'marketing', mktContent: 'marketing', activities: 'marketing', websiteLog: 'marketing' }
 /** What I may do with the rows of a Sales or Marketing table, and its form fields: with "own only" I am the only owner to choose. */
 export function useRights(collection, fields = []) {
   const { mayEdit, heads, level, me, memberName } = useStore()
@@ -57,14 +57,14 @@ export function useRights(collection, fields = []) {
 
 /**
  * A table of records with add / edit in a modal.
- * picture: { label, show(rows, open) } draws the records in a way that fits them; the table stays one press away.
+ * picture: { label, empty?, phone?, show(rows, open) } draws (empty: also without rows) the records in a way that fits them; the table stays one press away.
  * columns: [{ key, label, render?(row), className? }], fields: RecordForm fields.
  */
 export function CrudTable({ collection, rows, columns, fields: allFields, title, hint, addLabel = 'Add', picture, defaults = {}, toForm = (r) => r, fromForm = (d) => d, empty = 'Nothing here yet.', extra, rowClass, before, onSave }) {
   const { add, update, remove } = useStore()
   const [editing, setEditing] = useState(null)
   const views = picture ? [['picture', picture.label], ['table', 'Table']] : [['table', 'Table']]
-  const [view, setView] = useView(collection, views)
+  const [view, setView] = useView(collection, views, picture?.phone)
   const { edits, deletes, fields, defaults: mine } = useRights(collection, allFields)
   const locked = !!editing && editing !== 'new' && !edits(editing)
   const save = (d) => {
@@ -77,7 +77,7 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
     <section>
       <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
       <div className="mb-4 mt-4 flex flex-wrap items-center gap-3">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}{picture && <ViewToggle view={view} setView={setView} options={views} />}</div>
-      {rows.length === 0 ? <EmptyState text={empty} /> : view === 'picture' ? picture.show(rows, setEditing) : (
+      {rows.length === 0 && !(picture?.empty && view === 'picture') ? <EmptyState text={empty} /> : view === 'picture' ? picture.show(rows, setEditing) : (
         <div className="panel overflow-x-auto sm:pt-3">
           <table className="stack-table w-full min-w-[720px] text-left text-sm">
             <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-3 pb-2 font-medium first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
@@ -114,7 +114,7 @@ export function MonthNav({ month, setMonth }) {
   )
 }
 
-const Bar = ({ pct, tone = 'bg-brand-500' }) => (
+export const Bar = ({ pct, tone = 'bg-brand-500' }) => (
   <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800"><div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} /></div>
 )
 

@@ -1,5 +1,5 @@
 -- =====================================================================
--- v34: every alert opens the exact thing it is about, and a trainer's finished day names the students.
+-- v35: every alert opens the exact thing it is about, and a trainer's finished day names the students.
 -- Only the links (and one text) inside the functions change, so the text is replaced in what is live.
 -- =====================================================================
 do $do$

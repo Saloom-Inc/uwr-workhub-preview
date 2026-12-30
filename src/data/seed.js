@@ -144,6 +144,18 @@ export function seedData() {
     { id: 'cp1', name: 'Winter Camp 2026', programId: 'pg4', startDate: day(-25), endDate: day(7), channels: 'Instagram ads, school emails', budget: 3000, spent: 1850, notes: '', approved: true },
     { id: 'cp2', name: 'Weekend classes, Term 2', programId: 'pg3', startDate: day(-5), endDate: day(30), channels: 'Instagram, WhatsApp broadcast', budget: 1500, spent: 300, notes: '', approved: false },
   ]
+  // Lead sheets and weekly ad spend, for the cost of a lead.
+  const weekAgo = (back) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - back * 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const leadSheets = [
+    ['lsh1', 'Winter camp, parents form', 'Meta Insta/FB', 'pg4', 'cp1', 'Winter Camp 2026', 'Parents form'],
+    ['lsh2', 'FTC season enquiries', 'Google Ads', 'pg1', '', 'FTC leads', 'Google form'],
+    ['lsh3', 'Winter camp website form', 'Websites', 'pg4', '', 'Website forms', 'Winter'],
+  ].map(([id, label, channel, programId, campaignId, spreadsheetName, tab]) => ({ id, label, channel, programId, campaignId, ownerId: 'm7', kind: 'file', spreadsheetId: '', spreadsheetName, tab, gid: '', mapping: { name: 'full_name', phone: 'phone_number', date: 'created_time' }, since: day(-60), active: true, lastSyncedAt: new Date(Date.now() - 20 * 60e3).toISOString(), lastError: '', rowsRead: 4, createdAt: `${day(-30)}T08:00:00.000Z` }))
+  const adSpend = [4, 3, 2, 1].flatMap((w) => [
+    [`spd${w}a`, w, 'Meta Insta/FB', 'pg4', 'cp1', 'UWR | Winter Camp', 'Reel: robots in action', 210, 5], [`spd${w}b`, w, 'Meta Insta/FB', 'pg4', 'cp1', 'UWR | Winter Camp', 'Carousel: a day at camp', 130, 3],
+    [`spd${w}c`, w, 'Google Ads', 'pg1', '', 'FTC season search', '', 180, 4],
+  ]).map(([id, w, channel, programId, campaignId, adCampaign, adName, amount, results]) => ({ id, weekStart: weekAgo(w), channel, programId, campaignId, adCampaign, adName, amount, results, fileName: 'sample.csv', createdAt: `${day(-w * 7)}T08:00:00.000Z` }))
+  const ORIGIN = { 0: ['Google Ads', 'lsh2', 'FTC season search', ''], 3: ['Meta Insta/FB', 'lsh1', 'UWR | Winter Camp', 'Reel: robots in action'], 5: ['Google Ads', 'lsh2', 'FTC season search', ''], 8: ['Meta Insta/FB', 'lsh1', 'UWR | Winter Camp', 'Carousel: a day at camp'], 10: ['Google Ads', 'lsh2', 'FTC season search', ''], 13: ['Meta Insta/FB', 'lsh1', 'UWR | Winter Camp', 'Reel: robots in action'], 2: ['Websites', 'lsh3', '', ''], 1: ['Meta WhatsApp', '', '', ''] }
   const PARENTS = ['Mrs. Ahmed', 'Mr. Khan', 'Mrs. Patel', 'Mr. Haddad', 'Mrs. Silva', 'Mr. Rahman', 'Mrs. Lee', 'Mr. Joseph', 'Mrs. Ali', 'Mr. Nair', 'Mrs. Costa', 'Mr. Saeed', 'Mrs. Fernandes', 'Mr. Omar', 'Mrs. Das', 'Mr. Yousef', 'Mrs. Kapoor', 'Mr. Hassan']
   const KIDS = ['Omar', 'Zara', 'Aryan', 'Lina', 'Leo', 'Sami', 'Mia', 'Adam', 'Noor', 'Dev', 'Eva', 'Ali', 'Rhea', 'Yusuf', 'Ira', 'Karim', 'Anya', 'Hadi']
   const FLOW = ['Paid', 'Lost', 'Trial booked', 'Contacted', 'New', 'Follow-up', 'Paid', 'Enrolled - unpaid', 'Trial done', 'Lost', 'Paid', 'New', 'Active', 'Contacted', 'Paid', 'Follow-up', 'Lost', 'Trial booked']
@@ -153,7 +165,8 @@ export function seedData() {
     return { id: `ld${i}`, enquiryDate: day(-ago), parentName, studentName: KIDS[i], grade: `Gr ${4 + (i % 6)}`, phone: '', programId: `pg${1 + (i % 5)}`, source: SRC[i % SRC.length],
       campaignId: i % 5 === 3 ? 'cp1' : '', ownerId: 'm7', status, trialDate: ['Trial booked', 'Trial done', 'Follow-up', 'Paid', 'Enrolled - unpaid'].includes(status) ? day(-ago + 4) : '',
       nextFollowUp: closed ? '' : day(status === 'New' ? 0 : (i % 3) - 1), closedDate: closed ? day(-Math.max(0, ago - 6)) : '', fee: ['Paid', 'Active', 'Enrolled - unpaid'].includes(status) ? [2500, 1800, 950, 1200][i % 4] : '',
-      reasonLost: status === 'Lost' ? ['Price', 'Timing', 'No reply'][i % 3] : '', notes: '', firstContactAt: status === 'New' ? '' : `${day(-ago + (i % 4 === 0 ? 3 : 0))}T09:00:00.000Z`, unpaidSince: status === 'Enrolled - unpaid' ? day(-16) : '', createdAt: `${day(-ago)}T08:00:00.000Z` }
+      reasonLost: status === 'Lost' ? ['Price', 'Timing', 'No reply'][i % 3] : '', notes: '', firstContactAt: status === 'New' ? '' : `${day(-ago + (i % 4 === 0 ? 3 : 0))}T09:00:00.000Z`, unpaidSince: status === 'Enrolled - unpaid' ? day(-16) : '', createdAt: `${day(-ago)}T08:00:00.000Z`, email: '',
+      channel: ORIGIN[i]?.[0] ?? 'Others', sheetId: ORIGIN[i]?.[1] ?? '', adCampaign: ORIGIN[i]?.[2] ?? '', adsetName: '', adName: ORIGIN[i]?.[3] ?? '', platform: ORIGIN[i]?.[0] === 'Meta Insta/FB' ? 'ig' : '', details: ORIGIN[i]?.[1] === 'lsh1' ? { 'Which week suits you?': 'Second week' } : {} }
   })
   const trials = [
     { id: 'tx1', leadId: 'ld3', childName: KIDS[3], grade: 'Gr 5', parentName: PARENTS[3], courseId: 'c1', preferred: [{ date: day(2), start: '16:00' }, { date: day(3), start: '10:00' }], note: 'First time with robots.', requestedBy: 'm7', status: 'Requested', trainerId: '', date: '', start: '', end: '', location: '', level: '', report: '', fitCourseId: '', reportAt: '', studentId: '', createdAt: new Date(Date.now() - 2 * 3600e3).toISOString() },
@@ -253,5 +266,5 @@ export function seedData() {
     { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
     { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
-  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

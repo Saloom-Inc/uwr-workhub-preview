@@ -1,5 +1,5 @@
 /** A building plan: the project's key in big letters, and beams that go up as its tasks get done. */
-const GROUNDS = { Operations: ['#ffcf45', '#0b3a2a', '#ea5338'], Technical: ['#8ccbf5', '#142f3f', '#ffcf45'], Sales: ['#0a7a4c', '#ffffff', '#ffcf45'], Marketing: ['#c23a22', '#ffffff', '#ffcf45'] }
+const GROUNDS = { Operations: ['var(--art-sun)', 'var(--art-pine)', 'var(--art-tomato)'], Technical: ['var(--art-sky)', 'var(--art-night)', 'var(--art-sun)'], Sales: ['var(--art-leaf)', '#ffffff', 'var(--art-sun)'], Marketing: ['var(--art-brick)', '#ffffff', 'var(--art-sun)'] }
 export default function ProjectCover({ p, pct }) {
   const [ground, ink, spark] = GROUNDS[p.team] || GROUNDS.Technical
   const built = Math.round((pct / 100) * 12)
