@@ -97,6 +97,8 @@ async function sweep(theme, width, list) {
     // the click-spark layer lies over the whole page and stops axe reading any colours, so take it out first.
     await page.addStyleTag({ content: '.pointer-events-none.absolute.inset-0, canvas { display: none !important }' })
     await page.addScriptTag({ content: axe })
+    // A focused field can leave the page scrolled, with the tabs hidden above it. axe then reads the wrong colour behind them, so start from the top.
+    await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('main')?.scrollTo(0, 0) })
     const found = await page.evaluate(async (values) => {
       const r = await window.axe.run(document, { runOnly: { type: 'tag', values } })
       const blind = r.incomplete.filter((x) => x.id === 'color-contrast').flatMap((x) => x.nodes).length
