@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import { detectMapping, headerAt, toLeads } from '../supabase/functions/wh-leads/rows.js'
-import { Say, linkOf, readTab, syncSheet } from '../supabase/functions/wh-leads/read.js'
+import { readFileSync } from 'node:fs'
+import { Say, findSheets, linkOf, readTab, syncSheet } from '../supabase/functions/wh-leads/read.js'
 
 const META = ['id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'is_organic', 'platform', 'which_age_group_is_this_enquiry_for?', 'email', 'full_name', 'phone_number', 'lead_status', 'Priority']
 const row = (n, over = {}) => META.map((h) => ({ id: `l:90000000000000${n}`, created_time: '2026-12-15T16:42:04-05:00', ad_name: 'Reel', adset_name: 'Dubai parents', campaign_name: 'WRO', platform: 'fb', email: `p${n}@example.com`, full_name: `Parent ${n}`, phone_number: `p:+97150000000${n}`, 'which_age_group_is_this_enquiry_for?': '10_to_12', lead_status: 'CREATED', ad_id: 'ag:1', ...over })[h] ?? '')
@@ -35,6 +36,29 @@ await test('a private sheet is read with the person’s Google account, by tab n
   const fetch = async (url, o) => { asked.push([url, o.headers.Authorization]); return url.includes('/values/') ? reply(200, { values: [META, row(1)] }) : reply(200, { properties: { title: 'WRO' }, sheets: [{ properties: { title: "Dec's form", sheetId: 7 } }] }) }
   const r = await readTab({ id: 'x', gid: '7', tab: 'Old name' }, { fetch, token: 't' })
   assert.equal(r.tab, "Dec's form"); assert.ok(asked[1][0].endsWith(encodeURIComponent("'Dec''s form'"))); assert.equal(asked[1][1], 'Bearer t')
+})
+await test('without the Sheets API a sheet is read through Google Drive', async () => {
+  const { default: xlsx } = await import('read-excel-file/universal'), file = readFileSync('tests/leads.xlsx'), asked = []
+  const google = (over = {}) => async (url, o) => {
+    asked.push(url); assert.equal(o.headers.Authorization, 'Bearer t')
+    if (url.startsWith('https://sheets.')) return reply(403, { error: { message: 'Google Sheets API has not been used in project 1 before or it is disabled.' } })
+    if (url.includes('fields=name')) return reply(200, { name: 'Meta leads', mimeType: 'application/vnd.google-apps.spreadsheet', modifiedTime: '2026-12-30T08:00:00Z', ...over })
+    return { ...reply(200, {}), arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.length) }
+  }
+  const more = { fetch: google(), token: 't', email: 'me@x', xlsx }
+  const a = await readTab({ id: 'x', gid: '77' }, more); assert.deepEqual([a.name, a.tab, a.guess, a.tabs.length], ['Meta leads', 'Form 1', true, 2]); assert.ok(asked.at(-1).includes('/export?mimeType='))
+  const { leads } = await toLeads(a.rows, detectMapping(a.rows[0])); assert.deepEqual(leads.map((l) => [l.date, l.parent_name, l.phone]), [['2026-12-28', 'A Parent', '971501112233'], ['2026-12-28', 'B Parent', '+971 50 111 2244']])
+  await assert.rejects(readTab({ id: 'x', tab: 'Gone' }, more), Say); await assert.rejects(readTab({ id: 'x' }, { ...more, fetch: google({ mimeType: 'text/plain' }) }), /not a Google Sheet/)
+  await readTab({ id: 'x' }, { ...more, fetch: google({ mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); assert.ok(asked.at(-1).includes('alt=media'))
+  // Nobody touched it since the last look: not read again. A change just before that look is.
+  let same = 0, saved = 0; const sheet = { id: 's', spreadsheet_id: 'x', tab: 'Form 1', gid: '', mapping: {}, last_error: '' }, how = { ...more, save: async () => { saved++; return { added: 0 } }, fail: assert.fail, same: async () => { same++ } }
+  await syncSheet({ ...sheet, last_synced_at: '2026-12-30T08:10:00Z' }, how); assert.deepEqual([same, saved], [1, 0]); await syncSheet({ ...sheet, last_synced_at: '2026-12-30T08:01:00Z' }, how); assert.deepEqual([same, saved], [1, 1])
+  await syncSheet({ ...sheet, last_error: 'x', last_synced_at: '2026-12-30T09:00:00Z' }, how); assert.equal(saved, 2)
+})
+await test('finding a sheet by name', async () => {
+  let url; const files = await findSheets("Dec's \\ leads", { token: 't', fetch: async (u) => { url = new URL(u); return reply(200, { files: [{ id: 'a', name: 'L', modifiedTime: 'm', owners: [{ displayName: 'Me', me: true }] }, { id: 'b', name: 'M', owners: [{ displayName: 'Haritha' }] }] }) } })
+  assert.ok(url.searchParams.get('q').endsWith(String.raw`name contains 'Dec\'s \\ leads'`)); assert.deepEqual(files.map((f) => f.owner), ['', 'Haritha'])
+  await assert.rejects(findSheets('', { token: 't', fetch: async () => reply(403, { error: { message: 'Request had insufficient authentication scopes.' } }) }), /tick every box/)
 })
 await test('problems are explained and never stop the other sheets', async () => {
   const fetch = async () => reply(200, '<html>', { 'content-type': 'text/html' })

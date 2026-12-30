@@ -127,7 +127,7 @@ Edge function sources are in `supabase/functions/`.
 - Leads and cost (also Sales → Lead sources): by channel, program, ad campaign and ad. Cost per lead uses only weeks whose spend is uploaded for that channel.
 - Excel view (Sales → Lead log and Marketing → Weekly spend): select, copy and paste to and from Excel or Google Sheets, drag the corner to copy, undo and redo, paste new rows, resize columns (src/components/SheetGrid.jsx). The old table is one press away.
 - Colour mode "Minimal", only by the shortcut Ctrl+Shift+M (again to go back), not in the menu: colours only (src/theme/minimalTheme.js and the theme-minimal block in src/index.css).
-- To go live: run supabase/v34_lead_sources.sql, deploy the `wh-leads` function (no JWT check, like wh-content) and enable the Google Sheets API in the Google Cloud project. Test: `npm run test:leads`.
+- Google Sheets: each person in Marketing connects their own Google account (Marketing → Lead sheets) and picks a sheet. The `wh-leads` function (no JWT check, like wh-content) reads it through the Sheets API, or through Google Drive when that API is off in the Google Cloud project, so nothing has to be switched on there. Database: supabase/v34_lead_sources.sql. Test: `npm run test:leads`.
 
 ## v2.3 (booking alerts)
 - When a session is booked, the trainer and the student's parent get the details by email (Resend) and WhatsApp (Meta templates). A weekly booking is grouped into one message. New sessions are marked pending; the every-minute job hands them to wh-notify after 20 seconds.

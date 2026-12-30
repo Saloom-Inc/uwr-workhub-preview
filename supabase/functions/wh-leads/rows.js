@@ -16,7 +16,8 @@ const NAMES = {
 }
 const LIKE = { grade: /(^|_)(age|grade)(_|$)|how_old/, student: /(child|student)s?_(full_)?name/ }
 const key = (h) => String(h ?? '').trim().toLowerCase().replace(/['’?*:().]/g, '').replace(/[\s/-]+/g, '_').replace(/^_+|_+$/g, '')
-const text = (v) => (v instanceof Date ? v.toISOString() : String(v ?? '').trim())
+// A date cell of an Excel file holds the time as it is written in the sheet, so it is not moved to another time zone.
+const text = (v) => (v instanceof Date ? v.toISOString().slice(0, 19) : String(v ?? '').trim())
 
 /** The row with the column names: the first of the top ten that has a phone, email or date column. */
 export function headerAt(rows) {

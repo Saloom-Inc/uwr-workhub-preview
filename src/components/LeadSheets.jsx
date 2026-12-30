@@ -1,6 +1,6 @@
 // Lead sheets: Marketing connects a Google Sheet (or a downloaded copy), says which channel and program it is for, and its rows become leads in Sales.
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, FileSpreadsheet, Link2, Loader2, Plus, RefreshCw, Upload } from 'lucide-react'
+import { AlertTriangle, Check, FileSpreadsheet, Link2, Loader2, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import { useStore } from '../data/store'
 import { LEAD_CHANNELS } from '../data/constants'
 import { addDaysIso, fmtDate, today } from '../data/dates'
@@ -51,11 +51,43 @@ export function ProgramSelect({ id, value, onChange, label = 'Program', hideLabe
   )
 }
 
-/** Connect a sheet, or change how one is connected. */
-function SheetDialog({ sheet, onClose, onDone }) {
-  const { live, campaigns, leadSheets, add, update, importLeads } = useStore()
+const connectMine = (email) => connectGoogle({ content: true, email, back: '/marketing?tab=sheets' })
+/** Your own spreadsheets in Google Drive, newest first. */
+function DrivePicker({ busy, onPick }) {
+  const [text, setText] = useState(''), [files, setFiles] = useState(null), [err, setErr] = useState('')
+  useEffect(() => {
+    let on = true
+    const t = setTimeout(async () => { try { const r = await leadsCall('find', { text }); if (on) { setFiles(r.files); setErr('') } } catch (e) { if (on) { setErr(e.message); setFiles([]) } } }, text ? 350 : 0)
+    return () => { on = false; clearTimeout(t) }
+  }, [text])
+  return (
+    <section>
+      <label className="label" htmlFor="ls-find">Search your Google Sheets</label>
+      <span className="relative block"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" /><input id="ls-find" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Name of the spreadsheet" className="input pl-9" /></span>
+      <div aria-live="polite">
+        {files === null ? <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400"><Loader2 size={14} className="animate-spin" /> Looking in your Google Drive…</p>
+          : err ? <p role="alert" className="mt-3 text-sm text-rose-400">{err}</p>
+            : files.length === 0 && <p className="mt-3 text-sm text-zinc-400">No spreadsheet found{text && ` with “${text}” in its name`}. Is it shared with this Google account?</p>}
+      </div>
+      {files?.length > 0 && (
+        <ul aria-label="Your spreadsheets" className="mt-3 max-h-64 divide-y divide-zinc-700/70 overflow-y-auto rounded-lg border border-zinc-700">
+          {files.map((f) => (
+            <li key={f.id}><button type="button" disabled={!!busy} onClick={() => onPick(f)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/5 disabled:opacity-60">
+              {busy === f.id ? <Loader2 size={17} className="shrink-0 animate-spin" /> : <FileSpreadsheet size={17} className="shrink-0 text-brand-400" aria-hidden="true" />}
+              <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium text-zinc-100">{f.name}</span><span className="block text-xs text-zinc-500">{[f.modified && `Changed ${fmtDate(f.modified.slice(0, 10))}`, f.owner && `from ${f.owner}`].filter(Boolean).join(', ')}</span></span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Connect a sheet, or change how one is connected. account: the Google account of this person, see LeadSheets. */
+function SheetDialog({ sheet, account, onClose, onDone }) {
+  const { live, campaigns, leadSheets, add, update, importLeads, myself } = useStore()
   const { memberOpts } = useOptions()
-  const [kind, setKind] = useState(sheet?.kind ?? 'link')
+  const [kind, setKind] = useState(sheet?.kind ?? (live && account && !account.off ? 'pick' : 'link'))
   const [url, setUrl] = useState('')
   const [found, setFound] = useState(null) // { id, name, tabs: [{ title, gid, rows? }], tab, gid, rows }
   const [form, setForm] = useState({ label: sheet?.label ?? '', channel: sheet?.channel ?? LEAD_CHANNELS[0], programId: sheet?.programId ?? '', campaignId: sheet?.campaignId ?? '', ownerId: sheet?.ownerId ?? '', since: sheet?.since ?? addDaysIso(today(), -28) })
@@ -75,9 +107,10 @@ function SheetDialog({ sheet, onClose, onDone }) {
     setMapping(keep ? sheet.mapping : detectMapping(heads))
     if (!sheet) setForm((x) => ({ ...x, label: x.label || f.tab || f.name }))
   }
-  const look = async (tab) => {
-    setBusy('look'); setErr('')
-    const at = url.trim() || `https://docs.google.com/spreadsheets/d/${sheet?.spreadsheetId}/edit#gid=${sheet?.gid}`
+  const look = async (tab, file) => {
+    setBusy(file?.id ?? 'look'); setErr('')
+    if (file) setUrl(`https://docs.google.com/spreadsheets/d/${file.id}/edit`)
+    const at = (file ? `https://docs.google.com/spreadsheets/d/${file.id}/edit` : url.trim()) || `https://docs.google.com/spreadsheets/d/${sheet?.spreadsheetId}/edit#gid=${sheet?.gid}`
     try { show(live ? await leadsCall('look', { url: at, ...(tab && { tab }) }) : await openSheet(at)) } catch (e) { setErr(e.message) }
     setBusy('')
   }
@@ -107,7 +140,7 @@ function SheetDialog({ sheet, onClose, onDone }) {
     if (!form.programId) { setErr('Choose the program these leads are for.'); return }
     if (!canRead) { setErr('Choose at least the column with the phone, email or name.'); return }
     setBusy('save'); setErr('')
-    const data = { ...form, label: form.label.trim() || found?.tab || found?.name || 'Lead sheet', mapping, ...(found && { kind, spreadsheetId: found.id, spreadsheetName: found.name, tab: found.tab, gid: found.gid }) }
+    const data = { ...form, label: form.label.trim() || found?.tab || found?.name || 'Lead sheet', mapping, ...(found && { kind: kind === 'pick' ? 'link' : kind, spreadsheetId: found.id, spreadsheetName: found.name, tab: found.tab, gid: found.gid }) }
     const saved = sheet ? (await update('leadSheets', sheet.id, data)) && sheet : await add('leadSheets', { ...data, active: true })
     if (!saved) { setBusy(''); setErr('The sheet could not be saved. Try again.'); return }
     try {
@@ -120,14 +153,19 @@ function SheetDialog({ sheet, onClose, onDone }) {
   return (
     <Modal open title={sheet ? `Lead sheet: ${sheet.label}` : 'Connect a lead sheet'} onClose={busy ? () => {} : onClose} width={680}>
       <form onSubmit={save} className="space-y-5">
-        {!sheet && <Pills label="How to connect" value={kind} onChange={(k) => { setKind(k); setFound(null); setPreview(null); setErr('') }} options={[['link', 'Google Sheet link'], ['file', 'Upload a file']]} />}
-        {kind === 'link' ? (!sheet || err || !found) && (
+        {!sheet && <Pills label="How to connect" value={kind} onChange={(k) => { setKind(k); setFound(null); setPreview(null); setErr('') }} options={[...(live && account && !account.off ? [['pick', 'My Google Sheets']] : []), ['link', 'Google Sheet link'], ['file', 'Upload a file']]} />}
+        {kind === 'pick' ? (account?.connected ? (found && !err ? <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-200"><Check size={16} className="text-emerald-400" aria-hidden="true" /> <b className="min-w-0 break-words">{found.name}</b> <button type="button" className="rounded-md px-1 font-medium text-brand-400 underline underline-offset-4" disabled={!!busy} onClick={() => { setFound(null); setPreview(null) }}>Choose another</button></p> : <DrivePicker busy={busy} onPick={(f) => look('', f)} />) : (
+          <section className="space-y-3 text-sm text-zinc-300">
+            <p>Connect your UWR Google account once, and choose any sheet you can open. WorkHub only reads your sheets; it never changes them.</p>
+            <button type="button" className="btn-primary" onClick={() => connectMine(myself?.email).catch((x) => setErr(x.message))}>Connect my Google account</button>
+          </section>
+        )) : kind === 'link' ? (!sheet || err || !found) && (
           <section>
             <label className="label" htmlFor="ls-url">{sheet ? 'Link, only if the sheet has moved' : 'Link to the tab with the leads'}</label>
             <span className="flex gap-2"><input id="ls-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" className="input" />
               <button type="button" className="btn-ghost shrink-0 border border-zinc-700" disabled={!!busy || (!url.trim() && !sheet)} onClick={() => look()}>{busy === 'look' ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} {sheet ? 'Read the sheet' : 'Open'}</button></span>
             <p className="mt-2 text-xs text-zinc-500">{live ? 'Keep the sheet private: WorkHub reads it with your own Google account and never changes it. New rows arrive about every 10 minutes.' : 'This is a test site without a Google login, so it only opens sheets that anyone with the link can view. Use a copy with made-up leads. New rows arrive while this page is open.'}</p>
-            {/Connect Google/.test(err) && <button type="button" className="btn-ghost mt-2 border border-zinc-700" onClick={() => connectGoogle({ content: true, back: '/marketing?tab=sheets' }).catch((x) => setErr(x.message))}>Connect Google</button>}
+            {/Connect Google/.test(err) && <button type="button" className="btn-ghost mt-2 border border-zinc-700" onClick={() => connectMine(myself?.email).catch((x) => setErr(x.message))}>Connect Google</button>}
           </section>
         ) : (
           <section>
@@ -139,7 +177,8 @@ function SheetDialog({ sheet, onClose, onDone }) {
         {found?.tabs.length > 1 && (
           <section><label className="label" htmlFor="ls-tab">Tab</label>
             <select id="ls-tab" value={found.tab} disabled={!!busy} onChange={(e) => pickTab(e.target.value)} className="input">{found.tabs.map((t) => <option key={t.gid + t.title}>{t.title}</option>)}</select>
-            {!sheet && <p className="mt-1 text-xs text-zinc-500">Each tab is connected by itself, so every form can have its own program.</p>}</section>
+            {!sheet && <p className="mt-1 text-xs text-zinc-500">Each tab is connected by itself, so every form can have its own program.</p>}
+            {found.guess && <p className="mt-1 text-sm text-amber-400">Check that this is the right tab: the link doesn’t say its name.</p>}</section>
         )}
         {(sheet || heads.length > 0) && !wrongTab && (
           <>
@@ -183,22 +222,34 @@ function SheetDialog({ sheet, onClose, onDone }) {
 }
 
 export default function LeadSheets() {
-  const { live, leadSheets, leads, programs, mayEdit, heads, update, remove, refetch, importLeads, previewing } = useStore()
+  const { live, leadSheets, leads, programs, mayEdit, heads, update, remove, refetch, importLeads, previewing, myself } = useStore()
   const [open, setOpen] = useState(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(null)
+  const result = useRef(null) // what came back from Google, kept until it is shown
+  const [account, setAccount] = useState(null) // { connected, email }: whose Google account opens the sheets that this person connects
   const edits = mayEdit('leadSheets') && !previewing
   const pName = (id) => programs.find((p) => p.id === id)?.name ?? 'No program'
 
   // Back from Google.
   useEffect(() => {
-    if (!live) return undefined
-    const back = () => { const r = takeGoogleResult(); if (r) setNote(r.error || 'Google is connected. You can now connect a private sheet.') }
+    if (!live || !edits) return undefined
+    let on = true
+    const back = async () => {
+      result.current = takeGoogleResult() ?? result.current
+      const a = await leadsCall('status').catch(() => null)
+      if (!on) return
+      setAccount(a)
+      const r = result.current; result.current = null
+      if (!r) return
+      if (r.error || !a?.connected) setNote(r.error || 'Google did not allow WorkHub to read your sheets. Connect again and tick every box.')
+      else { setNote(`Your Google account ${a.email} is connected.`); setOpen('new') }
+    }
     back()
     window.addEventListener('wh-google', back)
-    return () => window.removeEventListener('wh-google', back)
-  }, [live])
+    return () => { on = false; window.removeEventListener('wh-google', back) }
+  }, [live, edits])
 
   // With sample data there is no server that keeps watch, so this page reads the sheets itself.
   const readHere = async (id) => {
@@ -237,6 +288,12 @@ export default function LeadSheets() {
         {edits && <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={15} /> Connect a sheet</button>}
         {edits && links.length > 0 && <button className="btn-ghost border border-zinc-700" disabled={!!busy} onClick={() => sync()}>{busy === 'all' ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Check for new leads</button>}
       </p>
+      {edits && account && !account.off && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-300">
+          {account.connected ? <><span className="flex items-center gap-1.5"><Check size={15} className="shrink-0 text-emerald-400" aria-hidden="true" /> Your Google account: <b className="break-all">{account.email}</b></span><button type="button" className="rounded-md px-1 font-medium text-brand-400 underline underline-offset-4" onClick={() => connectMine(myself?.email).catch((x) => setNote(x.message))}>Connect again</button></>
+            : <><span>Your Google account is not connected yet.</span><button type="button" className="btn h-9 border border-zinc-700 px-3.5 text-sm text-zinc-200 hover:bg-white/5" onClick={() => connectMine(myself?.email).catch((x) => setNote(x.message))}>Connect my Google account</button></>}
+        </p>
+      )}
       {note && <p role="status" className="mb-4 text-sm text-zinc-300">{note}</p>}
       {list.length === 0 ? <EmptyState text="No sheets connected yet. Connect the sheet your Meta form, Google Ads or website sends leads to." /> : (
         <ul className="panel divide-y divide-zinc-700/70">
@@ -266,7 +323,7 @@ export default function LeadSheets() {
           })}
         </ul>
       )}
-      {open && (open === 'new' || edits) && <SheetDialog key={open.id ?? 'new'} sheet={open === 'new' ? null : open} onClose={() => setOpen(null)} onDone={setNote} />}
+      {open && (open === 'new' || edits) && <SheetDialog key={open.id ?? 'new'} sheet={open === 'new' ? null : open} account={account} onClose={() => setOpen(null)} onDone={setNote} />}
       {leaving && (
         <Modal open title={`Disconnect ${leaving.label}?`} onClose={() => setLeaving(null)}>
           <p className="text-sm text-zinc-300">New rows stop coming in. The leads it already brought stay in Sales, and the sheet itself is not changed.</p>
