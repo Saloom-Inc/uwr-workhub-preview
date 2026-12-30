@@ -1,11 +1,12 @@
 // Lead sheets: Marketing connects a Google Sheet (or a downloaded copy), says which channel and program it is for, and its rows become leads in Sales.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, FileSpreadsheet, Link2, Loader2, Plus, RefreshCw, Upload } from 'lucide-react'
 import { useStore } from '../data/store'
 import { LEAD_CHANNELS } from '../data/constants'
 import { addDaysIso, fmtDate, today } from '../data/dates'
 import { readTabs } from '../data/leadSources'
-import { connectGoogle, leadsCall, takeGoogleResult } from '../data/google'
+import { connectGoogle, leadsCall, openSheet, takeGoogleResult } from '../data/google'
+import { syncSheet } from '../../supabase/functions/wh-leads/read.js'
 import { FIELDS, detectMapping, headerAt, toLeads } from '../../supabase/functions/wh-leads/rows.js'
 import { useOptions } from './growth'
 import { Badge, EmptyState, Modal, Pills } from './ui'
@@ -54,7 +55,7 @@ export function ProgramSelect({ id, value, onChange, label = 'Program', hideLabe
 function SheetDialog({ sheet, onClose, onDone }) {
   const { live, campaigns, leadSheets, add, update, importLeads } = useStore()
   const { memberOpts } = useOptions()
-  const [kind, setKind] = useState(sheet?.kind ?? (live ? 'link' : 'file'))
+  const [kind, setKind] = useState(sheet?.kind ?? 'link')
   const [url, setUrl] = useState('')
   const [found, setFound] = useState(null) // { id, name, tabs: [{ title, gid, rows? }], tab, gid, rows }
   const [form, setForm] = useState({ label: sheet?.label ?? '', channel: sheet?.channel ?? LEAD_CHANNELS[0], programId: sheet?.programId ?? '', campaignId: sheet?.campaignId ?? '', ownerId: sheet?.ownerId ?? '', since: sheet?.since ?? addDaysIso(today(), -28) })
@@ -76,7 +77,8 @@ function SheetDialog({ sheet, onClose, onDone }) {
   }
   const look = async (tab) => {
     setBusy('look'); setErr('')
-    try { show(await leadsCall('look', { url: url.trim() || `https://docs.google.com/spreadsheets/d/${sheet?.spreadsheetId}/edit#gid=${sheet?.gid}`, ...(tab && { tab }) })) } catch (e) { setErr(e.message) }
+    const at = url.trim() || `https://docs.google.com/spreadsheets/d/${sheet?.spreadsheetId}/edit#gid=${sheet?.gid}`
+    try { show(live ? await leadsCall('look', { url: at, ...(tab && { tab }) }) : await openSheet(at)) } catch (e) { setErr(e.message) }
     setBusy('')
   }
   const choose = async (file) => {
@@ -118,13 +120,13 @@ function SheetDialog({ sheet, onClose, onDone }) {
   return (
     <Modal open title={sheet ? `Lead sheet: ${sheet.label}` : 'Connect a lead sheet'} onClose={busy ? () => {} : onClose} width={680}>
       <form onSubmit={save} className="space-y-5">
-        {!sheet && live && <Pills label="How to connect" value={kind} onChange={(k) => { setKind(k); setFound(null); setPreview(null); setErr('') }} options={[['link', 'Google Sheet link'], ['file', 'Upload a file']]} />}
+        {!sheet && <Pills label="How to connect" value={kind} onChange={(k) => { setKind(k); setFound(null); setPreview(null); setErr('') }} options={[['link', 'Google Sheet link'], ['file', 'Upload a file']]} />}
         {kind === 'link' ? (!sheet || err || !found) && (
           <section>
             <label className="label" htmlFor="ls-url">{sheet ? 'Link, only if the sheet has moved' : 'Link to the tab with the leads'}</label>
             <span className="flex gap-2"><input id="ls-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" className="input" />
               <button type="button" className="btn-ghost shrink-0 border border-zinc-700" disabled={!!busy || (!url.trim() && !sheet)} onClick={() => look()}>{busy === 'look' ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} {sheet ? 'Read the sheet' : 'Open'}</button></span>
-            <p className="mt-2 text-xs text-zinc-500">Keep the sheet private: WorkHub reads it with your own Google account and never changes it. New rows arrive about every 10 minutes.</p>
+            <p className="mt-2 text-xs text-zinc-500">{live ? 'Keep the sheet private: WorkHub reads it with your own Google account and never changes it. New rows arrive about every 10 minutes.' : 'This is a test site without a Google login, so it only opens sheets that anyone with the link can view. Use a copy with made-up leads. New rows arrive while this page is open.'}</p>
             {/Connect Google/.test(err) && <button type="button" className="btn-ghost mt-2 border border-zinc-700" onClick={() => connectGoogle({ content: true, back: '/marketing?tab=sheets' }).catch((x) => setErr(x.message))}>Connect Google</button>}
           </section>
         ) : (
@@ -181,7 +183,7 @@ function SheetDialog({ sheet, onClose, onDone }) {
 }
 
 export default function LeadSheets() {
-  const { live, leadSheets, leads, programs, mayEdit, heads, update, remove, refetch, previewing } = useStore()
+  const { live, leadSheets, leads, programs, mayEdit, heads, update, remove, refetch, importLeads, previewing } = useStore()
   const [open, setOpen] = useState(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
@@ -198,16 +200,33 @@ export default function LeadSheets() {
     return () => window.removeEventListener('wh-google', back)
   }, [live])
 
+  // With sample data there is no server that keeps watch, so this page reads the sheets itself.
+  const readHere = async (id) => {
+    const sheets = []
+    for (const s of leadSheets.filter((x) => x.kind === 'link' && x.active && (!id || x.id === id))) {
+      const fail = (lastError) => update('leadSheets', s.id, { lastError })
+      sheets.push(await syncSheet({ id: s.id, spreadsheet_id: s.spreadsheetId, gid: s.gid, tab: s.tab, mapping: s.mapping }, { fail, save: async (rows) => { const r = await importLeads(s.id, rows); if (s.lastError) await fail(''); return r }, read: (x) => openSheet(`https://docs.google.com/spreadsheets/d/${x.id}/edit#gid=${x.gid}`) }))
+    }
+    return { sheets }
+  }
   const sync = async (id) => {
     setBusy(id || 'all'); setNote('')
     try {
-      const { sheets } = await leadsCall('sync', id ? { sheet_id: id } : {})
+      const { sheets } = live ? await leadsCall('sync', id ? { sheet_id: id } : {}) : await readHere(id)
       const sum = sheets.reduce((n, r) => ({ added: n.added + (r.added || 0), matched: n.matched + (r.matched || 0) }), { added: 0, matched: 0 }), bad = sheets.filter((r) => r.error).length
       setNote(`${said(sum)}.${bad ? ` ${many(bad, 'sheet')} could not be read, see below.` : ''}`)
     } catch (e) { setNote(e.message) }
-    await Promise.all([refetch('leadSheets'), refetch('leads')])
+    if (live) await Promise.all([refetch('leadSheets'), refetch('leads')])
     setBusy('')
   }
+  const again = useRef(sync)
+  useEffect(() => { again.current = sync })
+  const watch = !live && edits && leadSheets.some((s) => s.kind === 'link' && s.active)
+  useEffect(() => {
+    if (!watch) return undefined
+    const t = setInterval(() => again.current(), 5 * 60_000)
+    return () => clearInterval(t)
+  }, [watch])
   const links = leadSheets.filter((s) => s.kind === 'link' && s.active)
   const list = [...leadSheets].sort((a, b) => LEAD_CHANNELS.indexOf(a.channel) - LEAD_CHANNELS.indexOf(b.channel) || a.label.localeCompare(b.label))
   return (

@@ -10,7 +10,7 @@ const PORT = Number(process.env.WORKHUB_PORT) || 47615, WAIT = 55_000, LIMIT = 2
 const log = (...a) => console.error('[workhub]', ...a)
 
 // Only WorkHub's own addresses may connect. The setting of the add-on can add one more.
-const allowed = new Set(['https://uwr-workhub-preview.netlify.app'])
+const allowed = new Set(['https://workhubtest.netlify.app', 'https://uwr-workhub-preview.netlify.app'])
 try { const u = new URL(process.env.WORKHUB_ADDRESS); if (u.protocol === 'https:') allowed.add(u.origin) } catch { /* not filled in */ }
 const isWorkHub = (origin) => allowed.has(origin) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
 
