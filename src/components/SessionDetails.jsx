@@ -14,7 +14,7 @@ import { LeaveFlag } from './Leave'
 import { slotText, trialDue } from '../data/trials'
 
 const LINK = 'font-medium text-brand-400 underline underline-offset-4'
-const Row = ({ label, children }) => (children ? <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 py-2"><dt className="text-zinc-500">{label}</dt><dd className="min-w-0 break-words text-zinc-200">{children}</dd></div> : null)
+const Row = ({ label, children }) => (children ? <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 py-2"><dt className="text-zinc-500">{label}</dt><dd className="min-w-0 break-words text-zinc-200">{children}</dd></div> : null)
 const Place = ({ text }) => (/^https?:\/\//i.test(text) ? <a href={text} target="_blank" rel="noreferrer" className={LINK}>{text}</a> : text)
 const Person = ({ name }) => <span className="flex items-center gap-2"><Avatar name={name} size="h-6 w-6" />{name}</span>
 const when = (x) => `${slotText({ date: x.date })}, ${x.start}–${x.end}`
@@ -49,15 +49,15 @@ function ChangeSession({ x, enrolment, course, onDone, onBack }) {
   }
   return (
     <form onSubmit={save} className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" required className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
         <div><label className="label" htmlFor="cs-start">Start</label><input id="cs-start" type="time" step="900" required className="input" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
         <div><label className="label" htmlFor="cs-length">Length</label><select id="cs-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengthsWith(was).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
       </div>
       {plan && <fieldset><legend className="label">Use {lengthText(Number(f.minutes))} for</legend>
-        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-200">
-          <label className="flex min-h-7 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={rest} onChange={() => setRest(true)} /> This class and all after it</label>
-          <label className="flex min-h-7 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={!rest} onChange={() => setRest(false)} /> Only this class</label>
+        <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-200">
+          <label className="flex min-h-8 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={rest} onChange={() => setRest(true)} /> This class and all after it</label>
+          <label className="flex min-h-8 cursor-pointer items-center gap-2"><input type="radio" name="cs-rest" checked={!rest} onChange={() => setRest(false)} /> Only this class</label>
         </div>
         <LengthEffect plan={plan} cancel={drop} setCancel={rest ? setCancel : null} /></fieldset>}
       <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={x.trainerId} usualNote="(now)" /></div>
@@ -100,7 +100,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
         </dl>
         {x.status !== 'Scheduled' && <div className="mt-4"><Photos owner={{ sessionId: x.id }} mayAdd={runs || x.trainerId === me} /></div>}
         {mode === 'cancel' ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) { if (enrolment?.courseHours) await update('enrolments', enrolment.id, replan(enrolment, course, sessions.filter((s) => s.id !== x.id))); onClose() } }}>Yes, cancel it</button></span></div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-4 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) { if (enrolment?.courseHours) await update('enrolments', enrolment.id, replan(enrolment, course, sessions.filter((s) => s.id !== x.id))); onClose() } }}>Yes, cancel it</button></span></div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
             {runs && x.status === 'Scheduled' && <><button type="button" className="btn mr-auto text-rose-400 hover:bg-rose-500/10" onClick={() => setMode('cancel')}>Cancel class</button><button type="button" className="btn-ghost" onClick={() => setMode('change')}>Change time, length or trainer</button></>}

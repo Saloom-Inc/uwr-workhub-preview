@@ -119,20 +119,20 @@ function SheetDialog({ sheet, onClose, onDone }) {
 
   return (
     <Modal open title={sheet ? `Lead sheet: ${sheet.label}` : 'Connect a lead sheet'} onClose={busy ? () => {} : onClose} width={680}>
-      <form onSubmit={save} className="space-y-5">
+      <form onSubmit={save} className="space-y-6">
         {!sheet && <Pills label="How to connect" value={kind} onChange={(k) => { setKind(k); setFound(null); setPreview(null); setErr('') }} options={[['link', 'Google Sheet link'], ['file', 'Upload a file']]} />}
         {kind === 'link' ? (!sheet || err || !found) && (
           <section>
             <label className="label" htmlFor="ls-url">{sheet ? 'Link, only if the sheet has moved' : 'Link to the tab with the leads'}</label>
             <span className="flex gap-2"><input id="ls-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" className="input" />
-              <button type="button" className="btn-ghost shrink-0 border border-zinc-700" disabled={!!busy || (!url.trim() && !sheet)} onClick={() => look()}>{busy === 'look' ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} {sheet ? 'Read the sheet' : 'Open'}</button></span>
+              <button type="button" className="btn-ghost shrink-0 border border-zinc-700" disabled={!!busy || (!url.trim() && !sheet)} onClick={() => look()}>{busy === 'look' ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />} {sheet ? 'Read the sheet' : 'Open'}</button></span>
             <p className="mt-2 text-xs text-zinc-500">{live ? 'Keep the sheet private: WorkHub reads it with your own Google account and never changes it. New rows arrive about every 10 minutes.' : 'This is a test site without a Google login, so it only opens sheets that anyone with the link can view. Use a copy with made-up leads. New rows arrive while this page is open.'}</p>
             {/Connect Google/.test(err) && <button type="button" className="btn-ghost mt-2 border border-zinc-700" onClick={() => connectGoogle({ content: true, back: '/marketing?tab=sheets' }).catch((x) => setErr(x.message))}>Connect Google</button>}
           </section>
         ) : (
           <section>
             <label className="label" htmlFor="ls-file">{sheet ? 'Newer copy of the sheet (.xlsx or .csv)' : 'Lead sheet (.xlsx or .csv)'}</label>
-            <input id="ls-file" type="file" accept=".xlsx,.csv" disabled={!!busy} onChange={(e) => choose(e.target.files[0])} className="input h-auto py-1.5" />
+            <input id="ls-file" type="file" accept=".xlsx,.csv" disabled={!!busy} onChange={(e) => choose(e.target.files[0])} className="input h-auto py-2" />
             <p className="mt-2 text-xs text-zinc-500">In Google Sheets: File, Download, Microsoft Excel. {sheet ? 'Only rows that are new are added.' : 'Later, upload a newer copy here and only the new rows are added.'}</p>
           </section>
         )}
@@ -143,7 +143,7 @@ function SheetDialog({ sheet, onClose, onDone }) {
         )}
         {(sheet || heads.length > 0) && !wrongTab && (
           <>
-            <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
               <legend className="sr-only">What this sheet is for</legend>
               <p><label className="label" htmlFor="ls-channel">Channel</label><select id="ls-channel" value={form.channel} onChange={set('channel')} className="input">{LEAD_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select></p>
               <p><ProgramSelect id="ls-program" value={form.programId} onChange={set('programId')} /></p>
@@ -153,18 +153,18 @@ function SheetDialog({ sheet, onClose, onDone }) {
               <p><label className="label" htmlFor="ls-campaign">Campaign in WorkHub</label><select id="ls-campaign" value={form.campaignId} onChange={set('campaignId')} className="input"><option value="">None</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></p>
             </fieldset>
             {heads.length > 0 && (
-              <details className="rounded-lg bg-zinc-800/60 p-3" open={!canRead}>
+              <details className="rounded-lg bg-zinc-800/60 p-4" open={!canRead}>
                 <summary className="cursor-pointer text-sm font-medium text-zinc-200">Columns: {Object.keys(mapping).length} recognised</summary>
-                <fieldset className="mt-3 grid gap-3 sm:grid-cols-2"><legend className="sr-only">Which column holds what</legend>
+                <fieldset className="mt-4 grid gap-4 sm:grid-cols-2"><legend className="sr-only">Which column holds what</legend>
                   {FIELDS.map(([f, label]) => <p key={f}><label className="label" htmlFor={`ls-m-${f}`}>{label}</label>
                     <select id={`ls-m-${f}`} value={mapping[f] ?? ''} onChange={(e) => setMapping((m) => { const n = { ...m }; if (e.target.value) n[f] = e.target.value; else delete n[f]; return n })} className="input"><option value="">Not in this sheet</option>{[...new Set(heads)].map((x) => <option key={x}>{x}</option>)}</select></p>)}
                 </fieldset>
-                <p className="mt-3 text-xs text-zinc-500">Every other column is kept with the lead as a form answer.</p>
+                <p className="mt-4 text-xs text-zinc-500">Every other column is kept with the lead as a form answer.</p>
               </details>
             )}
             {preview && (
               <section role="status" className="space-y-2 text-sm text-zinc-300">
-                <p><b className="font-display text-lg text-zinc-100">{fresh.length}</b> of {many(preview.leads.length, 'lead')} came in on or after {fmtDate(form.since)}. Ones already in WorkHub are skipped.</p>
+                <p><b className="font-display text-sm text-zinc-100">{fresh.length}</b> of {many(preview.leads.length, 'lead')} came in on or after {fmtDate(form.since)}. Ones already in WorkHub are skipped.</p>
                 {(preview.tests > 0 || preview.empty > 0) && <p className="text-xs text-zinc-500">Left out: {[preview.tests && many(preview.tests, 'test lead'), preview.empty && `${many(preview.empty, 'row')} without a name, phone or email`].filter(Boolean).join(', ')}.</p>}
                 {fresh.length > 0 && <p className="text-xs text-zinc-500">Newest: {[...fresh].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((l) => `${l.parent_name || l.phone || l.email} (${fmtDate(l.date)})`).join(', ')}</p>}
               </section>
@@ -175,7 +175,7 @@ function SheetDialog({ sheet, onClose, onDone }) {
         {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
         <p className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" disabled={!!busy} onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!!busy || !!twin || wrongTab || (!sheet && !heads.length)}>{busy === 'save' && <Loader2 size={15} className="animate-spin" />} {sheet ? 'Save' : `Connect${fresh.length ? ` and add ${many(fresh.length, 'lead')}` : ''}`}</button>
+          <button className="btn-primary" disabled={!!busy || !!twin || wrongTab || (!sheet && !heads.length)}>{busy === 'save' && <Loader2 size={16} className="animate-spin" />} {sheet ? 'Save' : `Connect${fresh.length ? ` and add ${many(fresh.length, 'lead')}` : ''}`}</button>
         </p>
       </form>
     </Modal>
@@ -232,10 +232,10 @@ export default function LeadSheets() {
   return (
     <section>
       <h2 className="font-display text-xl font-bold tracking-tight">Lead sheets</h2>
-      <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">Connect every sheet your leads land in, and say once which channel and program it is for. Its rows go to the Sales lead log with the ad they came from.</p>
-      <p className="mb-4 mt-4 flex flex-wrap items-center gap-3">
-        {edits && <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={15} /> Connect a sheet</button>}
-        {edits && links.length > 0 && <button className="btn-ghost border border-zinc-700" disabled={!!busy} onClick={() => sync()}>{busy === 'all' ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Check for new leads</button>}
+      <p className="mt-1 max-w-3xl text-sm text-zinc-500">Connect every sheet your leads land in, and say once which channel and program it is for. Its rows go to the Sales lead log with the ad they came from.</p>
+      <p className="mb-4 mt-4 flex flex-wrap items-center gap-4">
+        {edits && <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={16} /> Connect a sheet</button>}
+        {edits && links.length > 0 && <button className="btn-ghost border border-zinc-700" disabled={!!busy} onClick={() => sync()}>{busy === 'all' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Check for new leads</button>}
       </p>
       {note && <p role="status" className="mb-4 text-sm text-zinc-300">{note}</p>}
       {list.length === 0 ? <EmptyState text="No sheets connected yet. Connect the sheet your Meta form, Google Ads or website sends leads to." /> : (
@@ -243,24 +243,24 @@ export default function LeadSheets() {
           {list.map((s) => {
             const mine = leads.filter((l) => l.sheetId === s.id)
             return (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
-                <FileSpreadsheet size={22} className="shrink-0 text-brand-400" aria-hidden="true" />
+              <li key={s.id} className="flex flex-wrap items-center gap-x-6 gap-y-4 p-4">
+                <FileSpreadsheet size={20} className="shrink-0 text-brand-400" aria-hidden="true" />
                 <span className="min-w-0 flex-1 basis-64">
-                  <button type="button" className="min-h-6 text-left font-display text-lg font-bold leading-snug tracking-tight text-zinc-100 hover:underline" onClick={() => setOpen(s)}>{s.label}</button>
+                  <button type="button" className="min-h-6 text-left font-display text-sm font-bold tracking-tight text-zinc-100 hover:underline" onClick={() => setOpen(s)}>{s.label}</button>
                   <span className="block text-sm text-zinc-400">{s.channel}, {pName(s.programId)}</span>
                   <span className="block break-words text-xs text-zinc-500">{[s.spreadsheetName, s.tab].filter(Boolean).join(', ')}</span>
                 </span>
                 <span className="text-sm text-zinc-500"><span className="figure block text-xl text-zinc-100">{mine.length}</span>{mine.length === 1 ? 'lead' : 'leads'}, {mine.filter((l) => l.status === 'New').length} new</span>
                 <span className="flex flex-col items-start gap-1 text-xs text-zinc-500"><Badge value={s.kind === 'file' ? 'File' : !s.active ? 'Paused' : s.lastError ? 'Not read' : 'Live'} />{s.kind === 'file' ? `${ago(s.lastSyncedAt).replace('Checked', 'Uploaded')}` : ago(s.lastSyncedAt)}</span>
                 {edits && (
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    {s.kind === 'file' ? <button className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" onClick={() => setOpen(s)} aria-label={`Upload a newer copy of ${s.label}`}><Upload size={14} /> Newer copy</button>
-                      : <><button className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" disabled={!!busy || !s.active} onClick={() => sync(s.id)} aria-label={`Check ${s.label} now`}>{busy === s.id ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Check</button>
-                        <button className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5" onClick={() => update('leadSheets', s.id, { active: !s.active })} aria-label={`${s.active ? 'Pause' : 'Resume'} ${s.label}`}>{s.active ? 'Pause' : 'Resume'}</button></>}
-                    {heads('marketing') && <button className="btn h-8 px-2.5 text-xs text-rose-400 hover:bg-rose-500/10" onClick={() => setLeaving(s)} aria-label={`Disconnect ${s.label}`}>Disconnect</button>}
+                  <span className="flex flex-wrap items-center gap-2">
+                    {s.kind === 'file' ? <button className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5" onClick={() => setOpen(s)} aria-label={`Upload a newer copy of ${s.label}`}><Upload size={16} /> Newer copy</button>
+                      : <><button className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5" disabled={!!busy || !s.active} onClick={() => sync(s.id)} aria-label={`Check ${s.label} now`}>{busy === s.id ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Check</button>
+                        <button className="btn h-8 border border-zinc-700 px-2 text-xs text-zinc-300 hover:bg-white/5" onClick={() => update('leadSheets', s.id, { active: !s.active })} aria-label={`${s.active ? 'Pause' : 'Resume'} ${s.label}`}>{s.active ? 'Pause' : 'Resume'}</button></>}
+                    {heads('marketing') && <button className="btn h-8 px-2 text-xs text-rose-400 hover:bg-rose-500/10" onClick={() => setLeaving(s)} aria-label={`Disconnect ${s.label}`}>Disconnect</button>}
                   </span>
                 )}
-                {s.lastError && <p className="flex w-full items-center gap-2 text-sm text-rose-400"><AlertTriangle size={15} className="shrink-0" aria-hidden="true" /> {s.lastError}</p>}
+                {s.lastError && <p className="flex w-full items-center gap-2 text-sm text-rose-400"><AlertTriangle size={16} className="shrink-0" aria-hidden="true" /> {s.lastError}</p>}
               </li>
             )
           })}
@@ -270,7 +270,7 @@ export default function LeadSheets() {
       {leaving && (
         <Modal open title={`Disconnect ${leaving.label}?`} onClose={() => setLeaving(null)}>
           <p className="text-sm text-zinc-300">New rows stop coming in. The leads it already brought stay in Sales, and the sheet itself is not changed.</p>
-          <p className="mt-5 flex justify-end gap-2"><button className="btn-ghost" onClick={() => setLeaving(null)}>Cancel</button><button className="btn-primary" onClick={() => { remove('leadSheets', leaving.id); setLeaving(null) }}>Disconnect</button></p>
+          <p className="mt-6 flex justify-end gap-2"><button className="btn-ghost" onClick={() => setLeaving(null)}>Cancel</button><button className="btn-primary" onClick={() => { remove('leadSheets', leaving.id); setLeaving(null) }}>Disconnect</button></p>
         </Modal>
       )}
     </section>

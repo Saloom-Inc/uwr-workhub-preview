@@ -56,12 +56,12 @@ export default function Integrations() {
         const list = cards.filter((c) => which.includes(c.status))
         return list.length > 0 && (
           <section key={title} className="mt-6">
-            <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{title}<span className="ml-2 text-base text-zinc-500">{list.length}</span></h2>
+            <h2 className="mb-4 font-display text-xl font-bold tracking-tight">{title}<span className="ml-2 text-sm text-zinc-500">{list.length}</span></h2>
             <ul className={title === 'Working now' ? 'grid gap-4 md:grid-cols-2' : 'panel divide-y divide-zinc-700/70 overflow-hidden'}>
               {list.map(({ name, icon: Icon, what, note, to, cta }) => (
-                <li key={name} className={`anim-item flex items-start gap-4 ${title === 'Working now' ? 'panel p-5' : 'px-5 py-4'}`}>
-                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: title === 'Not in use' ? 'var(--color-tint-3)' : TILE[cards.findIndex((c) => c.name === name) % TILE.length] }}><Icon size={21} /></span>
-                  <div className="min-w-0 flex-1"><h3 className="font-display text-base font-bold tracking-tight text-zinc-100">{name}</h3><p className="mt-0.5 text-sm text-zinc-400">{what}</p>{note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
+                <li key={name} className={`anim-item flex items-start gap-4 ${title === 'Working now' ? 'panel p-4' : 'px-4 py-4'}`}>
+                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: title === 'Not in use' ? 'var(--color-tint-3)' : TILE[cards.findIndex((c) => c.name === name) % TILE.length] }}><Icon size={20} /></span>
+                  <div className="min-w-0 flex-1"><h3 className="font-display text-sm font-bold tracking-tight text-zinc-100">{name}</h3><p className="mt-1 text-sm text-zinc-400">{what}</p>{note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
                     {to && <Link to={to} className="mt-2 inline-block min-h-6 text-sm font-medium text-brand-400 underline underline-offset-4">{cta}</Link>}</div>
                 </li>
               ))}
@@ -70,29 +70,29 @@ export default function Integrations() {
         )
       })}
       {live && isAdmin && (ch?.email || ch?.whatsapp) && (
-        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <h2 className="font-medium">Send me a test</h2>
             <p className="mt-1 text-sm text-zinc-400">Sends your own morning summary now, by email and WhatsApp (if you have a number).</p>
             {test && <p className="mt-2 text-sm text-zinc-300">{test}</p>}
           </div>
-          <button className="btn-primary" disabled={testing} onClick={sendTest}>{testing && <Loader2 size={15} className="animate-spin" />} Send test</button>
+          <button className="btn-primary" disabled={testing} onClick={sendTest}>{testing && <Loader2 size={16} className="animate-spin" />} Send test</button>
         </div>
       )}
       {live && isAdmin && ch?.whatsapp && (
-        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <h2 className="font-medium">Test the trainer WhatsApp</h2>
             <p className="mt-1 text-sm text-zinc-400">Sends a sample 15-minute session reminder to your own number (from Team).</p>
             {waTest && <p className="mt-2 text-sm text-zinc-300">{waTest}</p>}
           </div>
-          <button className="btn-primary" onClick={sendWaTest}><MessageCircle size={15} /> Send WhatsApp test</button>
+          <button className="btn-primary" onClick={sendWaTest}><MessageCircle size={16} /> Send WhatsApp test</button>
         </div>
       )}
-      {!live && <div className="mt-10 panel p-5">
+      {!live && <div className="mt-10 panel p-4">
         <h2 className="font-medium">Sample data</h2>
         <p className="mt-1 text-sm text-zinc-400">Data is saved in this browser only for now. Reset brings back the sample projects and people.</p>
-        <button className="btn mt-3 border border-white/10 text-zinc-300 hover:bg-white/5" onClick={() => { if (window.confirm('Reset all data to the sample set?')) reset() }}>Reset to sample data</button>
+        <button className="btn mt-4 border border-white/10 text-zinc-300 hover:bg-white/5" onClick={() => { if (window.confirm('Reset all data to the sample set?')) reset() }}>Reset to sample data</button>
       </div>}
     </>
   )

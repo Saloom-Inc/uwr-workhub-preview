@@ -72,12 +72,12 @@ export default function ProjectDetail() {
   return (
     <>
       <PageHeader
-        title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="rounded-full bg-sun px-3 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
+        title={<span className="flex flex-wrap items-center gap-4">{project.name}<span className="rounded-full bg-sun px-4 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
         subtitle={[project.client, project.team, !project.ownerId && 'no lead yet', project.start && project.due && `${fmtDate(project.start)} to ${fmtDate(project.due)}`, `${done} of ${counted.length} tasks done`].filter(Boolean).join(', ')}
         action={
           <div className="flex flex-wrap items-center gap-2 pl-2">
             <Badge value={project.status} />
-            {(runs || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+            {(runs || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={16} /> Edit</button>}
             {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>}
           </div>
         }
@@ -85,10 +85,10 @@ export default function ProjectDetail() {
         {project.description && <p className="mt-2 max-w-xl text-sm font-medium text-inherit">{project.description}</p>}
       </PageHeader>
 
-      <div className="mb-5"><Pills label="View" value={view} onChange={setView} options={VIEWS.map(([k, label]) => [k, label])} /></div>
+      <div className="mb-6"><Pills label="View" value={view} onChange={setView} options={VIEWS.map(([k, label]) => [k, label])} /></div>
 
       <FilterBar filter={filter} setFilter={setFilter} extra={view === 'timeline' && (
-        <select aria-label="Group by" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-[13px] text-zinc-300">
+        <select aria-label="Group by" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-sm text-zinc-300">
           <option value="epic">Group by epic</option><option value="assignee">Group by assignee</option>
         </select>
       )} />
@@ -109,17 +109,17 @@ export default function ProjectDetail() {
               <button className="w-full text-left" onClick={() => openIssue(t.id)}>
                 <p className="text-sm">{t.title}</p>
                 {(epic || t.labels?.length > 0) && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {epic && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-300">{epic.title}</span>}
-                    {(t.labels || []).map((l) => <span key={l} className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {epic && <span className="rounded bg-violet-500/15 px-2 py-1 text-xs text-violet-300">{epic.title}</span>}
+                    {(t.labels || []).map((l) => <span key={l} className="rounded bg-white/5 px-2 py-1 text-xs text-zinc-400">{l}</span>)}
                   </div>
                 )}
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-y-1">
-                  <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] text-zinc-500"><TypeIcon type={t.type} size={13} />{issueKey(t)}</span>
+                  <span className="flex items-center gap-2 whitespace-nowrap font-mono text-xs text-zinc-500"><TypeIcon type={t.type} size={16} />{issueKey(t)}</span>
                   <span className="flex items-center gap-2">
                     <SubtaskCount tasks={tasks} id={t.id} />
                     <Badge value={t.priority} kind="priority" />
-                    <span className={`whitespace-nowrap text-[11px] ${due.tone}`}>{t.due ? due.text : ''}</span>
+                    <span className={`whitespace-nowrap text-xs ${due.tone}`}>{t.due ? due.text : ''}</span>
                     <Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />
                   </span>
                 </div>

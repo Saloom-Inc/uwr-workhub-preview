@@ -48,9 +48,9 @@ export default function Content() {
         subtitle="Every teaching file in one place, and the new material being made."
         action={isContent && <button className="btn-primary" onClick={() => { setView('pipeline'); setEditing('new') }}><Plus size={16} /> New item</button>}
       />
-      <div className="mb-5"><Pills label="Show" value={view} onChange={setView} options={[['files', 'Library'], ['pipeline', 'In the making']]} /></div>
+      <div className="mb-6"><Pills label="Show" value={view} onChange={setView} options={[['files', 'Library'], ['pipeline', 'In the making']]} /></div>
       {view === 'files' ? <ContentLibrary /> : (<>
-      <div className="mb-5"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /></div>
+      <div className="mb-6"><Pills label="Type" value={type} onChange={setType} options={['All', ...CONTENT_TYPES].map((t) => [t, t])} /></div>
       <Board
         columns={CONTENT_STAGES}
         items={items}
@@ -62,7 +62,7 @@ export default function Content() {
           const Card = canEdit(c) ? 'button' : 'div'
           return (
             <Card className="w-full text-left" onClick={canEdit(c) ? () => setEditing(c) : undefined}>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
+              <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
               <p className="mt-2 font-medium leading-snug">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
                 <span className="flex -space-x-1.5">
@@ -70,8 +70,8 @@ export default function Content() {
                   {c.reviewerId && <Avatar name={memberName(c.reviewerId)} size="h-6 w-6" />}
                 </span>
                 <span className="flex items-center gap-2">
-                  {c.link && <a href={c.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-zinc-400 hover:text-brand-400"><ExternalLink size={13} /></a>}
-                  <span className={`text-[11px] ${due.tone}`}>{due.text}</span>
+                  {c.link && <a href={c.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-zinc-400 hover:text-brand-400"><ExternalLink size={16} /></a>}
+                  <span className={`text-xs ${due.tone}`}>{due.text}</span>
                 </span>
               </div>
             </Card>

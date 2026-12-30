@@ -46,19 +46,19 @@ export function Photos({ owner, mayAdd = false, note, bare = false }) {
             {urls[m.id] && <img src={urls[m.id]} alt="" className="h-full w-full object-cover" />}
           </button></li>
         ))}
-        {mayAdd && <li><button type="button" disabled={!!busy} onClick={() => input.current?.click()} className="flex h-20 min-w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-600 px-3 text-xs text-zinc-300 hover:border-brand-500 hover:text-zinc-100">
-          {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={18} aria-hidden="true" />}<span role="status">{busy || 'Add photos'}</span></button>
+        {mayAdd && <li><button type="button" disabled={!!busy} onClick={() => input.current?.click()} className="flex h-20 min-w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-600 px-4 text-xs text-zinc-300 hover:border-brand-500 hover:text-zinc-100">
+          {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={20} aria-hidden="true" />}<span role="status">{busy || 'Add photos'}</span></button>
           <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const files = [...e.target.files]; e.target.value = ''; upload(files) }} /></li>}
       </ul>
-      {note && <p className="mt-1.5 text-xs text-zinc-500">{note}</p>}
-      {problem && <p role="alert" className="mt-1.5 text-sm font-medium text-rose-400">{problem}</p>}
+      {note && <p className="mt-2 text-xs text-zinc-500">{note}</p>}
+      {problem && <p role="alert" className="mt-2 text-sm font-medium text-rose-400">{problem}</p>}
       {shown && (
         <Modal open title={shown.name.replace(/\.\w+$/, '')} onClose={() => setBig('')} width={860}>
           {urls[shown.id] && <img src={urls[shown.id]} alt={shown.name} className="max-h-[64dvh] w-full rounded-lg object-contain" />}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-zinc-500">Added {fmtDate((shown.createdAt || '').slice(0, 10))}</span>
             {mayRemove(shown) && (asking ? <span className="flex flex-wrap items-center gap-2">Remove this photo for good?<button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={() => { setBig(''); remove('media', shown.id) }}>Yes, remove it</button></span>
-              : <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}><Trash2 size={15} aria-hidden="true" /> Remove photo</button>)}
+              : <button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setAsking(true)}><Trash2 size={16} aria-hidden="true" /> Remove photo</button>)}
           </div>
         </Modal>
       )}
@@ -96,38 +96,38 @@ export function Materials({ owner, mayAdd }) {
     if (await add('media', { ...owner, kind: 'link', url, name: link.name.trim() || new URL(url).hostname })) setLink(null); else setProblem('That did not save. Try again.')
   }
   return (
-    <section aria-labelledby="materials" className={`panel p-5 ${over ? 'ring-2 ring-brand-500' : ''}`}
+    <section aria-labelledby="materials" className={`panel p-4 ${over ? 'ring-2 ring-brand-500' : ''}`}
       onDragOver={(e) => { if (mayAdd && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (!mayAdd) return; e.preventDefault(); setOver(false); upload([...e.dataTransfer.files]) }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="materials" className="font-display text-lg font-bold tracking-tight text-zinc-100">Slides and materials</h2>
+        <h2 id="materials" className="font-display text-xl font-bold tracking-tight text-zinc-100">Slides and materials</h2>
         {mayAdd && <span className="flex gap-2 print:hidden">
-          <button type="button" className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setLink(link ? null : { url: '', name: '' })} aria-expanded={!!link}><Link2 size={15} aria-hidden="true" /> Add link</button>
-          <button type="button" className="btn-primary h-9 px-3 text-sm" disabled={!!busy} onClick={() => input.current?.click()}>{busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Upload size={15} aria-hidden="true" />}<span role="status">{busy || 'Upload files'}</span></button>
+          <button type="button" className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={() => setLink(link ? null : { url: '', name: '' })} aria-expanded={!!link}><Link2 size={16} aria-hidden="true" /> Add link</button>
+          <button type="button" className="btn-primary h-10 px-4 text-sm" disabled={!!busy} onClick={() => input.current?.click()}>{busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}<span role="status">{busy || 'Upload files'}</span></button>
           <input ref={input} type="file" multiple hidden onChange={(e) => { const files = [...e.target.files]; e.target.value = ''; upload(files) }} />
         </span>}
       </div>
-      {link && <form onSubmit={saveLink} className="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+      {link && <form onSubmit={saveLink} className="mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
         <div><label className="label" htmlFor="ml-url">Link</label><input id="ml-url" className="input" placeholder="https://docs.google.com/..." value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} /></div>
         <div><label className="label" htmlFor="ml-name">Name</label><input id="ml-name" className="input" placeholder="Week 5 slides" value={link.name} onChange={(e) => setLink({ ...link, name: e.target.value })} /></div>
         <button type="submit" className="btn-primary">Add</button>
       </form>}
       {problem && <p role="alert" className="mt-2 text-sm font-medium text-rose-400">{problem}</p>}
       {list.length ? (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((m) => (
             <li key={m.id} className="cover-host lift overflow-hidden rounded-lg bg-zinc-800/60">
               <button type="button" className="block w-full text-left" onClick={async () => { const p = await openMedia(m); if (p) setProblem(p) }}>
                 <FileArt mime={artMime(m)} className="h-24 w-full" />
-                <span className="block px-3 pt-3 text-sm font-medium text-zinc-200 [overflow-wrap:anywhere]">{m.name}</span>
-                <span className="block px-3 pb-3 text-xs text-zinc-500">{[m.kind === 'link' ? 'Link' : size(m.size), memberName(m.authorId), fmtDate((m.createdAt || '').slice(0, 10))].join(', ')}</span>
+                <span className="block px-4 pt-4 text-sm font-medium text-zinc-200 [overflow-wrap:anywhere]">{m.name}</span>
+                <span className="block px-4 pb-4 text-xs text-zinc-500">{[m.kind === 'link' ? 'Link' : size(m.size), memberName(m.authorId), fmtDate((m.createdAt || '').slice(0, 10))].join(', ')}</span>
               </button>
-              {mayRemove(m) && <div className="px-3 pb-3 text-xs print:hidden">{asking === m.id ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-zinc-300">Remove it for good?<button type="button" className="min-h-6 font-semibold text-rose-400 underline underline-offset-4" onClick={() => remove('media', m.id)}>Yes, remove</button><button type="button" className="min-h-6 underline underline-offset-4" onClick={() => setAsking('')}>Keep</button></span>
+              {mayRemove(m) && <div className="px-4 pb-4 text-xs print:hidden">{asking === m.id ? <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-300">Remove it for good?<button type="button" className="min-h-6 font-semibold text-rose-400 underline underline-offset-4" onClick={() => remove('media', m.id)}>Yes, remove</button><button type="button" className="min-h-6 underline underline-offset-4" onClick={() => setAsking('')}>Keep</button></span>
                 : <button type="button" className="min-h-6 text-zinc-500 underline underline-offset-4 hover:text-zinc-200" onClick={() => setAsking(m.id)} aria-label={`Remove ${m.name}`}>Remove</button>}</div>}
             </li>
           ))}
         </ul>
-      ) : <p className="mt-3 text-sm text-zinc-500">{mayAdd ? 'Upload the PowerPoints and worksheets used here, up to 50 MB each, or add a Google Drive link.' : 'Nothing added yet.'}</p>}
+      ) : <p className="mt-4 text-sm text-zinc-500">{mayAdd ? 'Upload the PowerPoints and worksheets used here, up to 50 MB each, or add a Google Drive link.' : 'Nothing added yet.'}</p>}
     </section>
   )
 }

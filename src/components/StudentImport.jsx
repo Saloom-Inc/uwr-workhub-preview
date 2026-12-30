@@ -76,13 +76,13 @@ export default function StudentImport({ onClose }) {
         <div className="space-y-4">
           <div>
             <label className="label" htmlFor="si-file">Student sheet (.xlsx or .csv)</label>
-            <input id="si-file" type="file" accept=".xlsx,.csv" disabled={busy} onChange={(e) => choose(e.target.files[0])} className="input h-auto py-1.5" />
+            <input id="si-file" type="file" accept=".xlsx,.csv" disabled={busy} onChange={(e) => choose(e.target.files[0])} className="input h-auto py-2" />
             <p className="mt-2 text-xs text-zinc-500">One row per student and course. Nothing is saved until you press Import.</p>
           </div>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
           {rows && (
             <div role="status" className="space-y-4">
-              <p className="text-sm text-zinc-200"><b className="font-display text-lg">{ready.length}</b> of {rows.length} rows are ready: {people(newPeople)} to add.</p>
+              <p className="text-sm text-zinc-200"><b className="font-display text-sm">{ready.length}</b> of {rows.length} rows are ready: {people(newPeople)} to add.</p>
               {wrong.length > 0 && <Rows title="These rows need fixing and will be skipped" tone="text-rose-400" list={wrong.map((r) => [r, r.problems.join(', ')])} />}
               {incomplete.length > 0 && <Rows title="These will be added, but something is missing" tone="text-amber-400" list={incomplete.map((r) => [r, r.notes.join(', ')])} />}
               {already.length > 0 && <p className="text-sm text-zinc-500">{already.length} {already.length === 1 ? 'row is' : 'rows are'} already in WorkHub and will be skipped.</p>}
@@ -90,7 +90,7 @@ export default function StudentImport({ onClose }) {
           )}
           <div className="flex justify-end gap-2">
             <button className="btn-ghost" disabled={busy} onClick={onClose}>Cancel</button>
-            <button className="btn-primary" disabled={busy || !ready.length} onClick={save}>{busy ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />} {busy ? 'Importing' : 'Import'}{ready.length ? ` ${ready.length} ${ready.length === 1 ? 'row' : 'rows'}` : ''}</button>
+            <button className="btn-primary" disabled={busy || !ready.length} onClick={save}>{busy ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />} {busy ? 'Importing' : 'Import'}{ready.length ? ` ${ready.length} ${ready.length === 1 ? 'row' : 'rows'}` : ''}</button>
           </div>
         </div>
       )}
@@ -101,8 +101,8 @@ export default function StudentImport({ onClose }) {
 const Rows = ({ title, tone, list }) => (
   <div>
     <h3 className={`text-sm font-medium ${tone}`}>{title}</h3>
-    <ul className="mt-1.5 max-h-40 divide-y divide-zinc-700/70 overflow-y-auto rounded-lg bg-zinc-800/60 px-3" tabIndex={0} aria-label={title}>
-      {list.map(([r, why]) => <li key={r.line} className="py-1.5 text-sm text-zinc-300">Row {r.line}, {r.name || 'no name'}: {why}</li>)}
+    <ul className="mt-2 max-h-40 divide-y divide-zinc-700/70 overflow-y-auto rounded-lg bg-zinc-800/60 px-4" tabIndex={0} aria-label={title}>
+      {list.map(([r, why]) => <li key={r.line} className="py-2 text-sm text-zinc-300">Row {r.line}, {r.name || 'no name'}: {why}</li>)}
     </ul>
   </div>
 )

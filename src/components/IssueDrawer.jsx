@@ -8,7 +8,7 @@ import Attachments from './Attachments'
 import { TypeIcon, relTime, useOpenIssue, isSub, subtasksOf } from './issues'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES } from '../data/constants'
 
-const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-200 outline-none enabled:hover:border-white/10 disabled:cursor-default disabled:opacity-100 focus:border-brand-500 focus:bg-zinc-900'
+const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-2 text-sm text-zinc-200 outline-none enabled:hover:border-white/10 disabled:cursor-default disabled:opacity-100 focus:border-brand-500 focus:bg-zinc-900'
 
 function Row({ label, children }) {
   return (
@@ -83,7 +83,7 @@ export default function IssueDrawer() {
   if (!issue) {
     return (
       <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-xl border-l border-zinc-700 bg-zinc-900 p-6">
-        <button onClick={() => close(null)} aria-label="Close" className="btn-ghost float-right p-1"><X size={18} /></button>
+        <button onClick={() => close(null)} aria-label="Close" className="btn-ghost float-right p-1"><X size={20} /></button>
         <p className="text-sm text-zinc-400">This issue was deleted or you don't have access.</p>
       </aside>
     )
@@ -119,9 +119,9 @@ export default function IssueDrawer() {
 
   return (
     <>
-      <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
+      <div className="scrim anim-fade fixed inset-0 z-30" onClick={() => close(null)} />
       <aside ref={panel} tabIndex={-1} role="dialog" aria-label={`Issue ${issueKey(issue)}`} onKeyDown={keepFocusInside} className="anim-drawer outline-none fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
-        <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+        <header className="flex items-center justify-between border-b border-white/10 px-4 py-4">
           <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
             <Link to={`/projects/${issue.projectId}`} className="min-w-0 truncate hover:text-zinc-200">{project?.name}</Link>
@@ -132,16 +132,16 @@ export default function IssueDrawer() {
           <div className="flex shrink-0 items-center gap-1">
             <button title="Copy link" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="btn-ghost p-2"><Link2 size={16} /></button>
             {(runs || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
-            <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={18} /></button>
+            <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={20} /></button>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4">
           <fieldset disabled={!mine} className="min-w-0">
-          {!mine && <p className="mb-3 rounded-lg bg-zinc-800 px-3 py-2 text-sm text-zinc-300">You can read this and comment. The project lead and the people it is given to can change it.</p>}
+          {!mine && <p className="mb-4 rounded-lg bg-zinc-800 px-4 py-2 text-sm text-zinc-300">You can read this and comment. The project lead and the people it is given to can change it.</p>}
           <Editable aria-label="Summary" value={issue.title} onSave={(title) => title.trim() && set({ title: title.trim() })} className="!text-xl !font-semibold" />
 
-          <div className="mt-4 grid gap-1.5">
+          <div className="mt-4 grid gap-2">
             <Row label="Status"><select value={issue.status} onChange={(e) => set({ status: e.target.value })} className={sel}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></Row>
             <Row label="Type"><select value={issue.type} onChange={(e) => set({ type: e.target.value })} className={sel}>{ISSUE_TYPES.map((s) => <option key={s}>{s}</option>)}</select></Row>
             <Row label="Priority"><select value={issue.priority} onChange={(e) => set({ priority: e.target.value })} className={sel}>{PRIORITIES.map((s) => <option key={s}>{s}</option>)}</select></Row>
@@ -186,13 +186,13 @@ export default function IssueDrawer() {
               {subs.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${(subsDone / subs.length) * 100}%` }} /></div>}
               <ul className="divide-y divide-white/[0.05] rounded-lg border border-white/[0.08]">
                 {subs.map((c) => (
-                  <li key={c.id} className="group flex items-center gap-2 px-3 py-2">
+                  <li key={c.id} className="group flex items-center gap-2 px-4 py-2">
                     <button disabled={!mayChangeTask(c)} onClick={() => update('tasks', c.id, { status: c.status === 'Done' ? 'To do' : 'Done' })} aria-label="Toggle done"
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.status === 'Done' ? 'border-emerald-600 bg-emerald-600 text-snow' : 'border-zinc-600 hover:border-brand-500'}`}>
-                      {c.status === 'Done' && <Check size={11} strokeWidth={3} />}
+                      {c.status === 'Done' && <Check size={12} strokeWidth={3} />}
                     </button>
                     <button onClick={() => close(c.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm">
-                      <span className="font-mono text-[11px] text-zinc-500">{issueKey(c)}</span>
+                      <span className="font-mono text-xs text-zinc-500">{issueKey(c)}</span>
                       <span className={`truncate ${c.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{c.title}</span>
                     </button>
                     <select aria-label={`Assignee of ${c.title}`} disabled={!mayChangeTask(c)} value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
@@ -200,10 +200,10 @@ export default function IssueDrawer() {
                     </select>
                   </li>
                 ))}
-                {canAddIssue(issue.projectId, issue.id, 'Subtask') && <li className="flex items-center gap-2 px-3 py-1.5">
-                  <Plus size={14} className="text-zinc-500" />
+                {canAddIssue(issue.projectId, issue.id, 'Subtask') && <li className="flex items-center gap-2 px-4 py-2">
+                  <Plus size={16} className="text-zinc-500" />
                   <input value={subDraft} onChange={(e) => setSubDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addSub() }}
-                    placeholder="Add a subtask and press Enter" className="h-7 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500" />
+                    placeholder="Add a subtask and press Enter" className="h-8 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500" />
                   {subDraft.trim() && <button onClick={addSub} className="text-xs font-medium text-brand-400">Add</button>}
                 </li>}
               </ul>
@@ -220,14 +220,14 @@ export default function IssueDrawer() {
               <ul className="divide-y divide-white/5 rounded-lg border border-white/10">
                 {children.map((c) => (
                   <li key={c.id}>
-                    <button onClick={() => close(c.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
+                    <button onClick={() => close(c.id)} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-white/5">
                       <TypeIcon type={c.type} /><span className="font-mono text-xs text-zinc-500">{issueKey(c)}</span>
                       <span className={`flex-1 truncate ${c.status === 'Done' ? 'text-zinc-500 line-through' : ''}`}>{c.title}</span>
                       <Avatar name={memberName(c.assigneeId)} size="h-5 w-5" />
                     </button>
                   </li>
                 ))}
-                {!children.length && <li className="px-3 py-2 text-sm text-zinc-500">No issues yet. Pick this epic on an issue to add it.</li>}
+                {!children.length && <li className="px-4 py-2 text-sm text-zinc-500">No issues yet. Pick this epic on an issue to add it.</li>}
               </ul>
             </div>
           )}
@@ -236,14 +236,14 @@ export default function IssueDrawer() {
 
           <div className="mt-6 flex gap-1 border-b border-white/10">
             {[['comments', `Comments (${thread.length})`, MessageSquare], ['history', 'History', History]].map(([k, label, Icon]) => (
-              <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-brand-500 text-zinc-100' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}><Icon size={14} />{label}</button>
+              <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-2 border-b-2 px-4 py-2 text-sm ${tab === k ? 'border-brand-500 text-zinc-100' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}><Icon size={16} />{label}</button>
             ))}
           </div>
 
           {tab === 'comments' ? (
             <div className="mt-4 space-y-4">
               {thread.map((c) => (
-                <div key={c.id} className="flex gap-3">
+                <div key={c.id} className="flex gap-4">
                   <Avatar name={c.authorId ? memberName(c.authorId) : 'Automation'} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{c.authorId ? memberName(c.authorId) : 'Automation'}</span>, {relTime(c.createdAt)}
@@ -253,7 +253,7 @@ export default function IssueDrawer() {
                   </div>
                 </div>
               ))}
-              <div className="flex gap-3">
+              <div className="flex gap-4">
                 <Avatar name={memberName(me)} />
                 <div className="flex-1">
                   <textarea aria-label="Add a comment… (Ctrl+Enter to send)" value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder="Add a comment… (Ctrl+Enter to send)"
@@ -263,9 +263,9 @@ export default function IssueDrawer() {
               </div>
             </div>
           ) : (
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-4 space-y-4">
               {history.map((a) => (
-                <li key={a.id} className="flex items-start gap-3 text-sm">
+                <li key={a.id} className="flex items-start gap-4 text-sm">
                   <Avatar name={a.actorId ? memberName(a.actorId) : 'WorkHub'} size="h-6 w-6" />
                   <p className="text-zinc-400"><span className="text-zinc-200">{a.actorId ? memberName(a.actorId) : 'WorkHub'}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-500">{relTime(a.createdAt)}</span></p>
                 </li>

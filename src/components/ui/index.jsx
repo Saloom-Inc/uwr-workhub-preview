@@ -15,9 +15,9 @@ export const Badge = ({ value, kind = 'status' }) => {
   return <AxBadge label={value} variant={map[value]?.variant ?? 'neutral'} />
 }
 
-const AVATAR_SIZES = { 4: 16, 5: 20, 6: 24, 7: 28, 8: 32, 9: 36, 10: 40, 11: 48, 12: 48 }
+const AVATAR_SIZES = { 4: 16, 5: 24, 6: 24, 7: 32, 8: 32, 9: 40, 10: 40, 11: 48, 12: 48 }
 /** Initials on a colour that always belongs to the same name. */
-export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
+export const Avatar = ({ name = '?', size = 'h-8 w-8' }) => {
   const px = AVATAR_SIZES[Number(/h-(\d+)/.exec(size)?.[1])] ?? 28
   const words = name.trim().split(/\s+/)
   const initials = ((words[0]?.[0] || '?') + (px >= 24 && words.length > 1 ? words.at(-1)[0] : '')).toUpperCase()
@@ -33,14 +33,16 @@ export const PageHeader = ({ title, subtitle, phoneSubtitle, action, children })
   const { ground, ink, Art } = pageArt(pageMeta(useLocation().pathname)?.to) ?? { ground: 'var(--color-board)', ink: 'var(--color-board-type)' }
   return (
     <header className="page-banner cover-host relative mb-6 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
-      {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-y-0 right-0 hidden h-full w-[44%] md:block print:hidden"><Art /></svg>}
-      <div className="relative px-5 py-5 sm:px-9 md:flex md:min-h-44 md:w-[58%] md:flex-col md:justify-center md:py-6">
-        {/* On a phone the picture sits in the corner and the words run around it. */}
-        {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="float-right -mr-5 -mt-5 mb-1 ml-3 h-24 w-36 md:hidden print:hidden"><Art /></svg>}
-        <h1 className="font-display text-[1.75rem] font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-[2.6rem]">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-xl text-sm leading-relaxed text-inherit">{phoneSubtitle ? <><span className="sm:hidden">{phoneSubtitle}</span><span className="max-sm:hidden">{subtitle}</span></> : subtitle}</p>}
-        {children}
-        {action && <div className="banner-tray clear-both mt-4 w-fit max-w-full rounded-[1.6rem] bg-zinc-900 p-1.5 text-zinc-100 print:hidden">{action}</div>}
+      {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-y-0 right-0 hidden h-full w-[26%] md:block print:hidden"><Art /></svg>}
+      <div className="relative p-4 sm:px-8 md:flex md:min-h-32 md:w-[74%] md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-4 md:py-6">
+        <div className="min-w-0 md:max-w-xl md:flex-[1_1_18rem]">
+          {/* On a phone the picture sits in the corner and the words run around it. */}
+          {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="float-right -mr-4 -mt-4 mb-1 ml-2 h-24 w-32 md:hidden print:hidden"><Art /></svg>}
+          <h1 className="font-display text-3xl font-bold tracking-tight text-balance text-inherit">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-inherit">{phoneSubtitle ? <><span className="sm:hidden">{phoneSubtitle}</span><span className="max-sm:hidden">{subtitle}</span></> : subtitle}</p>}
+          {children}
+        </div>
+        {action && <div className="banner-tray clear-both w-fit max-w-full rounded-3xl bg-zinc-900 p-1 text-zinc-100 max-md:mt-4 print:hidden">{action}</div>}
       </div>
     </header>
   )
@@ -57,9 +59,9 @@ export function Pills({ label, value, onChange, options }) {
   return (
     <div ref={row} role="group" aria-label={label} className="relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-zinc-900 p-1 shadow-[var(--shadow-stock)]">
       {options.map(([v, text, n]) => (
-        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${value === v ? 'font-semibold text-on-sun' : 'text-zinc-400 hover:text-zinc-100'}`}>
+        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`relative whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors ${value === v ? 'font-semibold text-on-sun' : 'text-zinc-400 hover:text-zinc-100'}`}>
           {value === v && <motion.span layoutId={`pill-${label}`} className="absolute inset-0 rounded-full bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 36 }} />}
-          <span className="relative">{text}{n !== undefined && <span className="ml-1.5 text-xs">{n}</span>}</span>
+          <span className="relative">{text}{n !== undefined && <span className="ml-2 text-xs">{n}</span>}</span>
         </button>
       ))}
     </div>
@@ -84,18 +86,18 @@ export function DateLeaf({ date, tone = 'var(--wh-date)' }) {
   const d = new Date(`${date}T00:00:00`)
   return (
     <span className="flex w-14 shrink-0 flex-col overflow-hidden rounded-md bg-zinc-800 text-center">
-      <span className="py-0.5 text-[11px] font-medium text-snow" style={{ background: tone }}>{d.toLocaleDateString(undefined, { month: 'short' })}</span>
-      <span className="font-display text-2xl font-bold leading-9 text-zinc-100">{d.getDate()}</span>
-      <span className="pb-1 text-[10px] leading-none text-zinc-400">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+      <span className="py-1 text-xs font-medium text-snow" style={{ background: tone }}>{d.toLocaleDateString(undefined, { month: 'short' })}</span>
+      <span className="font-display text-xl font-bold leading-9 text-zinc-100">{d.getDate()}</span>
+      <span className="pb-1 text-xs leading-none text-zinc-400">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
     </span>
   )
 }
 
 /** Overlapping initials for a group of people. */
-export const People = ({ names, max = 5, size = 'h-7 w-7' }) => (
+export const People = ({ names, max = 5, size = 'h-8 w-8' }) => (
   <span className="flex items-center -space-x-1.5">
     {names.slice(0, max).map((n, i) => <Avatar key={n + i} name={n} size={size} />)}
-    {names.length > max && <span className="pl-3 text-xs text-zinc-500">and {names.length - max} more</span>}
+    {names.length > max && <span className="pl-4 text-xs text-zinc-500">and {names.length - max} more</span>}
   </span>
 )
 
@@ -106,7 +108,7 @@ export function Modal({ open, title, onClose, children, width = 520 }) {
       {/* Header stays put; long forms scroll inside the content area. */}
       <Layout
         header={<DialogHeader title={title} onOpenChange={(o) => { if (!o) onClose() }} />}
-        content={<LayoutContent padding={0}><div className="px-4 pb-6 pt-1 sm:px-6">{children}</div></LayoutContent>}
+        content={<LayoutContent padding={0}><div className="px-4 pb-4 pt-1">{children}</div></LayoutContent>}
       />
     </Dialog>
   )
@@ -125,13 +127,13 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
     onSubmit(data)
   }
   return (
-    <form onSubmit={handle}><fieldset disabled={readOnly} className="grid min-w-0 grid-cols-2 gap-3">
+    <form onSubmit={handle}><fieldset disabled={readOnly} className="grid min-w-0 grid-cols-2 gap-4">
       {fields.map((f) => (
         f.type === 'checks' ? (
           <fieldset key={f.name} className="col-span-2">
             <legend className="label">{f.label}</legend>
-            <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {f.options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)).map((o) => <label key={o.value} className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name={f.name} value={o.value} defaultChecked={(initial?.[f.name] || []).includes(o.value)} className="h-4 w-4 accent-brand-500" />{o.label}</label>)}
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              {f.options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)).map((o) => <label key={o.value} className="flex min-h-8 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name={f.name} value={o.value} defaultChecked={(initial?.[f.name] || []).includes(o.value)} className="h-4 w-4 accent-brand-500" />{o.label}</label>)}
             </div>
             {f.hint && <p className="mt-1 text-xs text-zinc-500">{f.hint}</p>}
           </fieldset>
@@ -164,7 +166,7 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
 }
 
 export const EmptyState = ({ text }) => (
-  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-zinc-700 px-6 py-9 text-center text-sm text-zinc-500">
+  <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-zinc-700 px-6 py-8 text-center text-sm text-zinc-500">
     <Robot size={44} happy={false} head="var(--color-border-emphasized)" ink="var(--color-background-body)" />
     <p className="max-w-sm">{text}</p>
   </div>

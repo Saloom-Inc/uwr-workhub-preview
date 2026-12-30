@@ -64,9 +64,9 @@ export default function GoogleConnect() {
   const connected = st?.connected
 
   return (
-    <div className="panel anim-item mb-6 p-5">
+    <div className="panel anim-item mb-6 p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-snow"><GoogleMark /></span>
           <div>
             <h2 className="font-medium">My Google account</h2>
@@ -75,9 +75,9 @@ export default function GoogleConnect() {
               and each student gets a Drive folder shared with their trainer. WorkHub only sees calendar events and files it creates.
             </p>
             {live && st && !st.error && (
-              <p className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <p className="mt-2 flex flex-wrap items-center gap-4 text-sm">
                 {connected
-                  ? <span className="inline-flex items-center gap-1.5 text-emerald-400"><CalendarCheck size={15} /> Connected as {st.google_email}</span>
+                  ? <span className="inline-flex items-center gap-2 text-emerald-400"><CalendarCheck size={16} /> Connected as {st.google_email}</span>
                   : <span className="text-zinc-400">Not connected</span>}
                 {!st.configured && <span className="text-amber-400">Google keys missing on the server: {[!st.has_id && 'GOOGLE_CLIENT_ID', !st.has_secret && 'GOOGLE_CLIENT_SECRET'].filter(Boolean).join(' and ')}.</span>}
               </p>
@@ -88,18 +88,18 @@ export default function GoogleConnect() {
         </div>
         {live && (
           <div className="flex flex-wrap gap-2">
-            {!connected && <button className="btn-primary" disabled={!!busy || !st?.configured} onClick={() => run('connect')}>{busy === 'connect' ? <Loader2 size={15} className="animate-spin" /> : <GoogleMark />} Connect Google</button>}
-            {connected && <button className="btn border border-white/10 text-zinc-300 hover:bg-white/5" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} {isOps ? 'Sync everyone' : 'Sync now'}</button>}
-            {connected && <button className="btn-ghost" disabled={!!busy} onClick={() => run('disconnect')}>{busy === 'disconnect' ? <Loader2 size={15} className="animate-spin" /> : <Unplug size={15} />} Disconnect</button>}
+            {!connected && <button className="btn-primary" disabled={!!busy || !st?.configured} onClick={() => run('connect')}>{busy === 'connect' ? <Loader2 size={16} className="animate-spin" /> : <GoogleMark />} Connect Google</button>}
+            {connected && <button className="btn border border-white/10 text-zinc-300 hover:bg-white/5" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} {isOps ? 'Sync everyone' : 'Sync now'}</button>}
+            {connected && <button className="btn-ghost" disabled={!!busy} onClick={() => run('disconnect')}>{busy === 'disconnect' ? <Loader2 size={16} className="animate-spin" /> : <Unplug size={16} />} Disconnect</button>}
           </div>
         )}
       </div>
       {live && isOps && team && trainers.length > 0 && (
         <div className="mt-4 border-t border-white/10 pt-4">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500"><FolderSync size={13} /> Team ({trainers.filter((m) => team.has(m.id)).length} of {trainers.length} connected)</p>
+          <p className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-500"><FolderSync size={16} /> Team ({trainers.filter((m) => team.has(m.id)).length} of {trainers.length} connected)</p>
           <div className="flex flex-wrap gap-2">
             {trainers.map((m) => (
-              <span key={m.id} className={`rounded-full px-2.5 py-1 text-xs ${team.has(m.id) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-zinc-400'}`}>{m.name}</span>
+              <span key={m.id} className={`rounded-full px-2 py-1 text-xs ${team.has(m.id) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-zinc-400'}`}>{m.name}</span>
             ))}
           </div>
         </div>

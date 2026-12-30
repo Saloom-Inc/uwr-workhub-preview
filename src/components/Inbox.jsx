@@ -101,14 +101,14 @@ export function useInbox() {
 }
 
 const Row = ({ item, unread, go }) => (
-    <button onClick={() => go(item)} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-white/[0.05]">
-      <span className={`mt-0.5 ${item.tone}`}><item.icon size={16} /></span>
+    <button onClick={() => go(item)} className="flex w-full items-start gap-4 rounded-lg px-4 py-2 text-left transition hover:bg-white/[0.05]">
+      <span className={`mt-1 ${item.tone}`}><item.icon size={16} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-[13px] font-medium text-zinc-200">{item.title}</span>
+        <span className="block break-words text-sm font-medium text-zinc-200">{item.title}</span>
         {item.meta && <span className="line-clamp-3 break-words text-xs text-zinc-500">{item.meta}</span>}
       </span>
-      {item.at && <span className="shrink-0 text-[11px] text-zinc-500">{ago(item.at)}</span>}
-      {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
+      {item.at && <span className="shrink-0 text-xs text-zinc-500">{ago(item.at)}</span>}
+      {unread && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
     </button>
   )
 
@@ -173,26 +173,26 @@ export default function Inbox() {
   }
   return (
     <div className="relative">
-      <button onClick={toggle} aria-label={count ? `Inbox ${count > 9 ? '9+' : count} waiting` : 'Inbox'} aria-expanded={open} className="relative flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100">
-        <Bell size={18} />
-        {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-700 px-1 text-[10px] font-semibold text-snow ring-2 ring-zinc-950">{count > 9 ? '9+' : count}</span>}
+      <button onClick={toggle} aria-label={count ? `Inbox ${count > 9 ? '9+' : count} waiting` : 'Inbox'} aria-expanded={open} className="relative flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100">
+        <Bell size={20} />
+        {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-700 px-1 text-xs font-semibold text-snow ring-2 ring-zinc-950">{count > 9 ? '9+' : count}</span>}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={toggle} />
-          <div className="anim-pop panel fixed inset-x-3 top-16 z-50 flex max-h-[70dvh] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[380px] overflow-hidden shadow-xl">
-            <div className="flex items-center justify-between border-b border-zinc-700/70 px-4 py-3">
+          <div className="anim-pop glass fixed inset-x-4 top-16 z-50 flex max-h-[70dvh] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-zinc-700/70 px-4 py-4">
               <p className="text-sm font-semibold">Inbox</p>
               <span className="text-xs text-zinc-500">{needs.length} need you, {fresh} new</span>
             </div>
-            <div className="overflow-y-auto p-1.5">
-              {needs.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-medium text-zinc-500">Needs you</p>}
+            <div className="overflow-y-auto p-2">
+              {needs.length > 0 && <p className="px-4 pb-1 pt-2 text-xs font-medium text-zinc-500">Needs you</p>}
               {needs.map((n) => <Row key={n.id} item={n} go={go} />)}
-              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-medium text-zinc-500">Updates for you</p>}
+              {updates.length > 0 && <p className="px-4 pb-1 pt-4 text-xs font-medium text-zinc-500">Updates for you</p>}
               {updates.map((u) => <Row key={u.id} item={u} unread={u.at > seen} go={go} />)}
               {!needs.length && !updates.length && (
                 <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-zinc-500">
-                  <CheckCheck size={28} className="text-emerald-400" /> You're all caught up.
+                  <CheckCheck size={24} className="text-emerald-400" /> You're all caught up.
                 </div>
               )}
             </div>
@@ -200,8 +200,8 @@ export default function Inbox() {
         </>
       )}
       <Modal open={!!note} title="Notification" onClose={() => setNote(null)}>
-        {note && <div className="space-y-3 text-sm">
-          <p className="break-words text-base font-medium text-zinc-100">{note.title}</p>
+        {note && <div className="space-y-4 text-sm">
+          <p className="break-words text-sm font-medium text-zinc-100">{note.title}</p>
           {note.meta && <p className="whitespace-pre-line break-words text-zinc-300">{note.meta}</p>}
           {note.at && <p className="text-zinc-500">{new Date(note.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>}
           <p className="text-zinc-400">{note.why}</p>

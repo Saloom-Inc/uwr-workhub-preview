@@ -31,17 +31,17 @@ function PhoneMonth({ days, events, month }) {
   const on = (key) => events.filter((e) => e.date === key)
   const next = days.map(iso).filter((key) => key > day && on(key).length).slice(0, 5)
   return (
-    <div className="space-y-5 sm:hidden">
+    <div className="space-y-6 sm:hidden">
       <div className="panel p-2">
-        <div aria-hidden="true" className="grid grid-cols-7 text-center text-xs text-zinc-500">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="py-1.5">{d}</span>)}</div>
+        <div aria-hidden="true" className="grid grid-cols-7 text-center text-xs text-zinc-500">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="py-2">{d}</span>)}</div>
         <div className="grid grid-cols-7">
           {days.map((d) => {
             const key = iso(d), list = on(key)
             if (d.getMonth() !== month) return <span key={key} />
             return (
-              <button key={key} type="button" aria-pressed={key === day} aria-label={`${dayName(key)}, ${list.length || 'nothing'} on`} onClick={() => setPicked(key)} className="flex h-12 flex-col items-center gap-0.5 pt-1">
+              <button key={key} type="button" aria-pressed={key === day} aria-label={`${dayName(key)}, ${list.length || 'nothing'} on`} onClick={() => setPicked(key)} className="flex h-12 flex-col items-center gap-1 pt-1">
                 <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm tabular-nums ${key === day ? 'bg-sun font-semibold text-on-sun' : key === today() ? 'bg-brand-500 font-semibold text-on-brand' : 'text-zinc-200'}`}>{d.getDate()}</span>
-                <span className="flex h-1.5 gap-0.5">{list.slice(0, 3).map((e, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${DOT[e.kind]}`} />)}</span>
+                <span className="flex h-1.5 gap-1">{list.slice(0, 3).map((e, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${DOT[e.kind]}`} />)}</span>
               </button>
             )
           })}
@@ -49,9 +49,9 @@ function PhoneMonth({ days, events, month }) {
       </div>
       {[day, ...next].map((key) => (
         <section key={key}>
-          <h2 className="mb-2 font-display text-base font-bold tracking-tight">{dayName(key)}{key === today() && <span className="ml-2 font-sans text-sm font-normal text-zinc-500">Today</span>}</h2>
+          <h2 className="mb-2 font-display text-xl font-bold tracking-tight">{dayName(key)}{key === today() && <span className="ml-2 font-sans text-sm font-normal text-zinc-500">Today</span>}</h2>
           {on(key).length ? <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{on(key).map((e, i) => (
-            <li key={i}><Link to={e.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm text-zinc-200"><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[e.kind]}`} />{e.label}</Link></li>
+            <li key={i}><Link to={e.to} className="flex min-h-12 items-center gap-4 px-4 py-2 text-sm text-zinc-200"><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[e.kind]}`} />{e.label}</Link></li>
           ))}</ul> : <p className="text-sm text-zinc-500">Nothing on.</p>}
         </section>
       ))}
@@ -109,13 +109,13 @@ export default function CalendarPage() {
             const dayEvents = events.filter((e) => e.date === key)
             const inMonth = d.getMonth() === cursor.getMonth()
             return (
-              <div key={key} className={`min-h-28 border-b border-r border-white/5 p-1.5 ${inMonth ? '' : 'bg-zinc-800/60'}`}>
+              <div key={key} className={`min-h-28 border-b border-r border-white/5 p-2 ${inMonth ? '' : 'bg-zinc-800/60'}`}>
                 <span className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayIso ? 'bg-brand-500 text-on-brand' : 'text-zinc-400'}`}>{d.getDate()}</span>
                 <div className="space-y-1">
                   {dayEvents.slice(0, wide === key ? 99 : 3).map((e, i) => (
-                    <Link key={i} to={e.to} title={e.label} className={`flex min-h-6 items-center rounded px-1.5 text-[11px] hover:underline ${KIND_STYLE[e.kind]}`}><span className="truncate">{e.label}</span></Link>
+                    <Link key={i} to={e.to} title={e.label} className={`flex min-h-6 items-center rounded px-2 text-xs hover:underline ${KIND_STYLE[e.kind]}`}><span className="truncate">{e.label}</span></Link>
                   ))}
-                  {dayEvents.length > 3 && <button type="button" aria-expanded={wide === key} onClick={() => setWide(wide === key ? '' : key)} className="min-h-6 px-1.5 text-[11px] font-medium text-zinc-400 hover:underline">{wide === key ? 'Show fewer' : `+${dayEvents.length - 3} more`}</button>}
+                  {dayEvents.length > 3 && <button type="button" aria-expanded={wide === key} onClick={() => setWide(wide === key ? '' : key)} className="min-h-6 px-2 text-xs font-medium text-zinc-400 hover:underline">{wide === key ? 'Show fewer' : `+${dayEvents.length - 3} more`}</button>}
                 </div>
               </div>
             )

@@ -18,6 +18,8 @@
 :root {
   --art-sun: #ffcf45; --art-tomato: #ea5338; --art-blue: #2f6fed; --art-sky: #8ccbf5; --art-leaf: #0a7a4c; --art-mint: #8fe0b8; --art-night: #142f3f; --art-pine: #0b3a2a; --art-lilac: #c3b3f5; --art-plum: #35215f; --art-peach: #ffab7a; --art-brick: #c23a22; --art-pink: #f8c6dc; --art-cobalt: #1f55c4;
   --wh-button: var(--color-accent);
+  --indent: 1rem; /* one step in a to-do list */
+  --wh-shine: rgb(255 255 255 / 0.8); /* the lit top edge of glass */
   --wh-date: var(--color-board); /* the month on a calendar leaf */
 }
 @theme {
@@ -66,6 +68,13 @@
   --font-sans: var(--font-family-body);
   --font-mono: var(--font-family-code);
   --font-display: var(--font-family-heading);
+  /* Four text sizes, and no other: details 12, text 14, headings 20, the page's own name and big numbers 32. Weight and colour do the rest.
+     Fields on a phone are 16 (iPhones zoom in below that), and the Mission Control TV screen sets its own. */
+  --text-*: initial;
+  --text-xs: 0.75rem;  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem; --text-sm--line-height: 1.25rem;
+  --text-xl: 1.25rem;  --text-xl--line-height: 1.5rem;
+  --text-3xl: 2rem;    --text-3xl--line-height: 2.5rem;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 22px;
@@ -78,6 +87,8 @@
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@media (min-width: 640px) { :root { --indent: 1.5rem; } }
+
 /* Always-dark scopes: the sidebar, the Today board, the login art and Mission Control. */
 .theme-dark {
   color-scheme: dark;
@@ -86,7 +97,7 @@
   --color-rose-400: #ff8a92; --color-amber-400: #ffb45e; --color-emerald-400: #62d392; --color-orange-400: #ffb45e;
 }
 html { color-scheme: light; }
-html.theme-dark { color-scheme: dark; }
+html.theme-dark { color-scheme: dark; --wh-shine: rgb(255 255 255 / 0.08); }
 
 /* "Minimal": near-white page, white boxes, slate text and blue, violet and coral for what matters. Colours only.
    The Astryx tokens are in src/theme/minimalTheme.js; these are WorkHub's own. #4e7cff carries bars, lines and marks;
@@ -146,9 +157,9 @@ body {
 /* Grid and flex children may shrink below their content, so wide tables scroll inside their panel instead of pushing the page sideways. */
 .grid > *, main .flex > .panel { min-width: 0; }
 
-.page-title { font-family: var(--font-family-heading); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; color: var(--color-text-primary); }
+.page-title { font-family: var(--font-family-heading); font-size: 2rem; font-weight: 650; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; color: var(--color-text-primary); }
 
-@utility input { @apply w-full rounded-md border border-field bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
+@utility input { @apply w-full rounded-md border border-field bg-zinc-900 px-2 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
 /* Native selects get the same chevron in light and dark. */
 select.input, select.select {
   appearance: none;
@@ -161,21 +172,41 @@ select.input, select.select {
 }
 
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-500; }
-@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
+@utility btn { @apply inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
 /* Primary action. */
 @utility btn-primary {
-  @apply inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
+  @apply inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-on-brand disabled:opacity-60;
   background-color: var(--wh-button);
   box-shadow: var(--shadow-press);
   transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
   &:hover { background-color: var(--color-brand-600); transform: translateY(-1px); }
   &:active { transform: translateY(1px); box-shadow: var(--shadow-pressed); }
 }
-@utility btn-danger { @apply inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium disabled:opacity-45; background: var(--color-danger); color: var(--color-snow); transition: background-color 120ms ease-out; &:hover:not(:disabled) { background: var(--color-danger-strong); } }
-@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
+@utility btn-danger { @apply inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-45; background: var(--color-danger); color: var(--color-snow); transition: background-color 120ms ease-out; &:hover:not(:disabled) { background: var(--color-danger-strong); } }
+@utility btn-ghost { @apply inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
 /* A panel is a white sheet on the bench. */
 @utility panel { @apply rounded-lg bg-zinc-900; box-shadow: var(--shadow-stock); }
+/* Glass, only on what floats over the page: the top bar, menus, the search window, dialogs. Never behind tables or cards.
+   Each layer is a little less see-through than the one under it, and all stay solid enough for 4.5:1 text over any page. */
+@utility glass {
+  --glass: 90%;
+  background-color: color-mix(in srgb, var(--color-background-popover) var(--glass), transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--wh-edge), inset 0 1px 0 var(--wh-shine), 0 24px 48px -16px var(--wh-cast-lift);
+}
+.scrim .glass { --glass: 94%; }
 @utility lift { transition: transform 200ms var(--ease-out-soft), box-shadow 200ms var(--ease-out-soft); &:hover { transform: translateY(-3px); box-shadow: var(--shadow-stock-lift); } }
+
+/* The top bar is clear until something scrolls under it. */
+.top-bar { transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+.top-bar[data-over] { background-color: color-mix(in srgb, var(--color-background-body) 82%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 1px 0 var(--wh-edge); }
+/* Astryx dialogs are the top layer of glass, over a softly blurred page. */
+dialog[open]:not(.sidebar)::backdrop, .scrim { background-color: rgb(8 28 20 / 0.32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass { --glass: 100%; }
+  .top-bar[data-over] { background-color: var(--color-background-body); }
+}
 
 /* The floating green sidebar. The yellow pill behind the current page slides between items (App.jsx). */
 .sidebar { background-color: var(--color-board); color: var(--color-board-type); }
@@ -188,14 +219,14 @@ select.input, select.select {
 /* The Today board on Home, and the login art: green boards. */
 .board { background-color: var(--color-board); color: var(--color-board-type); box-shadow: var(--shadow-board); }
 html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
-.board-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; border-radius: 10px; padding: 0 .9rem; font-size: .8125rem; font-weight: 500; color: var(--color-board-type); background: var(--color-board-tint); box-shadow: inset 0 0 0 1px var(--color-board-line); transition: background-color 120ms ease-out, transform 120ms ease-out; }
+.board-btn { display: inline-flex; align-items: center; gap: .5rem; height: 2.5rem; border-radius: 10px; padding: 0 1rem; font-size: .875rem; font-weight: 500; color: var(--color-board-type); background: var(--color-board-tint); box-shadow: inset 0 0 0 1px var(--color-board-line); transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .board-btn:hover { background: var(--color-board-tint-2); transform: translateY(-1px); }
 .board-btn:active { transform: translateY(1px); }
 .board-btn-primary { background: var(--color-sun); color: var(--color-on-sun); box-shadow: none; font-weight: 600; }
 .board-btn-primary:hover { background: var(--color-sun-strong); }
 .board-figure, .figure { font-family: var(--font-family-heading); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
 
-.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .7rem 1.1rem; border-radius: 999px; background: var(--color-sun); color: var(--color-on-sun); font-weight: 600; transform: translateY(-200%); }
+.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .75rem 1rem; border-radius: 999px; background: var(--color-sun); color: var(--color-on-sun); font-weight: 600; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
 /* Settled state. */
 .pressed { color: var(--color-text-accent); font-weight: 600; }
@@ -232,7 +263,7 @@ html.still .circuit-pulse { display: none; }
 /* Phones. iPhones zoom the whole page in when a field with text under 16px is touched, so every field is 16px there. */
 @media (max-width: 767px) {
   input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px; }
-  input.text-3xl { font-size: 1.75rem; } /* the name of a to-do list */
+  input.text-3xl { font-size: 2rem; } /* the name of a to-do list */
   select.input { min-height: 2.5rem; padding-block: 0; }
 }
 @media (max-width: 639px) {
@@ -246,7 +277,7 @@ html.still .circuit-pulse { display: none; }
   .stack-table { display: block; min-width: 0; }
   .stack-table > thead { display: none; }
   .stack-table > tbody { display: block; }
-  .stack-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.625rem 1rem; padding: 0.875rem 1.25rem; }
+  .stack-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 1rem; padding: 1rem; }
   .stack-table > tbody > tr > td { display: block; width: auto; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
   .stack-table > tbody > tr > :is(td:empty, .stack-blank) { display: none; }
   .stack-table > tbody > tr > :is(.stack-main, [colspan]) { grid-column: 1 / -1; order: -1; }

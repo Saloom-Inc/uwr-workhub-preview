@@ -19,10 +19,10 @@ export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(
   return (
     <div role="radiogroup" aria-label="Trainer" className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1">
       {ranked.map(({ m, st, away }) => (
-        <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
+        <label key={m.id} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
           <input type="radio" name="trainer" checked={value === m.id} onChange={() => onChange(m.id)} />
-          <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">{usualNote}</span>}</span>
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}{away && ` ${leaveTill(away)}`}</span>
+          <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-2 text-xs text-zinc-500">{usualNote}</span>}</span>
+          <span className={`rounded-full px-2 py-1 text-xs font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}{away && ` ${leaveTill(away)}`}</span>
         </label>
       ))}
       {!ranked.length && <p className="p-2 text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}
@@ -87,26 +87,26 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
       {result ? (
         <div className="space-y-4"><p className="text-sm text-emerald-400">{result}</p><div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setResult('')}>Book another</button><button className="btn-primary" onClick={onClose}>Done</button></div></div>
       ) : !active.length ? <p className="text-sm text-zinc-400">Enrol a student in a course first (Students → a student → Enrol).</p> : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2"><label className="label" htmlFor="se-student-and-course">Student and course</label>
             <select id="se-student-and-course" className="input" value={f.enrolmentId} onChange={(e) => setF((x) => ({ ...x, enrolmentId: e.target.value, trainerId: '', minutes: '' }))} disabled={!!fixedEnrolment}>
               {active.map((e) => <option key={e.id} value={e.id}>{enrolmentLabel(e, { students, courses })}</option>)}
             </select></div>
           <div className="max-sm:col-span-2"><label className="label" htmlFor="se-date">Date</label><input id="se-date" type="date" className="input" value={f.date} onChange={set('date')} /></div>
-          <div className="grid grid-cols-6 gap-2 max-sm:col-span-2 max-sm:gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-6 gap-2 max-sm:col-span-2 max-sm:gap-4 sm:grid-cols-5">
             <div className="col-span-3"><label className="label" htmlFor="se-start">Start</label><input id="se-start" type="time" step="900" className="input" value={f.start} onChange={set('start')} /></div>
             <div className="col-span-3 sm:col-span-2"><label className="label" htmlFor="se-length">Length</label><select id="se-length" className="input" value={minutes} onChange={set('minutes')}>{lengthsWith(usual).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
           </div>
           <div className="col-span-2">
             <p className="label">Trainer for {f.start}–{end}</p>
             <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
-            {chosen?.st === 'leave' && <p role="alert" className="mt-1.5 text-sm font-medium text-rose-400">{memberName(trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</p>}
-            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/sessions?view=batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
+            {chosen?.st === 'leave' && <p role="alert" className="mt-2 text-sm font-medium text-rose-400">{memberName(trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</p>}
+            {chosen?.st === 'busy' && <p className="mt-2 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/sessions?view=batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{repeats.map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}{n === toBook ? ' (rest of the course)' : ''}</option>)}</select></div>
           <fieldset className="col-span-2"><legend className="label flex items-center gap-1"><Send size={12} /> Send a booking alert by email and WhatsApp</legend>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={f.tellTrainer} onChange={(e) => setF((x) => ({ ...x, tellTrainer: e.target.checked }))} /> Tell the trainer</label>
               <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF((x) => ({ ...x, tellParent: e.target.checked }))} /> Tell the parent</label>
             </div>
@@ -124,7 +124,7 @@ function Dots({ value, onChange, label }) {
     <div role="group" aria-label={`${label}, 1 to 5`} className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" onClick={() => onChange(value === n ? 0 : n)} title={RATING_WORDS[n]} aria-label={`${n}, ${RATING_WORDS[n]}`} aria-pressed={value === n}
-          className={`h-6 w-6 rounded-full text-[11px] font-semibold transition ${n <= value ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.06] text-zinc-500 hover:bg-white/10'}`}>{n}</button>
+          className={`h-6 w-6 rounded-full text-xs font-semibold transition ${n <= value ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.06] text-zinc-500 hover:bg-white/10'}`}>{n}</button>
       ))}
       <span className="ml-2 w-24 text-xs text-zinc-500">{RATING_WORDS[value] || ''}</span>
     </div>
@@ -147,16 +147,16 @@ export function SessionFeedback({ session, onClose }) {
   }
   return (
     <Modal open title={`Session feedback, ${students.find((s) => s.id === session.studentId)?.name ?? ''}`} onClose={onClose}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className="text-xs text-zinc-500">{course?.name}, {fmtDate(session.date)} {session.start}–{session.end}, {memberName(session.trainerId)}</p>
         <div><p className="label">Attendance</p>
-          <div role="group" aria-label="Attendance" className="flex gap-1">{ATTENDANCE.map((a) => <button key={a} type="button" aria-pressed={f.attendance === a} onClick={() => setF({ ...f, attendance: a })} className={`rounded-md px-3 py-1.5 text-sm ${f.attendance === a ? (a === 'Absent' ? 'bg-rose-500/15 font-medium text-rose-400' : 'bg-emerald-500/15 font-medium text-emerald-400') : 'bg-white/[0.04] text-zinc-400'}`}>{a}</button>)}</div>
+          <div role="group" aria-label="Attendance" className="flex gap-1">{ATTENDANCE.map((a) => <button key={a} type="button" aria-pressed={f.attendance === a} onClick={() => setF({ ...f, attendance: a })} className={`rounded-md px-4 py-2 text-sm ${f.attendance === a ? (a === 'Absent' ? 'bg-rose-500/15 font-medium text-rose-400' : 'bg-emerald-500/15 font-medium text-emerald-400') : 'bg-white/[0.04] text-zinc-400'}`}>{a}</button>)}</div>
         </div>
         {!absent && <>
           <div><label className="label" htmlFor="se-what-was-covered">What was covered</label><input id="se-what-was-covered" className="input" value={f.topics} onChange={(e) => setF({ ...f, topics: e.target.value })} placeholder="e.g. Gears and ratios, built a line-following robot" /></div>
           <div><p className="label">Skills today</p>
-            <div className="space-y-1.5">{(course?.skills?.length ? course.skills : ['Overall']).map((sk) => (
-              <div key={sk} className="flex items-center justify-between gap-3"><span className="text-sm text-zinc-300">{sk}</span><Dots label={sk} value={Number(f.ratings[sk] || 0)} onChange={(v) => setF({ ...f, ratings: { ...f.ratings, [sk]: v } })} /></div>
+            <div className="space-y-2">{(course?.skills?.length ? course.skills : ['Overall']).map((sk) => (
+              <div key={sk} className="flex items-center justify-between gap-4"><span className="text-sm text-zinc-300">{sk}</span><Dots label={sk} value={Number(f.ratings[sk] || 0)} onChange={(v) => setF({ ...f, ratings: { ...f.ratings, [sk]: v } })} /></div>
             ))}</div>
           </div>
         </>}
@@ -177,8 +177,8 @@ export function BookingAlert({ x, compact = false }) {
   const waiting = t === 'pending' || t === 'sending'
   const text = waiting ? 'Booking alert goes out within a minute' : t.startsWith('Not sent') ? t : `Booking alert sent. ${t}`
   return (
-    <p title={text} className={`mt-1 flex items-start gap-1.5 text-xs ${compact ? 'truncate' : ''} ${t.startsWith('Not sent') || t.includes('failed') ? 'text-zinc-500' : 'text-emerald-400'}`}>
-      <Send size={12} className="mt-0.5 shrink-0" aria-hidden="true" /><span className={compact ? 'truncate' : ''}>{text}</span>
+    <p title={text} className={`mt-1 flex items-start gap-2 text-xs ${compact ? 'truncate' : ''} ${t.startsWith('Not sent') || t.includes('failed') ? 'text-zinc-500' : 'text-emerald-400'}`}>
+      <Send size={12} className="mt-1 shrink-0" aria-hidden="true" /><span className={compact ? 'truncate' : ''}>{text}</span>
     </p>
   )
 }

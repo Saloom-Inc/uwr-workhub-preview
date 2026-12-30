@@ -32,7 +32,7 @@ function Ring({ done, total }) {
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-brand-500 transition-[stroke-dashoffset] duration-1000"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold tabular-nums text-zinc-100">{Math.round(pct * 100)}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums text-zinc-100">{Math.round(pct * 100)}%</span>
     </div>
   )
 }
@@ -60,28 +60,28 @@ function YourDay() {
   const week = tasks.filter((t) => t.assigneeId === me && t.type !== 'Epic' && ((t.due >= mon && t.due <= t0) || (t.status === 'Done' && (t.updatedAt || '').slice(0, 10) >= mon)))
   const weekDone = week.filter((t) => t.status === 'Done').length
   return (
-    <section className="anim-item panel p-5">
+    <section className="anim-item panel p-4">
       <div className="mb-4 flex items-center gap-4">
         <Ring done={weekDone} total={week.length} />
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your day</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
+          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Your day</h2>
+          <p className="mt-1 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
         </div>
       </div>
       {items.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-3 text-sm text-zinc-500"><Sparkles size={15} className="text-amber-400" /> Nothing scheduled for you today.</p>
+        <p className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-4 py-4 text-sm text-zinc-500"><Sparkles size={16} className="text-amber-400" /> Nothing scheduled for you today.</p>
       ) : (
         <ol className="relative space-y-1 before:absolute before:bottom-2 before:left-[52px] before:top-2 before:w-px before:bg-zinc-700/70">
           {items.map((it) => {
             const body = (<>
-              <span className="w-10 shrink-0 pt-0.5 text-right text-xs tabular-nums text-zinc-500">{it.time || '—'}</span>
-              <span className="relative z-10 mt-0.5 bg-zinc-900">{it.done ? <CheckCircle2 size={15} className="text-emerald-400" /> : it.issue || it.action ? <Circle size={15} className="text-zinc-500" /> : <CalendarCheck size={15} className="text-sky-400" />}</span>
+              <span className="w-10 shrink-0 pt-1 text-right text-xs tabular-nums text-zinc-500">{it.time || '—'}</span>
+              <span className="relative z-10 mt-1 bg-zinc-900">{it.done ? <CheckCircle2 size={16} className="text-emerald-400" /> : it.issue || it.action ? <Circle size={16} className="text-zinc-500" /> : <CalendarCheck size={16} className="text-sky-400" />}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block truncate text-sm ${it.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{it.title}</span>
                 {it.meta && <span className="block truncate text-xs text-zinc-500">{it.meta}</span>}
               </span>
             </>)
-            const cls = '-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-white/[0.04]'
+            const cls = '-mx-2 flex w-[calc(100%+1rem)] items-start gap-4 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.04]'
             return <li key={it.id}>{it.issue ? <button className={cls} onClick={() => openIssue(it.issue)}>{body}</button> : <Link className={cls} to={it.to}>{body}</Link>}</li>
           })}
         </ol>
@@ -97,27 +97,27 @@ function Hero({ firstName, stats, calm }) {
   const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view.myself)
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <section {...circuitHost} className="board circuit-host theme-dark anim-item relative mb-5 overflow-hidden rounded-xl">
+    <section {...circuitHost} className="board circuit-host theme-dark anim-item relative mb-6 overflow-hidden rounded-xl">
       <Circuit className="opacity-90" />
-      <div className="relative flex items-center justify-between gap-8 px-6 pb-7 pt-7 sm:px-9 sm:pt-9">
+      <div className="relative flex items-center justify-between gap-8 px-6 py-6 sm:px-8">
         <div className="min-w-0">
           <p className="mb-2 text-sm text-board-muted">{date}</p>
           <h1 className="sr-only">Home, {greeting().toLowerCase()} {firstName}</h1>
-          <div aria-hidden="true"><BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" /></div>
+          <div aria-hidden="true"><BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-3xl font-bold tracking-tight" /></div>
           <div className="mt-6 flex flex-wrap gap-2">
             {view.can('classes')
-              ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
-              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
-            <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
-            {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : open('/courses') && <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
-            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
+              ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={16} /> Book a session</Link>
+              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={16} /> New issue</button>}
+            <Link to="/daily" className="board-btn"><NotebookPen size={16} /> My day</Link>
+            {open('/students') ? <Link to="/students" className="board-btn"><Users size={16} /> Students</Link> : open('/courses') && <Link to="/courses" className="board-btn"><FileText size={16} /> Courses</Link>}
+            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={16} /> Search</button>
           </div>
         </div>
-        <Robot size={168} happy={calm} className="hidden md:block" />
+        <Robot size={128} happy={calm} className="hidden md:block" />
       </div>
       <nav aria-label="Today in numbers" className="relative grid grid-cols-2 border-t border-board-line bg-board-2/85 sm:grid-cols-4">
         {stats.map((s) => (
-          <Link key={s.l} to={s.to} className="group flex items-baseline gap-3 px-6 py-4 transition-colors hover:bg-board-tint sm:px-9">
+          <Link key={s.l} to={s.to} className="group flex items-baseline gap-4 px-6 py-4 transition-colors hover:bg-board-tint sm:px-8">
             <span className={`board-figure text-3xl ${s.warn ? 'text-sun' : ''}`}><CountUp to={s.n} duration={0.8} /></span>
             <span className="text-sm text-board-muted group-hover:text-board-type">{s.l}</span>
           </Link>
@@ -136,8 +136,8 @@ function MissingReports() {
   const late = [...sessions, ...trials].filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
   if (!late.length && !open) return null
   return (
-    <section aria-labelledby="late-reports" className="mb-5 rounded-lg bg-sun px-5 py-4 text-on-sun">
-      <h2 id="late-reports" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-inherit"><BellRing size={18} aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
+    <section aria-labelledby="late-reports" className="mb-6 rounded-lg bg-sun px-4 py-4 text-on-sun">
+      <h2 id="late-reports" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-inherit"><BellRing size={20} aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
       <ul className="mt-2 divide-y divide-on-sun/20">
         {late.slice(0, 5).map((s) => {
           const student = s.childName ? `${s.childName} (trial)` : students.find((x) => x.id === s.studentId)?.name ?? 'Student'
@@ -200,14 +200,14 @@ export default function Dashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-        <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Due in the next 7 days</h2>
+        <section className="anim-item panel p-4">
+          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Due in the next 7 days</h2>
           {dueSoon.length === 0 ? <EmptyState text="Nothing due this week." /> : (
             <ul>
               {dueSoon.map((t) => {
                 const due = dueLabel(t.due)
                 return (
-                  <li key={t.id}><button type="button" onClick={() => openIssue(t.id)} className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer text-left items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-white/[0.03]">
+                  <li key={t.id}><button type="button" onClick={() => openIssue(t.id)} className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer text-left items-center gap-4 rounded-lg px-2 py-2 transition hover:bg-white/[0.03]">
                     <Avatar name={memberName(t.assigneeId)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{t.title}</p>
@@ -222,17 +222,17 @@ export default function Dashboard() {
           )}
         </section>
 
-        {isOps && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Team workload</h2>
+        {isOps && <section className="anim-item panel p-4">
+          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Team workload</h2>
           <div className="space-y-1">
             {load.map((m) => {
               const total = m.tasks + m.sessions + m.content
               return (
-                <Link key={m.id} to={`/issues?who=${m.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-white/[0.04]">
+                <Link key={m.id} to={`/issues?who=${m.id}`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-1 hover:bg-white/[0.04]">
                   <Avatar name={m.name} />
                   <div className="w-36 shrink-0">
                     <p className="truncate text-sm">{m.name}</p>
-                    <p className="text-[11px] text-zinc-500">{m.team}</p>
+                    <p className="text-xs text-zinc-500">{m.team}</p>
                   </div>
                   <div className="flex h-1.5 flex-1 gap-px overflow-hidden rounded-full bg-white/[0.05]">
                     <div className="bg-brand-500" style={{ width: `${(m.tasks / maxLoad) * 100}%` }} title={`${m.tasks} tasks`} />
@@ -244,22 +244,22 @@ export default function Dashboard() {
               )
             })}
           </div>
-          <div className="mt-4 flex gap-4 text-[11px] text-zinc-500">
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-brand-500" />Tasks</span>
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" />Workshops</span>
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-500" />Content</span>
+          <div className="mt-4 flex gap-4 text-xs text-zinc-500">
+            <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-brand-500" />Tasks</span>
+            <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-violet-500" />Workshops</span>
+            <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-amber-500" />Content</span>
           </div>
         </section>}
 
         </div>
         <div className="space-y-6">
           <YourDay />
-        {upcomingTraining.length > 0 && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming workshops</h2>
+        {upcomingTraining.length > 0 && <section className="anim-item panel p-4">
+          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Upcoming workshops</h2>
           {(
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {upcomingTraining.slice(0, 5).map((s) => (
-                <li key={s.id}><Link to={`/workshops?open=${s.id}`} className="block rounded-lg border border-zinc-700 bg-white/[0.02] p-3 transition-colors hover:border-brand-500">
+                <li key={s.id}><Link to={`/workshops?open=${s.id}`} className="block rounded-lg border border-zinc-700 bg-white/[0.02] p-4 transition-colors hover:border-brand-500">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium">{s.title}</p>
                     <Badge value={s.status} />
@@ -271,13 +271,13 @@ export default function Dashboard() {
           )}
         </section>}
 
-        {delivery && view.sees('content') && content.length > 0 && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Content pipeline</h2>
+        {delivery && view.sees('content') && content.length > 0 && <section className="anim-item panel p-4">
+          <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Content pipeline</h2>
           <div className="space-y-2">
             {CONTENT_STAGES.map((stage) => {
               const n = content.filter((c) => c.stage === stage).length
               return (
-                <Link to="/content" key={stage} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-white/5">
+                <Link to="/content" key={stage} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-white/5">
                   <Badge value={stage} />
                   <span className="text-sm text-zinc-300">{n}</span>
                 </Link>

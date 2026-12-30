@@ -30,3 +30,4 @@ jobs:
       - run: npm run test:ask && npm run test:leads && npm run test:claude
       - run: npm run test:flows
       - run: npm run test:update
+      - run: npm run test:look

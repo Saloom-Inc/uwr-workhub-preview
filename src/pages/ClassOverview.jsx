@@ -75,13 +75,13 @@ export default function ClassOverview() {
         <Stat label="Average rating, 30 days" value={avg30 ? avg30.toFixed(1) : '—'} hint="Across all skills, 1 to 5" icon={Star} tone="text-violet-400" to="/students" />
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <section className="panel p-5">
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <section className="panel p-4">
           <h2 className="mb-1 font-medium">Trainer load this week</h2>
           <p className="mb-4 text-xs text-zinc-500">Booked hours against the hours each trainer marked free.</p>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {load.map((t) => (
-              <Link key={t.id} to={`/sessions?trainer=${t.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_110px] items-center gap-3 text-sm">
+              <Link key={t.id} to={`/sessions?trainer=${t.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_110px] items-center gap-4 text-sm">
                 <span className="flex items-center gap-2 truncate"><Avatar name={memberName(t.id)} size="h-6 w-6" />{memberName(t.id)}</span>
                 <div title={`${t.booked} h booked of ${t.free} h free`}><Bar pct={t.free ? (t.booked / t.free) * 100 : t.booked ? 100 : 0} tone={t.free && t.booked > t.free ? 'bg-rose-500' : 'bg-brand-500'} /></div>
                 <span className="text-right text-xs tabular-nums text-zinc-400">{t.booked}h / {t.free ? `${t.free}h free` : 'no availability'}{t.due ? <span className="block text-amber-400">{t.due} feedback due</span> : null}</span>
@@ -91,15 +91,15 @@ export default function ClassOverview() {
           </div>
         </section>
 
-        <section className="panel p-5">
+        <section className="panel p-4">
           <h2 className="mb-1 font-medium">Students needing attention</h2>
-          <p className="mb-3 text-xs text-zinc-500">Missed sessions, low ratings, nothing booked, or nearly finished.</p>
+          <p className="mb-4 text-xs text-zinc-500">Missed sessions, low ratings, nothing booked, or nearly finished.</p>
           <ul className="divide-y divide-white/[0.05]">
             {attention.slice(0, 10).map(({ s, reasons }) => (
-              <li key={s.id} className="flex items-start gap-3 py-2.5">
-                <Avatar name={s.name} size="h-7 w-7" />
+              <li key={s.id} className="flex items-start gap-4 py-2">
+                <Avatar name={s.name} size="h-8 w-8" />
                 <div className="min-w-0 flex-1"><Link to={`/students/${s.id}`} className="text-sm font-medium hover:text-brand-400">{s.name}</Link>
-                  <div className="mt-1 flex flex-wrap gap-1">{reasons.map((r) => <span key={r} className={`rounded px-1.5 py-0.5 text-[11px] ${/finished|left/.test(r) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>{r}</span>)}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{reasons.map((r) => <span key={r} className={`rounded px-2 py-1 text-xs ${/finished|left/.test(r) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>{r}</span>)}</div>
                 </div>
               </li>
             ))}
@@ -108,28 +108,28 @@ export default function ClassOverview() {
         </section>
       </div>
 
-      {reporters.length > 0 && <section className="panel mt-5 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
+      {reporters.length > 0 && <section className="panel mt-6 p-4">
+        <div className="mb-4 flex items-center justify-between gap-4">
           <div><h2 className="font-medium">Daily reports, last 7 days</h2><p className="text-xs text-zinc-500">Reports sent on working days and how much of the plan got done.</p></div>
-          <Link to={reporters.some((r) => r.id !== me) ? '/daily?view=team' : '/daily'} className="btn border border-zinc-700 text-zinc-300 hover:bg-white/5"><NotebookPen size={15} /> {reporters.some((r) => r.id !== me) ? 'Team reports' : 'My day'}</Link>
+          <Link to={reporters.some((r) => r.id !== me) ? '/daily?view=team' : '/daily'} className="btn border border-zinc-700 text-zinc-300 hover:bg-white/5"><NotebookPen size={16} /> {reporters.some((r) => r.id !== me) ? 'Team reports' : 'My day'}</Link>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {reporters.map((r) => (
-            <Link key={r.id} to={r.id === me ? '/daily' : '/daily?view=team'} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
+            <Link key={r.id} to={r.id === me ? '/daily' : '/daily?view=team'} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[160px_1fr_150px] items-center gap-4 text-sm">
               <span className="flex items-center gap-2 truncate"><Avatar name={memberName(r.id)} size="h-6 w-6" />{memberName(r.id)}</span>
               <div title={`${r.done} to-dos finished`}><Bar pct={(r.done / Math.max(1, ...reporters.map((x) => x.done))) * 100} tone="bg-brand-500" /></div>
-              <span className="text-right text-xs tabular-nums text-zinc-400"><span className="font-semibold text-zinc-200">{r.done} done</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
+              <span className="text-right text-xs tabular-nums text-zinc-400"><span className="font-semibold text-zinc-200">{r.done} done</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-1 text-rose-400"><AlertTriangle size={12} />{r.blockers}</span> : null}</span>
             </Link>
           ))}
         </div>
       </section>}
 
-      <section className="panel mt-5 p-5">
+      <section className="panel mt-6 p-4">
         <h2 className="mb-4 font-medium">Courses: average progress of active students</h2>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {courseRows.map(({ c, n, pct }) => (
-            <Link key={c.id} to={`/courses/${c.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
-              <span className="truncate">{c.name}{c.level && <span className="ml-1.5 text-xs text-zinc-500">{c.level}</span>}</span>
+            <Link key={c.id} to={`/courses/${c.id}`} className="-mx-2 rounded-lg px-2 py-1 hover:bg-white/[0.04] grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] sm:grid-cols-[200px_1fr_120px] items-center gap-4 text-sm">
+              <span className="truncate">{c.name}{c.level && <span className="ml-2 text-xs text-zinc-500">{c.level}</span>}</span>
               <Bar pct={pct} tone="bg-brand-500" />
               <span className="text-right text-xs tabular-nums text-zinc-400">{pct}%, {n} student{n === 1 ? '' : 's'}</span>
             </Link>

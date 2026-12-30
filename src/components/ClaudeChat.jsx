@@ -69,13 +69,13 @@ const STATE = { saving: 'Saving…', saved: 'Saved', failed: 'Not saved', no: 'Y
 function Change({ item, onDecide }) {
   const { change, state } = item
   return (
-    <div role="group" aria-label={change.title} className="rounded-lg border border-zinc-700 bg-zinc-900 p-3">
+    <div role="group" aria-label={change.title} className="rounded-lg border border-zinc-700 bg-zinc-900 p-4">
       <p className="font-semibold text-zinc-100">{change.title}</p>
-      <ul className="mt-1 space-y-0.5 text-zinc-300">{change.lines.map((l, i) => <li key={i} className="whitespace-pre-line break-words">{l}</li>)}</ul>
+      <ul className="mt-1 space-y-1 text-zinc-300">{change.lines.map((l, i) => <li key={i} className="whitespace-pre-line break-words">{l}</li>)}</ul>
       {state === 'open' ? (
-        <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => onDecide(item, true)} className="btn-primary h-9 px-3.5 text-sm"><Check size={15} /> Save</button>
-          <button type="button" onClick={() => onDecide(item, false)} className="btn h-9 border border-zinc-700 px-3.5 text-sm text-zinc-200 hover:bg-white/5"><X size={15} /> Don’t save</button>
+        <div className="mt-4 flex gap-2">
+          <button type="button" onClick={() => onDecide(item, true)} className="btn-primary h-10 px-4 text-sm"><Check size={16} /> Save</button>
+          <button type="button" onClick={() => onDecide(item, false)} className="btn h-10 border border-zinc-700 px-4 text-sm text-zinc-200 hover:bg-white/5"><X size={16} /> Don’t save</button>
         </div>
       ) : <p role="status" className="mt-2 text-xs text-zinc-400">{STATE[state]}</p>}
     </div>
@@ -83,8 +83,8 @@ function Change({ item, onDecide }) {
 }
 
 const Steps = () => (
-  <ol className="list-decimal space-y-2 pl-5">
-    <li><a href="/workhub.mcpb" download="workhub.mcpb" className="inline-flex items-center gap-1 font-medium text-brand-400 underline underline-offset-4">Download the WorkHub add-on <Download size={13} /></a></li>
+  <ol className="list-decimal space-y-2 pl-4">
+    <li><a href="/workhub.mcpb" download="workhub.mcpb" className="inline-flex items-center gap-1 font-medium text-brand-400 underline underline-offset-4">Download the WorkHub add-on <Download size={16} /></a></li>
     <li>Double-click it and press <strong className="font-semibold text-zinc-100">Install</strong> in the Claude app. You do this once per computer.</li>
     <li>Come back here and press <strong className="font-semibold text-zinc-100">Connect</strong>. If your browser asks to reach apps on this device, allow it.</li>
   </ol>
@@ -106,12 +106,12 @@ export default function ClaudeChat({ claude }) {
         {state === 'on' && !items.length && <p>Go to the Claude app and ask, for example: “In WorkHub, how much did a lead cost me this month?” or “Plan 3 posts for next week in WorkHub.”</p>}
         {state === 'looking' && <p>Open the Claude app on this computer. If you haven’t added WorkHub to it yet:</p>}
         {state !== 'on' && <Steps />}
-        <div role="log" aria-label="What Claude did" className="space-y-3">
-          {items.map((m) => (m.kind === 'change' ? <Change key={m.id} item={m} onDecide={claude.decide} /> : <p key={m.id} className="flex items-center gap-2 text-zinc-400"><Eye size={14} /> {m.text}</p>))}
+        <div role="log" aria-label="What Claude did" className="space-y-4">
+          {items.map((m) => (m.kind === 'change' ? <Change key={m.id} item={m} onDecide={claude.decide} /> : <p key={m.id} className="flex items-center gap-2 text-zinc-400"><Eye size={16} /> {m.text}</p>))}
         </div>
         <div ref={end} />
       </div>
-      <div className="space-y-3 border-t border-zinc-700/70 p-3 text-sm text-zinc-200">
+      <div className="space-y-4 border-t border-zinc-700/70 p-4 text-sm text-zinc-200">
         <label className="flex items-start gap-2"><input type="checkbox" checked={claude.auto} onChange={(e) => claude.setAuto(e.target.checked)} className="mt-1" /> Let Claude save without asking me here</label>
         {state === 'off' || state === 'taken' ? <button type="button" onClick={claude.connect} className="btn-primary h-10 w-full justify-center"><Plug size={16} /> Connect</button>
           : <button type="button" onClick={claude.disconnect} className="btn h-10 w-full justify-center border border-zinc-700 text-zinc-200 hover:bg-white/5">Disconnect</button>}

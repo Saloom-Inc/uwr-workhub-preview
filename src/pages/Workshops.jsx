@@ -21,7 +21,7 @@ const fields = (members) => [
 
 function Facts({ t, trainer }) {
   const rows = [['Status', t.status], ['Date', [fmtDay(t.date), t.time].filter(Boolean).join(' at ')], ['Length', t.durationHrs && `${t.durationHrs} hours`], ['Mode', t.mode], ['Place', t.location], ['Trainer', trainer], ['Participants', t.participants], ['Notes', t.notes]].filter(([, v]) => v)
-  return <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-zinc-500">{k}</dt><dd className="whitespace-pre-wrap text-zinc-200">{v}</dd></div>)}</dl>
+  return <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-zinc-500">{k}</dt><dd className="whitespace-pre-wrap text-zinc-200">{v}</dd></div>)}</dl>
 }
 
 export default function Workshops() {
@@ -49,21 +49,21 @@ export default function Workshops() {
         subtitle={`${delivered.length} ${delivered.length === 1 ? 'workshop' : 'workshops'} delivered, ${hours} hours, ${learners} learners reached`}
         action={runs && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule workshop</button>}
       />
-      <div className="mb-5"><Pills label="When" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Past', 'Past']]} /></div>
+      <div className="mb-6"><Pills label="When" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Past', 'Past']]} /></div>
       {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} workshops.`} /> : (
         <div className="space-y-6">
           {[...new Set(list.map((t) => t.date.slice(0, 7)))].map((m) => (
             <section key={m} className="anim-item">
-              <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{new Date(`${m}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+              <h2 className="mb-4 font-display text-xl font-bold tracking-tight">{new Date(`${m}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
               <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
                 {list.filter((t) => t.date.startsWith(m)).map((t) => { const n = daysFromToday(t.date); return (
                   <li key={t.id}>
-                    <button type="button" onClick={() => setEditing(t)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-3 px-5 py-4 sm:gap-x-5 text-left transition-colors hover:bg-white/[0.03]">
+                    <button type="button" onClick={() => setEditing(t)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-4 px-4 py-4 sm:gap-x-6 text-left transition-colors hover:bg-white/[0.03]">
                       <DateLeaf date={t.date} tone={n === 0 ? 'var(--color-leaf)' : undefined} />
                       <span className="text-sm max-sm:order-1 max-sm:grow sm:w-28"><span className="block font-medium tabular-nums text-zinc-100">{t.time || 'No time'}</span><span className="block text-xs text-zinc-500">{t.durationHrs ? `${t.durationHrs} hours` : ''}</span>{n >= 0 && n <= 7 && <span className="block text-xs font-medium text-amber-400">{n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}</span>}</span>
-                      <span className="flex-1 max-sm:basis-[calc(100%-4.25rem)] sm:min-w-48"><span className="block font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{t.title}</span><span className="block text-sm text-zinc-500">{[t.location, t.mode].filter(Boolean).join(', ')}</span></span>
-                      <span className="flex items-center gap-2 text-sm text-zinc-300 max-sm:order-1"><Avatar name={memberName(t.trainerId)} size="h-7 w-7" />{memberName(t.trainerId)}</span>
-                      <span className="text-center max-sm:order-1 sm:w-20"><span className="figure block text-2xl leading-none text-zinc-100">{t.participants || 0}</span><span className="text-xs text-zinc-500">learners</span></span>
+                      <span className="flex-1 max-sm:basis-[calc(100%-4.25rem)] sm:min-w-48"><span className="block font-display text-sm font-bold tracking-tight text-zinc-100">{t.title}</span><span className="block text-sm text-zinc-500">{[t.location, t.mode].filter(Boolean).join(', ')}</span></span>
+                      <span className="flex items-center gap-2 text-sm text-zinc-300 max-sm:order-1"><Avatar name={memberName(t.trainerId)} size="h-8 w-8" />{memberName(t.trainerId)}</span>
+                      <span className="text-center max-sm:order-1 sm:w-20"><span className="figure block text-xl leading-none text-zinc-100">{t.participants || 0}</span><span className="text-xs text-zinc-500">learners</span></span>
                       <span className="max-sm:order-1"><Badge value={t.status} /></span>
                     </button>
                   </li>

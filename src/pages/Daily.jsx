@@ -24,10 +24,10 @@ function DateNav({ date, setDate }) {
   const t0 = today()
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setDate(addDaysIso(date, -1))} aria-label="Previous day"><ChevronLeft size={16} /></button>
-      <input aria-label="Date" type="date" value={date} max={t0} onChange={(e) => e.target.value && setDate(e.target.value)} className="input h-9 w-40" />
-      <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5 disabled:opacity-40" disabled={date >= t0} onClick={() => setDate(addDaysIso(date, 1))} aria-label="Next day"><ChevronRight size={16} /></button>
-      {date !== t0 && <button className="btn h-9 border border-zinc-700 text-zinc-300 hover:bg-white/5" onClick={() => setDate(t0)}>Today</button>}
+      <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setDate(addDaysIso(date, -1))} aria-label="Previous day"><ChevronLeft size={16} /></button>
+      <input aria-label="Date" type="date" value={date} max={t0} onChange={(e) => e.target.value && setDate(e.target.value)} className="input h-10 w-40" />
+      <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5 disabled:opacity-40" disabled={date >= t0} onClick={() => setDate(addDaysIso(date, 1))} aria-label="Next day"><ChevronRight size={16} /></button>
+      {date !== t0 && <button className="btn h-10 border border-zinc-700 text-zinc-300 hover:bg-white/5" onClick={() => setDate(t0)}>Today</button>}
     </div>
   )
 }
@@ -100,30 +100,30 @@ function MyDay({ date, setDate }) {
         <GivenByMe />
         <TodoPad suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
 
-        {!amOwner && <section id="item-report" className="anim-item panel p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        {!amOwner && <section id="item-report" className="anim-item panel p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{date === t0 ? 'End-of-day report' : `Report for ${dayLabel(date)}`}</h2>
             <DateNav date={date} setDate={setDate} />
           </div>
           <p className="mb-4 text-sm text-zinc-500">{report?.submittedAt ? `${report.autoSent ? 'Sent by itself' : 'Sent'} at ${timeOf(report.submittedAt)}. You can still add to it.`
             : date === t0 ? 'This writes itself as you finish to-dos, and sends itself at 8 PM Dubai time. Add anything else below.' : 'Not sent.'}</p>
-          <ul className="mb-4 space-y-1.5 rounded-lg bg-zinc-800/60 p-4 text-sm" aria-label="Written for you">
-            {written.length ? written.map((w) => <li key={w.id} className="flex items-start gap-2 text-zinc-200"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" /><span className="min-w-0 break-words">{w.text}</span></li>)
+          <ul className="mb-4 space-y-2 rounded-lg bg-zinc-800/60 p-4 text-sm" aria-label="Written for you">
+            {written.length ? written.map((w) => <li key={w.id} className="flex items-start gap-2 text-zinc-200"><CheckCircle2 size={16} aria-hidden="true" className="mt-1 shrink-0 text-emerald-400" /><span className="min-w-0 break-words">{w.text}</span></li>)
               : <li className="text-zinc-500">Nothing finished yet. Tick off a to-do and it appears here.</li>}
           </ul>
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div><label className="label" htmlFor="dr-sum">Anything to add?</label>
               <textarea id="dr-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (report?.summary ?? '') && save({ summary })} className="input" placeholder="Work that was not on your list, students’ progress, ideas" /></div>
             <div><label className="label" htmlFor="dr-blk">Blockers or help needed</label>
               <textarea id="dr-blk" rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} onBlur={() => blockers !== (report?.blockers ?? '') && save({ blockers })} className="input" placeholder="What stops you from finishing? Leave empty if nothing." /></div>
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="w-32"><label className="label" htmlFor="dr-hrs">Hours worked</label>
                 <input id="dr-hrs" type="number" min="0" max="24" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} onBlur={() => String(hours) !== String(report?.hours ?? '') && save({ hours: hours === '' ? '' : Number(hours) })} className="input" /></div>
-              <button onClick={submit} className="btn-primary"><Send size={15} aria-hidden="true" /> {report?.submittedAt ? 'Update report' : 'Send now'}</button>
+              <button onClick={submit} className="btn-primary"><Send size={16} aria-hidden="true" /> {report?.submittedAt ? 'Update report' : 'Send now'}</button>
             </div>
             {report?.managerNote && (
-              <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200">
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Manager's note</p>{report.managerNote}
+              <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-zinc-200">
+                <p className="mb-1 flex items-center gap-2 text-xs font-medium text-brand-400"><MessageSquareText size={16} /> Manager's note</p>{report.managerNote}
               </div>
             )}
           </div>
@@ -133,15 +133,15 @@ function MyDay({ date, setDate }) {
 }
 
 const Legend = () => (
-  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
     {HEAT.map(([n, l, c]) => <span key={n} className="flex items-center gap-1"><span className={`h-3 w-3 rounded-sm ${c}`} /> {l}</span>)}
   </div>
 )
 
 function Tile({ label, value, hint, icon: Icon, tone, on, onClick }) {
   const body = (<>
-    <span className="flex items-center justify-between"><span className="text-[13px] text-zinc-400">{label}</span><Icon size={16} aria-hidden="true" className={tone} /></span>
-    <span className="mt-2 block text-[26px] font-semibold tabular-nums tracking-tight text-zinc-100">{value}</span>
+    <span className="flex items-center justify-between"><span className="text-sm text-zinc-400">{label}</span><Icon size={16} aria-hidden="true" className={tone} /></span>
+    <span className="mt-2 block text-3xl font-semibold tabular-nums tracking-tight text-zinc-100">{value}</span>
     {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
   </>)
   return onClick
@@ -164,8 +164,8 @@ function TeamRow({ m, report, date }) {
   return (
     <>
       <tr id={`item-${m.id}`} onClick={() => setOpen((o) => !o)} className="cursor-pointer border-t border-zinc-800 hover:bg-white/[0.03]">
-        <td className="stack-main py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
-        <td data-label="Report" className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
+        <td className="stack-main py-2 pl-4 pr-2"><div className="flex items-center gap-2"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
+        <td data-label="Report" className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium ${status.c}`}>{status.t}</span></td>
         <td data-label="Finished" className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
         <td data-label="Their list" className="w-40 px-2">
           {pct == null ? !assigned.length && <span className="text-xs text-zinc-500">–</span> : (
@@ -175,25 +175,25 @@ function TeamRow({ m, report, date }) {
         </td>
         <td data-label="Sessions" className={`px-2 text-sm tabular-nums text-zinc-300 ${facts.sessions.length ? '' : 'stack-blank'}`}>{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
         <td data-label="Hours" className={`px-2 text-sm tabular-nums text-zinc-300 ${report?.hours !== '' && report?.hours != null ? '' : 'stack-blank'}`}>{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
-        <td className="pr-4 pl-2">{blockerOf(report) ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={13} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={13} /> Reviewed</span> : null}</td>
+        <td className="pr-4 pl-2">{blockerOf(report) ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={16} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={16} /> Reviewed</span> : null}</td>
       </tr>
       {open && (
         <tr className="bg-zinc-900/40"><td colSpan={7} className="px-4 pb-4 pt-1">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-4">
               <StillAssigned asks={assigned} />
-              <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">Finished that day</h3>
+              <div><h3 className="mb-2 text-sm font-semibold text-zinc-200">Finished that day</h3>
                 <ul className="space-y-1">
-                  {done.map((i) => <li key={i.id} className="flex items-start gap-2 text-sm text-zinc-300"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400" />{i.title}</li>)}
+                  {done.map((i) => <li key={i.id} className="flex items-start gap-2 text-sm text-zinc-300"><CheckCircle2 size={16} aria-hidden="true" className="mt-1 shrink-0 text-emerald-400" />{i.title}</li>)}
                   {!done.length && <li className="text-sm text-zinc-500">Nothing ticked off.</li>}
                 </ul></div>
-              {p.total > 0 && <div><h3 className="mb-1.5 text-sm font-semibold text-zinc-200">{list.title}</h3><Outline lines={list.lines} /></div>}
+              {p.total > 0 && <div><h3 className="mb-2 text-sm font-semibold text-zinc-200">{list.title}</h3><Outline lines={list.lines} /></div>}
             </div>
             {!report ? <p className="text-sm text-zinc-500">No report sent yet.</p> : <div className="space-y-2 text-sm">
               {report.summary && <p className="text-zinc-300"><span className="text-xs font-medium text-zinc-500">Added: </span>{report.summary}</p>}
               {blockerOf(report) && <p className="text-rose-300"><span className="text-xs font-medium text-zinc-500">Blockers: </span>{report.blockers}</p>}
               <textarea aria-label="Note to them (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Note to them (optional)" className="input" />
-              <button onClick={(e) => { e.stopPropagation(); update('dailyReports', report.id, { managerNote: note, reviewerId: me, reviewedAt: new Date().toISOString() }) }} className="btn-primary"><Check size={15} /> {report.reviewedAt ? 'Save note' : 'Mark reviewed'}</button>
+              <button onClick={(e) => { e.stopPropagation(); update('dailyReports', report.id, { managerNote: note, reviewerId: me, reviewedAt: new Date().toISOString() }) }} className="btn-primary"><Check size={16} /> {report.reviewedAt ? 'Save note' : 'Mark reviewed'}</button>
             </div>}
           </div>
         </td></tr>
@@ -223,7 +223,7 @@ function TeamView({ date, setDate }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <DateNav date={date} setDate={setDate} />
         {amOwner && <Pills label="Who" value={who} onChange={setWho} options={[['all', 'Everyone'], ['heads', 'Report to me'], ['trainers', 'Trainers']]} />}
       </div>
@@ -236,8 +236,8 @@ function TeamView({ date, setDate }) {
       </div>
 
       <section className="anim-item panel overflow-x-auto">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
-        {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 p-4 pb-4"><h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
+        {people.length === 0 ? <div className="p-4 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
           <table className="stack-table w-full min-w-[760px] text-left">
             <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Finished</th><th className="px-2 pb-2 font-medium">Their list</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
             <tbody>{rows.length === 0 && <tr className="border-t border-zinc-800"><td colSpan={7} className="p-4 text-sm text-zinc-500">{only === 'unsent' ? 'Everyone has sent their report.' : 'Nobody has a blocker that day.'} <button type="button" onClick={() => setOnly('')} className="min-h-6 font-medium text-brand-400 underline underline-offset-4">Show everyone</button></td></tr>}{rows.map((m) => <TeamRow key={m.id + date} m={m} date={date} report={dailyReports.find((r) => r.memberId === m.id && r.date === date)} />)}</tbody>
@@ -246,12 +246,12 @@ function TeamView({ date, setDate }) {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <section className="anim-item panel p-5 lg:col-span-3">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Finished to-dos, last 2 weeks</h2>
+        <section className="anim-item panel p-4 lg:col-span-3">
+          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Finished to-dos, last 2 weeks</h2>
           <p className="mb-4 text-xs text-zinc-500">How many each person ticked off, per working day</p>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-1">
-              <thead><tr><th><span className="sr-only">Person</span></th>{days.map((d) => <th key={d} className="text-[10px] font-normal text-zinc-500">{new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric' })}</th>)}<th className="pl-2 text-right text-[11px] font-medium text-zinc-500">Total</th></tr></thead>
+              <thead><tr><th><span className="sr-only">Person</span></th>{days.map((d) => <th key={d} className="text-xs font-normal text-zinc-500">{new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric' })}</th>)}<th className="pl-2 text-right text-xs font-medium text-zinc-500">Total</th></tr></thead>
               <tbody>
                 {ranked.map(({ m, done, sent: n }) => (
                   <tr key={m.id}>
@@ -269,18 +269,18 @@ function TeamView({ date, setDate }) {
           <Legend />
         </section>
 
-        <section className="anim-item panel p-5 lg:col-span-2">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Whole team by day</h2>
+        <section className="anim-item panel p-4 lg:col-span-2">
+          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Whole team by day</h2>
           <p className="mb-4 text-xs text-zinc-500">To-dos finished</p>
-          <div className="flex h-40 items-end gap-1.5">
+          <div className="flex h-40 items-end gap-2">
             {trend.map((t) => (
               <button type="button" key={t.d} onClick={() => setDate(t.d)} aria-label={`Show ${dayLabel(t.d)}, ${t.n} finished`} className="group relative flex h-full flex-1 flex-col justify-end">
                 <span className={`block w-full rounded-t ${t.d === date ? 'bg-brand-500' : 'bg-zinc-600'} transition group-hover:bg-brand-500`} style={{ height: `${Math.max((t.n / most) * 100, 2)}%` }} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-[11px] text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.n} finished, {t.sent} reports sent</span>
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.n} finished, {t.sent} reports sent</span>
               </button>
             ))}
           </div>
-          <div className="mt-2 flex justify-between text-[11px] text-zinc-500"><span>{fmtDate(days[0])}</span><span>{fmtDate(days[days.length - 1])}</span></div>
+          <div className="mt-2 flex justify-between text-xs text-zinc-500"><span>{fmtDate(days[0])}</span><span>{fmtDate(days[days.length - 1])}</span></div>
         </section>
       </div>
     </div>
@@ -299,8 +299,8 @@ export default function Daily() {
       <PageHeader title="My day" subtitle={amOwner ? 'Your to-dos, and how everyone’s day is going.' : 'Your to-dos and your end-of-day report.'}
         action={leads && (
           <SegmentedControl label="Whose day" value={view} onChange={(v) => setParams(v === 'team' ? { view: 'team' } : {})}>
-            <SegmentedControlItem value="me" label="My day" icon={<CalendarCheck size={15} />} />
-            <SegmentedControlItem value="team" label="Team" icon={<Users size={15} />} />
+            <SegmentedControlItem value="me" label="My day" icon={<CalendarCheck size={16} />} />
+            <SegmentedControlItem value="team" label="Team" icon={<Users size={16} />} />
           </SegmentedControl>
         )} />
       {view === 'team' ? <TeamView date={date} setDate={setDate} /> : <MyDay date={date} setDate={setDate} />}

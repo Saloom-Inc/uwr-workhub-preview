@@ -20,7 +20,7 @@ function EnrolForm({ courses, trainers, onSubmit }) {
   const [size, setSize] = useState({ minutes: '', planned: '' })
   const course = courses.find((c) => c.id === f.courseId)
   return (
-    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit({ ...f, ...startPlan(course, size.minutes, size.planned), status: 'Active' }) }}>
+    <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit({ ...f, ...startPlan(course, size.minutes, size.planned), status: 'Active' }) }}>
       <div><label className="label" htmlFor="en-course">Course</label><select id="en-course" className="input" value={f.courseId} onChange={(e) => { setF({ ...f, courseId: e.target.value }); setSize({ minutes: '', planned: '' }) }}>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}{c.level ? `, ${c.level}` : ''}</option>)}</select></div>
       <div><label className="label" htmlFor="en-trainer">Trainer</label><select id="en-trainer" className="input" value={f.trainerId} onChange={(e) => setF({ ...f, trainerId: e.target.value })}>{trainers.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
       <StartLength id="en" course={course} value={size} onChange={setSize} />
@@ -34,7 +34,7 @@ function EnrolForm({ courses, trainers, onSubmit }) {
 function ClassTrack({ done, booked, planned }) {
   const n = Math.min(Math.max(planned, done), 40)
   return (
-    <div aria-hidden="true" className="mt-4 flex flex-wrap gap-1.5">
+    <div aria-hidden="true" className="mt-4 flex flex-wrap gap-2">
       {Array.from({ length: n }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < done ? 'bar-grow bg-brand-500' : i < done + booked ? 'bar-sun bg-sun ring-1 ring-inset ring-black/20' : 'bg-zinc-700'}`} style={{ animationDelay: `${i * 35}ms` }} />)}
     </div>
   )
@@ -81,18 +81,18 @@ export default function StudentDetail() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge value={s.status} />
-            <Link to={`/students/${id}/report`} className="btn-ghost h-9 border border-white/10 px-3 text-sm"><FileText size={15} /> Report</Link>
-            {runs && <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+            <Link to={`/students/${id}/report`} className="btn-ghost h-10 border border-white/10 px-4 text-sm"><FileText size={16} /> Report</Link>
+            {runs && <button className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={() => setEditing(true)}><Pencil size={16} /> Edit</button>}
             {runs && ens.some((e) => e.status === 'Active') && <button className="btn-primary" onClick={() => setBooking(ens.find((e) => e.status === 'Active').id)}><CalendarPlus size={16} /> Book session</button>}
           </div>
         } />
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <div className="space-y-5">
-          <section className="panel p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Courses</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={14} /> Enrol in a course</button>}</div>
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
+          <section className="panel p-4">
+            <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-bold tracking-tight">Courses</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol('new')} disabled={!courses.length}><Plus size={16} /> Enrol in a course</button>}</div>
             {!courses.length && runs && <p className="text-sm text-zinc-500">Add a course first on the Courses page.</p>}
-            <div className="space-y-3">
+            <div className="space-y-4">
               {ens.map((e) => {
                 const p = enrolmentProgress(e, sessions)
                 const c = courses.find((x) => x.id === e.courseId), h = courseHours(e, sessions, c), each = usualMinutes(e, c, sessions)
@@ -101,11 +101,11 @@ export default function StudentDetail() {
                     {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
                     <div className="min-w-0 flex-1 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p>{batches.some((b) => b.id === e.batchId) && <p className="text-xs"><Link to={`/sessions?batch=${e.batchId}`} className="font-medium text-brand-400 underline underline-offset-4">In the batch {batches.find((b) => b.id === e.batchId).name}</Link></p>}</div>
+                        <div><h3 className="font-display text-sm font-bold tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p>{batches.some((b) => b.id === e.batchId) && <p className="text-xs"><Link to={`/sessions?batch=${e.batchId}`} className="font-medium text-brand-400 underline underline-offset-4">In the batch {batches.find((b) => b.id === e.batchId).name}</Link></p>}</div>
                         <div className="flex items-center gap-1"><Badge value={e.status} />
-                          {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
-                          {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
-                          {runs && ['Active', 'Paused'].includes(e.status) && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setLength(e)}>Class length</button>}
+                          {runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
+                          {runs && e.status === 'Active' && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
+                          {runs && ['Active', 'Paused'].includes(e.status) && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setLength(e)}>Class length</button>}
                         </div>
                       </div>
                       <ClassTrack done={p.done} booked={p.upcoming} planned={p.planned} />
@@ -121,25 +121,25 @@ export default function StudentDetail() {
           <StudentPlan studentId={id} />
           <StudentCompetitions studentId={id} />
 
-          <section className="panel p-5">
-            <h2 className="mb-3 font-display text-base font-bold tracking-tight">Classes</h2>
+          <section className="panel p-4">
+            <h2 className="mb-4 font-display text-xl font-bold tracking-tight">Classes</h2>
             <ul className="divide-y divide-white/[0.05]">
               {list.map((x) => {
                 const due = sessionDue(x, t0)
                 const canLog = runs || x.trainerId === me
                 const avg = avgRating(x.ratings)
                 return (
-                  <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">
+                  <li key={x.id} className="flex flex-wrap items-start gap-4 py-4">
                     <DateLeaf date={x.date} tone={x.status === 'Completed' ? 'var(--color-leaf)' : undefined} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium tabular-nums text-zinc-200">{x.start}–{x.end}</span><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">{memberName(x.trainerId)}{x.location && `, ${x.location}`}</span></div>
                       <BookingAlert x={x} />
                       {x.topics && <p className="mt-1 text-sm text-zinc-300">{x.topics}</p>}
-                      {x.feedback && <p className="mt-1 flex gap-1.5 text-sm text-zinc-400"><MessageSquareText size={14} className="mt-0.5 shrink-0" />{x.feedback}</p>}
+                      {x.feedback && <p className="mt-1 flex gap-2 text-sm text-zinc-400"><MessageSquareText size={16} className="mt-1 shrink-0" />{x.feedback}</p>}
                       {media.some((m) => m.sessionId === x.id) && <div className="mt-2"><Photos owner={{ sessionId: x.id }} bare /></div>}
                     </div>
                     {canLog && (due || x.status !== 'Scheduled') && x.status !== 'Cancelled' && (
-                      <button onClick={() => setFeedback(x)} className={due ? 'btn-primary h-8 px-3 text-xs' : 'btn-ghost h-8 px-2 text-xs'}>{due ? 'Log feedback' : 'Edit feedback'}</button>
+                      <button onClick={() => setFeedback(x)} className={due ? 'btn-primary h-8 px-4 text-xs' : 'btn-ghost h-8 px-2 text-xs'}>{due ? 'Log feedback' : 'Edit feedback'}</button>
                     )}
                     {runs && x.status === 'Scheduled' && !due && <button onClick={() => update('sessions', x.id, { status: 'Cancelled' })} className="btn-ghost h-8 px-2 text-xs text-zinc-500">Cancel</button>}
                   </li>
@@ -150,14 +150,14 @@ export default function StudentDetail() {
           </section>
         </div>
 
-        <aside className="panel h-fit space-y-3 p-5 text-sm">
-          <h2 className="font-display text-base font-bold tracking-tight">Details</h2>
-          {s.school && <p className="flex items-center gap-2 text-zinc-300"><School size={14} className="text-zinc-500" />{s.school}{s.grade && `, ${s.grade}`}</p>}
+        <aside className="panel h-fit space-y-4 p-4 text-sm">
+          <h2 className="font-display text-xl font-bold tracking-tight">Details</h2>
+          {s.school && <p className="flex items-center gap-2 text-zinc-300"><School size={16} className="text-zinc-500" />{s.school}{s.grade && `, ${s.grade}`}</p>}
           {s.guardianName && <p className="text-zinc-300"><span className="text-zinc-500">Guardian:</span> {s.guardianName}</p>}
-          {s.guardianPhone && <a href={`https://wa.me/${s.guardianPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><Phone size={14} />{s.guardianPhone}</a>}
-          {s.guardianEmail && <a href={`mailto:${s.guardianEmail}`} className="flex items-center gap-2 text-brand-400 hover:underline"><Mail size={14} />{s.guardianEmail}</a>}
-          {s.notes && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-3 text-zinc-300">{s.notes}</p>}
-          {s.driveFolderUrl && <a href={s.driveFolderUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><FolderOpen size={14} />Drive folder</a>}
+          {s.guardianPhone && <a href={`https://wa.me/${s.guardianPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><Phone size={16} />{s.guardianPhone}</a>}
+          {s.guardianEmail && <a href={`mailto:${s.guardianEmail}`} className="flex items-center gap-2 text-brand-400 hover:underline"><Mail size={16} />{s.guardianEmail}</a>}
+          {s.notes && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-4 text-zinc-300">{s.notes}</p>}
+          {s.driveFolderUrl && <a href={s.driveFolderUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><FolderOpen size={16} />Drive folder</a>}
           {!s.school && !s.guardianName && !s.notes && <p className="text-zinc-500">No details yet.</p>}
         </aside>
       </div>

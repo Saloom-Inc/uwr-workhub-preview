@@ -29,7 +29,7 @@ export default function QuickAdd({ projectId }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Add a task" className="panel mb-4 flex flex-wrap items-end gap-3 p-4">
+    <form onSubmit={submit} aria-label="Add a task" className="panel mb-4 flex flex-wrap items-end gap-4 p-4">
       <div className="min-w-0 flex-1 basis-48"><label className="label" htmlFor="qa-title">New task</label>
         <input id="qa-title" ref={title} className="input" value={f.title} onChange={(e) => { set('title')(e); setOpen(true) }} placeholder="What needs to be done?" /></div>
       {open && epics.length > 0 && <div className="basis-44"><label className="label" htmlFor="qa-epic">Epic</label>

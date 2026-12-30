@@ -23,14 +23,14 @@ export default function Crumbs({ className = '' }) {
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(trail.at(-2)?.[1] ?? '/'))
   return (
     <div className={`flex min-w-0 items-center gap-2 text-sm print:hidden ${className}`}>
-      <button type="button" onClick={back} className="btn-ghost -ml-2 h-8 gap-1.5 px-2"><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+      <button type="button" onClick={back} className="btn-ghost -ml-2 h-8 gap-2 px-2"><ArrowLeft size={16} aria-hidden="true" /> Back</button>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-zinc-700" />
       <nav aria-label="Breadcrumb" className="min-w-0">
         <ol className="flex min-w-0 items-center">
           {[['Home', '/'], ...trail].map(([label, to], i) => (
             <li key={to} className={`flex items-center ${i === trail.length ? 'min-w-0' : 'shrink-0'}`}>
-              {i > 0 && <span aria-hidden="true" className="px-0.5 text-zinc-500">/</span>}
-              {i === trail.length ? <span aria-current="page" className="truncate px-1.5 py-1 font-medium text-zinc-200">{label}</span> : <Link to={to} className="rounded px-1.5 py-1 text-zinc-500 hover:text-zinc-100 hover:underline">{label}</Link>}
+              {i > 0 && <span aria-hidden="true" className="px-1 text-zinc-500">/</span>}
+              {i === trail.length ? <span aria-current="page" className="truncate px-1 py-1 font-medium text-zinc-200">{label}</span> : <Link to={to} className="rounded px-1 py-1 text-zinc-500 hover:text-zinc-100 hover:underline">{label}</Link>}
             </li>
           ))}
         </ol>

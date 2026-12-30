@@ -113,7 +113,7 @@ function DeleteCourse({ course, onClose, onDeleted }) {
       <div className="space-y-4 text-sm text-zinc-300">
         {!ens.length && <p>Nobody is enrolled in this course. Deleting it removes the course page for everyone and can’t be undone.</p>}
         {ens.length > 0 && (
-          <p className="rounded-md bg-rose-500/10 px-4 py-3 text-rose-300">
+          <p className="rounded-md bg-rose-500/10 px-4 py-4 text-rose-300">
             {blocked
               ? `${some(kids, 'student')} took or are taking this course, so only an admin can delete it.`
               : `This also deletes the course records of ${some(kids, 'student')}, with ${some(booked, 'session')} and their feedback. It can’t be undone.`}
@@ -124,9 +124,9 @@ function DeleteCourse({ course, onClose, onDeleted }) {
             <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          {course.published !== false && <button className="btn-ghost mr-auto" onClick={hide}><EyeOff size={15} /> Hide from sales instead</button>}
+          {course.published !== false && <button className="btn-ghost mr-auto" onClick={hide}><EyeOff size={16} /> Hide from sales instead</button>}
           <button className="btn-ghost" onClick={onClose}>{blocked ? 'Close' : 'Cancel'}</button>
-          {!blocked && <button className="btn-danger" disabled={!ready || busy} onClick={go}><Trash2 size={15} /> {busy ? 'Deleting…' : 'Delete course'}</button>}
+          {!blocked && <button className="btn-danger" disabled={!ready || busy} onClick={go}><Trash2 size={16} /> {busy ? 'Deleting…' : 'Delete course'}</button>}
         </div>
       </div>
     </Modal>
@@ -144,14 +144,14 @@ function CardMenu({ course, onEdit, onDelete }) {
     document.addEventListener('pointerdown', outside)
     return () => { window.removeEventListener('keydown', esc); document.removeEventListener('pointerdown', outside) }
   }, [open])
-  const item = 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm'
+  const item = 'flex w-full items-center gap-2 rounded-md px-4 py-2 text-left text-sm'
   return (
     <div ref={box} className="absolute right-3 top-3 z-20">
-      <button aria-label={`Options for ${course.name}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105"><MoreVertical size={16} /></button>
+      <button aria-label={`Options for ${course.name}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-zinc-200 shadow-[var(--shadow-stock)] transition-transform hover:scale-105"><MoreVertical size={16} /></button>
       {open && (
-        <div className="anim-pop panel absolute right-0 top-11 w-44 p-1.5 shadow-xl">
-          <button className={`${item} text-zinc-200 hover:bg-white/[0.06]`} onClick={() => { setOpen(false); onEdit() }}><Pencil size={14} /> Edit</button>
-          {onDelete && <button className={`${item} text-rose-300 hover:bg-rose-500/10`} onClick={() => { setOpen(false); onDelete() }}><Trash2 size={14} /> Delete</button>}
+        <div className="anim-pop panel absolute right-0 top-11 w-44 p-2 shadow-xl">
+          <button className={`${item} text-zinc-200 hover:bg-white/[0.06]`} onClick={() => { setOpen(false); onEdit() }}><Pencil size={16} /> Edit</button>
+          {onDelete && <button className={`${item} text-rose-300 hover:bg-rose-500/10`} onClick={() => { setOpen(false); onDelete() }}><Trash2 size={16} /> Delete</button>}
         </div>
       )}
     </div>
@@ -166,18 +166,18 @@ function CourseCard({ course: c, students = 0, runs, onEdit, onDelete }) {
       <Link to={`/courses/${c.id}`} className="flex flex-1 flex-col rounded-lg">
         <span className="relative block">
           <CourseCover course={c} className="h-24 rounded-t-lg" />
-          {c.published === false && <span className="absolute bottom-3 left-3 rounded-full bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300">Draft</span>}
+          {c.published === false && <span className="absolute bottom-3 left-3 rounded-full bg-zinc-900 px-2 py-1 text-xs font-medium text-zinc-300">Draft</span>}
         </span>
-        <span className="flex flex-1 flex-col gap-3 p-4">
+        <span className="flex flex-1 flex-col gap-4 p-4">
           <span>
-            <h2 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{c.name}</h2>
+            <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{c.name}</h2>
             <span className="mt-1 block text-sm text-zinc-500">{[courseKind(c).label, c.level].filter(Boolean).join(', ')}</span>
           </span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
-            {c.format && <span className="flex min-w-0 items-center gap-1.5"><MapPin size={13} className="shrink-0" aria-hidden="true" /><span className="line-clamp-1">{c.format}</span></span>}
-            {students > 0 && <span className="flex items-center gap-1.5"><Users size={13} aria-hidden="true" />{students} {students === 1 ? 'student' : 'students'}</span>}
+            {c.format && <span className="flex min-w-0 items-center gap-2"><MapPin size={16} className="shrink-0" aria-hidden="true" /><span className="line-clamp-1">{c.format}</span></span>}
+            {students > 0 && <span className="flex items-center gap-2"><Users size={16} aria-hidden="true" />{students} {students === 1 ? 'student' : 'students'}</span>}
           </span>
-          <span className="mt-auto border-t border-zinc-700/70 pt-3 text-sm">
+          <span className="mt-auto border-t border-zinc-700/70 pt-4 text-sm">
             {c.price ? <strong className="font-semibold text-zinc-100">{c.price}</strong> : <span className="text-zinc-500">{runs ? `Still needs ${gaps.join(', ')}` : 'Ask the office for the price'}</span>}
           </span>
         </span>
@@ -215,10 +215,10 @@ export default function CourseLibrary() {
     <>
       <PageHeader title="Courses" subtitle={runs && drafts ? `${visible.length} courses. ${drafts} ${drafts === 1 ? 'is a draft' : 'are drafts'} that Sales can’t see yet.` : 'Who each course is for, what children learn, the price and the files to send.'}
         action={runs ? <Button variant="primary" label="New course" icon={<Plus size={16} />} onClick={() => edit('new')} /> : null} />
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-4">
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search courses</span>
-          <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+          <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
           <input aria-label="Search courses" className="input h-10 rounded-full pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {levels.length > 1 && <Pills label="Level" value={level} onChange={setLevel} options={[['', 'All', visible.length], ...levels.map((l) => [l, l, visible.filter((c) => levelOf(c) === l).length])]} />}
@@ -252,14 +252,14 @@ export default function CourseLibrary() {
 /** `inside` blocks are for the team only, so they stay off the printed sheet a parent gets. */
 const Block = ({ title, inside, children }) => (
   <section className={`anim-item panel p-6 ${inside ? 'print:hidden' : ''}`}>
-    <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>
+    <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">{title}</h2>
     {children}
   </section>
 )
 
 const List = ({ text }) => (
-  <ul className="space-y-1.5 text-sm text-zinc-300">
-    {lines(text).map((l) => <li key={l} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-400" aria-hidden="true" />{l}</li>)}
+  <ul className="space-y-2 text-sm text-zinc-300">
+    {lines(text).map((l) => <li key={l} className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-brand-400" aria-hidden="true" />{l}</li>)}
   </ul>
 )
 
@@ -276,9 +276,9 @@ function OverviewCheck({ course: c }) {
     setBusy(false)
   }
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300 print:hidden">
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300 print:hidden">
       <p role="status" className="min-w-0 flex-1 basis-72">{busy ? 'Reading the overview file' : said || c.overviewNote || 'WorkHub can fill the empty boxes from the overview file.'}</p>
-      {canRead && <button className="btn-ghost" disabled={busy} onClick={read}><FileText size={15} aria-hidden="true" /> Read the overview file</button>}
+      {canRead && <button className="btn-ghost" disabled={busy} onClick={read}><FileText size={16} aria-hidden="true" /> Read the overview file</button>}
     </div>
   )
 }
@@ -326,39 +326,39 @@ export function CourseSheet() {
 
   return (
     <>
-      <Link to="/courses" className="btn-ghost -ml-3 mb-2 max-md:hidden print:hidden"><ArrowLeft size={15} /> All courses</Link>
-      <header className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: coverGround(c), color: ink }}>
+      <Link to="/courses" className="btn-ghost -ml-4 mb-2 max-md:hidden print:hidden"><ArrowLeft size={16} /> All courses</Link>
+      <header className="cover-host anim-item relative mb-6 overflow-hidden rounded-xl" style={{ background: coverGround(c), color: ink }}>
         <CourseCover course={c} align="xMaxYMid" className="h-36 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
-        <div className="relative flex flex-col justify-end md:min-h-56 px-6 py-7 sm:px-9 md:w-[58%]">
+        <div className="relative flex flex-col justify-end md:min-h-56 px-6 py-8 sm:px-8 md:w-[58%]">
           <p className="text-sm font-medium text-inherit">{[program, courseKind(c).label, c.level].filter(Boolean).join(', ')}</p>
-          <h1 className="mt-1 font-display text-4xl font-bold leading-[1.05] text-inherit tracking-tight text-balance sm:text-5xl">{c.name}</h1>
-          {c.published === false && <p className="mt-3 text-sm text-inherit">Draft. Sales and Marketing don’t see it yet.</p>}
+          <h1 className="mt-1 font-display text-3xl font-bold text-inherit tracking-tight text-balance">{c.name}</h1>
+          {c.published === false && <p className="mt-4 text-sm text-inherit">Draft. Sales and Marketing don’t see it yet.</p>}
         </div>
       </header>
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
-        <Button variant="primary" label={copied ? 'Copied' : 'Copy for WhatsApp'} icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy} />
-        <Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} />
+      <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
+        <Button variant="primary" label={copied ? 'Copied' : 'Copy for WhatsApp'} icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy} />
+        <Button label="Print or save PDF" icon={<Printer size={16} />} onClick={() => window.print()} />
         {runs && <span className="flex items-center gap-2 sm:ml-auto">
-          <Button label="Edit" icon={<Pencil size={15} />} onClick={() => edit(c)} />
-          {heads('courses') && <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={15} /> Delete</button>}
+          <Button label="Edit" icon={<Pencil size={16} />} onClick={() => edit(c)} />
+          {heads('courses') && <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete</button>}
         </span>}
       </div>
 
       {runs && gaps.length > 0 && (
-        <button onClick={() => edit(c)} className="mb-5 flex w-full items-center gap-3 rounded-lg bg-sun px-5 py-3.5 text-left text-sm text-on-sun transition-colors hover:bg-sun-strong print:hidden">
+        <button onClick={() => edit(c)} className="mb-6 flex w-full items-center gap-4 rounded-lg bg-sun px-4 py-4 text-left text-sm text-on-sun transition-colors hover:bg-sun-strong print:hidden">
           <Pencil size={16} aria-hidden="true" /><span className="flex-1"><strong className="font-semibold">Finish this course.</strong> Still needed: {gaps.join(', ')}.</span>
         </button>
       )}
 
       {runs && (c.published === false || gaps.length > 0) && <OverviewCheck course={c} />}
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
           <Block title="Overview">
-            <p className="max-w-prose text-[15px] leading-relaxed text-zinc-300">{c.description || 'No overview yet.'}</p>
-            <dl className="mt-5 grid gap-4 border-t border-zinc-700/70 pt-5 text-sm sm:grid-cols-3">
-              {facts.map(([Icon, l, v]) => <div key={l} className="relative pl-8"><dt className="text-xs text-zinc-500"><Icon size={18} className="absolute left-0 top-0.5 text-brand-400" aria-hidden="true" />{l}</dt><dd className="mt-0.5 font-medium text-zinc-100">{v}</dd></div>)}
+            <p className="max-w-prose text-sm leading-relaxed text-zinc-300">{c.description || 'No overview yet.'}</p>
+            <dl className="mt-6 grid gap-4 border-t border-zinc-700/70 pt-4 text-sm sm:grid-cols-3">
+              {facts.map(([Icon, l, v]) => <div key={l} className="relative pl-8"><dt className="text-xs text-zinc-500"><Icon size={20} className="absolute left-0 top-0.5 text-brand-400" aria-hidden="true" />{l}</dt><dd className="mt-1 font-medium text-zinc-100">{v}</dd></div>)}
             </dl>
           </Block>
           {lines(c.outcomes).length > 0 && <Block title="What students learn"><List text={c.outcomes} /></Block>}
@@ -371,33 +371,33 @@ export function CourseSheet() {
                     const st = students.find((x) => x.id === e.studentId)
                     const p = enrolmentProgress(e, sessions)
                     return st && (
-                      <li key={e.id}><Link to={`/students/${st.id}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-white/[0.04]">
-                        <Avatar name={st.name} size="h-9 w-9" />
+                      <li key={e.id}><Link to={`/students/${st.id}`} className="-mx-2 flex items-center gap-4 rounded-md px-2 py-2 transition-colors hover:bg-white/[0.04]">
+                        <Avatar name={st.name} size="h-10 w-10" />
                         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-zinc-100">{st.name}</span><span className="block truncate text-xs text-zinc-500">with {memberName(e.trainerId)}</span></span>
                         <span className="w-32"><span className="block h-2 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${p.pct}%` }} /></span><span className="mt-1 block text-right text-xs tabular-nums text-zinc-500">{p.done} of {p.planned}</span></span>
                       </Link></li>
                     )
                   })}
                 </ul>
-              ) : <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500">Nobody is enrolled yet. {can('classes') && <Link to="/students" className="btn-ghost"><CalendarPlus size={15} /> Enrol a student</Link>}</p>}
+              ) : <p className="flex flex-wrap items-center justify-between gap-4 text-sm text-zinc-500">Nobody is enrolled yet. {can('classes') && <Link to="/students" className="btn-ghost"><CalendarPlus size={16} /> Enrol a student</Link>}</p>}
             </Block>
           )}
           {faqs.length > 0 && (
             <Block title="Questions parents ask">
               <div className="divide-y divide-zinc-700/70">
-                {faqs.map((f, i) => <details key={f.q} open={i === 0} className="group py-3 first:pt-0 last:pb-0"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-zinc-100">{f.q}<Plus size={16} className="shrink-0 text-zinc-500 transition-transform group-open:rotate-45" aria-hidden="true" /></summary><p className="mt-1.5 max-w-prose text-sm text-zinc-400">{f.a}</p></details>)}
+                {faqs.map((f, i) => <details key={f.q} open={i === 0} className="group py-4 first:pt-0 last:pb-0"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-100">{f.q}<Plus size={16} className="shrink-0 text-zinc-500 transition-transform group-open:rotate-45" aria-hidden="true" /></summary><p className="mt-2 max-w-prose text-sm text-zinc-400">{f.a}</p></details>)}
               </div>
             </Block>
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-6">
           <section className="board theme-dark anim-item rounded-lg p-6">
             <p className="text-sm text-board-muted">Fee</p>
             <p className={`board-figure mt-1 text-balance ${c.price ? 'text-3xl text-sun' : 'text-xl'}`}>{c.price || 'Not set yet'}</p>
-            <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-board-line pt-4">
+            <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-board-line pt-4">
               {[['taught', s?.students ?? 0], ['learning now', s?.active ?? 0], ['classes run', s?.done ?? 0]].map(([l, n]) => (
-                <div key={l} className="flex flex-col-reverse"><dt className="text-xs text-board-muted">{l}</dt><dd className="board-figure text-2xl">{n}</dd></div>
+                <div key={l} className="flex flex-col-reverse"><dt className="text-xs text-board-muted">{l}</dt><dd className="board-figure text-xl">{n}</dd></div>
               ))}
             </dl>
           </section>
@@ -406,14 +406,14 @@ export function CourseSheet() {
             {c.brochureUrl || c.sampleUrl ? (
               <ul className="space-y-2">
                 {[[c.brochureUrl, 'Course overview'], [c.sampleUrl, 'Sample progress report']].filter(([u]) => u).map(([u, l]) => (
-                  <li key={l}><a href={u} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-md bg-zinc-800 px-3.5 py-3 text-sm font-medium text-zinc-100 transition-colors hover:bg-sun hover:text-on-sun"><FileText size={17} aria-hidden="true" /><span className="flex-1">{l}</span><ExternalLink size={14} aria-hidden="true" /></a></li>
+                  <li key={l}><a href={u} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-md bg-zinc-800 px-4 py-4 text-sm font-medium text-zinc-100 transition-colors hover:bg-sun hover:text-on-sun"><FileText size={16} aria-hidden="true" /><span className="flex-1">{l}</span><ExternalLink size={16} aria-hidden="true" /></a></li>
                 ))}
               </ul>
             ) : <p className="text-sm text-zinc-500">{runs ? 'Add a brochure and a sample report with Edit.' : 'No files yet.'}</p>}
           </Block>
           {(c.skills || []).length > 0 && (
             <Block title="Skills we track every session">
-              <div className="flex flex-wrap gap-2">{c.skills.map((k) => <span key={k} className="rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200">{k}</span>)}</div>
+              <div className="flex flex-wrap gap-2">{c.skills.map((k) => <span key={k} className="rounded-full bg-zinc-800 px-4 py-1 text-xs font-medium text-zinc-200">{k}</span>)}</div>
             </Block>
           )}
         </div>
@@ -422,7 +422,7 @@ export function CourseSheet() {
       {more.length > 0 && (
         <section className="mt-10 print:hidden">
           <h2 className="mb-4 font-display text-xl font-bold tracking-tight">More {LEVELS.includes(c.level) ? c.level.toLowerCase() : ''} courses</h2>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{more.map((x) => <CourseCard key={x.id} course={x} students={stats[x.id]?.students} />)}</div>
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{more.map((x) => <CourseCard key={x.id} course={x} students={stats[x.id]?.students} />)}</div>
         </section>
       )}
       {modal}

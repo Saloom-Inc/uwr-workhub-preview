@@ -15,9 +15,9 @@ const longDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefin
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-lg border border-white/[0.08] p-3">
+    <div className="rounded-lg border border-white/[0.08] p-4">
       <p className="text-xs text-zinc-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-zinc-100">{value}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-100">{value}</p>
       {hint && <p className="text-xs text-zinc-500">{hint}</p>}
     </div>
   )
@@ -36,20 +36,20 @@ function TrendChart({ points }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Average skill rating per session">
         {[1, 2, 3, 4, 5].map((v) => (
           <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" className="text-zinc-700" strokeWidth="1" strokeDasharray={v === 1 ? '' : '2 4'} />
-            <text x={L - 8} y={y(v) + 4} textAnchor="end" className="fill-zinc-500 text-[10px]">{v}</text></g>
+            <text x={L - 8} y={y(v) + 4} textAnchor="end" className="fill-zinc-500 text-xs">{v}</text></g>
         ))}
         <path d={path} fill="none" stroke="var(--color-brand-500)" strokeWidth="2" strokeLinejoin="round" />
         {points.map((p, i) => (
           <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <circle cx={x(i)} cy={y(p.avg)} r="14" fill="transparent" />
             <circle cx={x(i)} cy={y(p.avg)} r={hover === i ? 5 : 4} fill="var(--color-brand-500)" stroke="var(--color-snow)" strokeWidth="2" />
-            {(i === 0 || i === points.length - 1 || points.length <= 8) && <text x={x(i)} y={H - 8} textAnchor={i === points.length - 1 ? 'end' : 'middle'} className="fill-zinc-500 text-[10px]">{fmtDate(p.date)}</text>}
+            {(i === 0 || i === points.length - 1 || points.length <= 8) && <text x={x(i)} y={H - 8} textAnchor={i === points.length - 1 ? 'end' : 'middle'} className="fill-zinc-500 text-xs">{fmtDate(p.date)}</text>}
           </g>
         ))}
-        <text x={x(points.length - 1)} y={y(points.at(-1).avg) - 10} textAnchor="end" className="fill-zinc-300 text-[11px] font-medium">{points.at(-1).avg}/5</text>
+        <text x={x(points.length - 1)} y={y(points.at(-1).avg) - 10} textAnchor="end" className="fill-zinc-300 text-xs font-medium">{points.at(-1).avg}/5</text>
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute rounded-md border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}>
+        <div className="pointer-events-none absolute rounded-md border border-white/10 bg-zinc-900 px-2 py-2 text-xs shadow-lg" style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}>
           <p className="font-medium text-zinc-100">{fmtDate(points[hover].date)}, {points[hover].avg}/5</p>
           {points[hover].topics && <p className="max-w-56 text-zinc-400">{points[hover].topics}</p>}
         </div>
@@ -74,17 +74,17 @@ function ShareLink({ student }) {
   const phone = (student.guardianPhone || '').replace(/[^\d]/g, '')
   return (
     <>
-      <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => { setOpen(true); if (!link) load() }}><Share2 size={15} /> Share with parent</button>
+      <button className="btn-ghost h-10 border border-white/10 px-4 text-sm" onClick={() => { setOpen(true); if (!link) load() }}><Share2 size={16} /> Share with parent</button>
       <Modal open={open} title="Share the report" onClose={() => setOpen(false)}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p className="text-sm text-zinc-400">Anyone with this link sees this report (always up to date). It doesn’t show contact details or internal notes.</p>
           {err && <p className="text-sm text-rose-400">{err}</p>}
           {link && <>
-            <div className="flex gap-2"><input readOnly value={link} onFocus={(e) => e.target.select()} className="input h-9 flex-1 text-xs" />
-              <button className="btn-ghost h-9 px-3 text-xs" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}</button></div>
+            <div className="flex gap-2"><input readOnly value={link} onFocus={(e) => e.target.select()} className="input h-10 flex-1 text-xs" />
+              <button className="btn-ghost h-10 px-4 text-xs" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy'}</button></div>
             <div className="flex flex-wrap gap-2">
-              <a className="btn-primary h-9 px-3 text-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`}><MessageCircle size={15} /> WhatsApp{phone ? ` ${student.guardianName || 'guardian'}` : ''}</a>
-              {student.guardianEmail && <a className="btn-ghost h-9 border border-white/10 px-3 text-sm" href={`mailto:${student.guardianEmail}?subject=${encodeURIComponent(`${first}'s progress report`)}&body=${encodeURIComponent(msg)}`}><Mail size={15} /> Email</a>}
+              <a className="btn-primary h-10 px-4 text-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`}><MessageCircle size={16} /> WhatsApp{phone ? ` ${student.guardianName || 'guardian'}` : ''}</a>
+              {student.guardianEmail && <a className="btn-ghost h-10 border border-white/10 px-4 text-sm" href={`mailto:${student.guardianEmail}?subject=${encodeURIComponent(`${first}'s progress report`)}&body=${encodeURIComponent(msg)}`}><Mail size={16} /> Email</a>}
             </div>
             <button className="text-xs text-zinc-500 hover:text-zinc-300" onClick={() => { if (window.confirm('Make a new link? The old one stops working.')) load(true) }}>Stop the old link and make a new one</button>
           </>}
@@ -108,7 +108,7 @@ export default function StudentReport() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="print-hide mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm max-md:hidden"><ArrowLeft size={15} /> {student.name}</Link>
+        <Link to={`/students/${id}`} className="btn-ghost h-10 px-2 text-sm max-md:hidden"><ArrowLeft size={16} /> {student.name}</Link>
         <div className="flex gap-2">{works && <ShareLink student={student} />}<button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
       <ReportView student={student} r={r} photos={photos} />
@@ -121,18 +121,18 @@ function SessionEntry({ x, planned, student, photos }) {
   const { s, n, minutes, trainer, avg } = x
   const facts = [['Topics covered', s.topics], ['Trainer comments', s.feedback], ['Next step at home', s.homework]].filter(([, text]) => n && text)
   return (
-    <li className="grid gap-x-6 gap-y-3 py-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <li className="grid gap-x-6 gap-y-4 py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <div>
-        <h3 className="font-display text-base font-bold tracking-tight text-zinc-100">{n ? `Session ${n}${planned >= n ? ` of ${planned}` : ''}` : 'Missed session'}</h3>
-        <p className="mt-0.5 text-sm font-medium text-zinc-200">{longDate(s.date)}</p>
+        <h3 className="font-display text-sm font-bold tracking-tight text-zinc-100">{n ? `Session ${n}${planned >= n ? ` of ${planned}` : ''}` : 'Missed session'}</h3>
+        <p className="mt-1 text-sm font-medium text-zinc-200">{longDate(s.date)}</p>
         <p className="text-xs text-zinc-500">{s.start}–{s.end}, {lengthText(minutes)}</p>
         <p className="mt-1 text-xs text-zinc-500">{[trainer && `With ${trainer}`, n && s.attendance].filter(Boolean).join(', ')}</p>
         {avg > 0 && <p className="text-xs text-zinc-500">Rating {avg}/5</p>}
       </div>
       <div className="min-w-0">
-        {facts.length > 0 ? <dl className="space-y-3 text-sm">{facts.map(([label, text]) => <div key={label}><dt className="text-xs font-medium text-zinc-500">{label}</dt><dd className="mt-0.5 whitespace-pre-line break-words leading-relaxed text-zinc-200">{text}</dd></div>)}</dl>
+        {facts.length > 0 ? <dl className="space-y-4 text-sm">{facts.map(([label, text]) => <div key={label}><dt className="text-xs font-medium text-zinc-500">{label}</dt><dd className="mt-1 whitespace-pre-line break-words leading-relaxed text-zinc-200">{text}</dd></div>)}</dl>
           : <p className="text-sm text-zinc-500">{n ? 'No notes for this session.' : 'The class was missed.'}</p>}
-        {photos.length > 0 && <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{photos.map((p, i) => <li key={p.id}><img src={p.src} alt={`${student.name}’s class on ${fmtDate(s.date)}, photo ${i + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" /></li>)}</ul>}
+        {photos.length > 0 && <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{photos.map((p, i) => <li key={p.id}><img src={p.src} alt={`${student.name}’s class on ${fmtDate(s.date)}, photo ${i + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" /></li>)}</ul>}
       </div>
     </li>
   )
@@ -140,12 +140,12 @@ function SessionEntry({ x, planned, student, photos }) {
 
 export function ReportView({ student, r, photos = [] }) {
   return (
-      <article className="report panel space-y-7 p-8">
+      <article className="report panel space-y-8 p-8">
         <Letterhead />
-        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div>
             <p className="text-xs font-medium text-brand-400">Progress report</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">{student.name}</h1>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-100">{student.name}</h1>
             <p className="mt-1 text-sm text-zinc-400">{[student.school, student.grade, student.className].filter(Boolean).join(', ')}</p>
             <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? `, Trainer ${r.trainers.join(', ')}` : ''}</p>
           </div>
@@ -154,7 +154,7 @@ export function ReportView({ student, r, photos = [] }) {
           </div>
         </div>
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <section className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Stat label="Sessions completed" value={`${r.done.length}${r.planned ? `/${r.planned}` : ''}`} hint={r.planned ? `${Math.round((r.done.length / r.planned) * 100)}% of the course` : ''} />
           <Stat label="Total course hours" value={r.hours.total || '—'} hint={r.courseNames.length > 1 ? `Across ${r.courseNames.length} courses` : ''} />
           <Stat label="Hours completed" value={r.hours.done} hint={r.hours.total ? `${Math.round((r.hours.total - r.hours.done) * 100) / 100} hours to go` : ''} />
@@ -170,10 +170,10 @@ export function ReportView({ student, r, photos = [] }) {
 
         {r.skills.length > 0 && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Skills</h2>
-            <div className="space-y-2.5">
+            <h2 className="mb-4 text-sm font-semibold text-zinc-500">Skills</h2>
+            <div className="space-y-2">
               {r.skills.map((s) => (
-                <div key={s.skill} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 sm:grid-cols-[140px_1fr_90px] text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
+                <div key={s.skill} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-4 sm:grid-cols-[140px_1fr_90px] text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
                   <span className="text-zinc-300">{s.skill}</span>
                   <div className="relative h-2.5 rounded-full bg-white/[0.06]">
                     <div className="absolute inset-y-0 left-0 rounded-full bg-brand-500" style={{ width: `${(s.now / 5) * 100}%` }} />
@@ -188,7 +188,7 @@ export function ReportView({ student, r, photos = [] }) {
         )}
 
         <section>
-          <h2 className="mb-3 text-sm font-semibold text-zinc-500">Progress over time</h2>
+          <h2 className="mb-4 text-sm font-semibold text-zinc-500">Progress over time</h2>
           <TrendChart points={r.trend} />
         </section>
 

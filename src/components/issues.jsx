@@ -42,7 +42,7 @@ export function SubtaskCount({ tasks, id }) {
   const subs = subtasksOf(tasks, id)
   if (!subs.length) return null
   const done = subs.filter((t) => t.status === 'Done').length
-  return <span className={`inline-flex items-center gap-1 text-[11px] ${done === subs.length ? 'text-emerald-300' : 'text-zinc-500'}`} title="Subtasks done"><ListTree size={12} />{done}/{subs.length}</span>
+  return <span className={`inline-flex items-center gap-1 text-xs ${done === subs.length ? 'text-emerald-300' : 'text-zinc-500'}`} title="Subtasks done"><ListTree size={12} />{done}/{subs.length}</span>
 }
 
 const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
@@ -71,22 +71,22 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
   const { members, projects } = useStore()
   const set = (k, v) => setFilter((p) => ({ ...p, [k]: v }))
   const toggleA = (id) => set('assignees', filter.assignees.includes(id) ? filter.assignees.filter((x) => x !== id) : [...filter.assignees, id])
-  const sel = 'select h-8 cursor-pointer rounded-md border border-field bg-zinc-900 pl-2.5 text-[13px] text-zinc-300 outline-none transition hover:border-white/15 focus:border-brand-500 max-sm:h-10 max-sm:max-w-full max-sm:grow'
+  const sel = 'select h-8 cursor-pointer rounded-md border border-field bg-zinc-900 pl-2 text-sm text-zinc-300 outline-none transition hover:border-white/15 focus:border-brand-500 max-sm:h-10 max-sm:max-w-full max-sm:grow'
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative max-sm:w-full">
-        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input aria-label="Search issues" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md max-sm:h-10 max-sm:w-full border border-field bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
+        <Search size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+        <input aria-label="Search issues" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md max-sm:h-10 max-sm:w-full border border-field bg-zinc-900 pl-8 pr-2 text-sm outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
       </label>
       <div role="group" aria-label="Assignee" className="flex flex-wrap gap-1">
         {members.map((m) => (
           <button key={m.id} onClick={() => toggleA(m.id)} title={m.name} aria-pressed={filter.assignees.includes(m.id)}
             className={`rounded-full ring-2 transition ${filter.assignees.includes(m.id) ? 'z-10 ring-brand-400' : 'ring-transparent hover:ring-zinc-600'}`}>
-            <Avatar name={m.name} size="h-7 w-7" />
+            <Avatar name={m.name} size="h-8 w-8" />
           </button>
         ))}
         <button onClick={() => toggleA('none')} title="Unassigned" aria-label="Unassigned" aria-pressed={filter.assignees.includes('none')}
-          className={`flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 ring-2 ${filter.assignees.includes('none') ? 'z-10 ring-brand-400' : 'ring-transparent hover:ring-zinc-600'}`}><User size={13} /></button>
+          className={`flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 ring-2 ${filter.assignees.includes('none') ? 'z-10 ring-brand-400' : 'ring-transparent hover:ring-zinc-600'}`}><User size={16} /></button>
       </div>
       {showProject && (
         <select aria-label="Project" value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={`${sel} max-w-52 max-sm:max-w-full max-sm:basis-full`}>
@@ -97,8 +97,8 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
       <select aria-label="Type" value={filter.type} onChange={(e) => set('type', e.target.value)} className={sel}><option value="">Any type</option>{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
       <select aria-label="Status" value={filter.status} onChange={(e) => set('status', e.target.value)} className={sel}><option value="">Any status</option>{TASK_STATUSES.map((t) => <option key={t}>{t}</option>)}</select>
       <select aria-label="Priority" value={filter.priority} onChange={(e) => set('priority', e.target.value)} className={sel}><option value="">Any priority</option>{PRIORITIES.map((t) => <option key={t}>{t}</option>)}</select>
-      <button onClick={() => set('mine', !filter.mine)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.mine ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Only my issues</button>
-      <button onClick={() => set('hideDone', !filter.hideDone)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide done</button>
+      <button onClick={() => set('mine', !filter.mine)} className={`h-8 rounded-md px-4 text-sm transition ${filter.mine ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Only my issues</button>
+      <button onClick={() => set('hideDone', !filter.hideDone)} className={`h-8 rounded-md px-4 text-sm transition ${filter.hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide done</button>
       {extra}
     </div>
   )
@@ -142,9 +142,9 @@ export function IssueList({ issues, showProject = false }) {
         <thead className="max-sm:hidden">
           <tr className="border-b border-white/10 text-left text-xs text-zinc-500">
             {COLS.map((c) => (
-              <th key={c.key} className="px-3 py-2.5 font-medium">
+              <th key={c.key} className="px-4 py-2 font-medium">
                 <button onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 }))} className="inline-flex items-center gap-1 hover:text-zinc-300">
-                  {c.label}{sort.key === c.key && <ArrowUpDown size={11} />}
+                  {c.label}{sort.key === c.key && <ArrowUpDown size={12} />}
                 </button>
               </th>
             ))}
@@ -154,19 +154,19 @@ export function IssueList({ issues, showProject = false }) {
           {rows.map(({ t, depth }) => {
             const due = dueLabel(t.due, t.status === 'Done')
             return (
-              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-2 max-sm:border-zinc-700/70 max-sm:px-4 max-sm:py-3.5 max-sm:last:border-0">
-                <td className="whitespace-nowrap px-3 py-2 max-sm:p-0"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
-                <td className="px-3 py-2 max-sm:order-2 max-sm:w-full max-sm:p-0 max-sm:text-[15px]">
+              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-2 max-sm:border-zinc-700/70 max-sm:px-4 max-sm:py-4 max-sm:last:border-0">
+                <td className="whitespace-nowrap px-4 py-2 max-sm:p-0"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
+                <td className="px-4 py-2 max-sm:order-2 max-sm:w-full max-sm:p-0 max-sm:text-sm">
                   <button type="button" className={`text-left hover:underline ${t.status === 'Done' ? 'text-zinc-500 line-through' : ''}`}>{t.title}</button>
                   <span className="ml-2"><SubtaskCount tasks={store.tasks} id={t.id} /></span>
                   {showProject && <span className="ml-2 text-xs text-zinc-500">{projects.find((p) => p.id === t.projectId)?.name}</span>}
-                  {(t.labels || []).map((l) => <span key={l} className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
+                  {(t.labels || []).map((l) => <span key={l} className="ml-2 rounded bg-white/5 px-2 py-1 text-xs text-zinc-400">{l}</span>)}
                 </td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.status} /></td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.priority} kind="priority" /></td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:ml-auto max-sm:p-0"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
-                <td className="whitespace-nowrap px-3 py-2 text-zinc-400 max-sm:hidden">{fmtDate(t.start)}</td>
-                <td className={`whitespace-nowrap px-3 py-2 max-sm:order-1 max-sm:ml-auto max-sm:p-0 max-sm:text-xs ${due.tone}`}>{due.text}</td>
+                <td className="px-4 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.status} /></td>
+                <td className="px-4 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.priority} kind="priority" /></td>
+                <td className="px-4 py-2 max-sm:order-3 max-sm:ml-auto max-sm:p-0"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
+                <td className="whitespace-nowrap px-4 py-2 text-zinc-400 max-sm:hidden">{fmtDate(t.start)}</td>
+                <td className={`whitespace-nowrap px-4 py-2 max-sm:order-1 max-sm:ml-auto max-sm:p-0 max-sm:text-xs ${due.tone}`}>{due.text}</td>
               </tr>
             )
           })}

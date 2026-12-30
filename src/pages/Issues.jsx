@@ -26,7 +26,7 @@ export default function Issues() {
           </div>
         }
       />
-      <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4" role="group" aria-label="Status">
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4" role="group" aria-label="Status">
         {TASK_STATUSES.map((st) => {
           const [Icon, tone] = LOOK[st] || LOOK['To do']
           const on = filter.status === st

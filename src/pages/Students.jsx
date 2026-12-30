@@ -33,7 +33,7 @@ function StudentCard({ s, progress, next, courses, memberName }) {
     <Card to={`/students/${s.id}`} cover={course ? <CourseCover course={course} className="h-28 rounded-t-lg" /> : <SceneCover page="/students" />} badge={s.status} face={<Avatar name={s.name} size="h-12 w-12" />}
       title={s.name} meta={[s.school, s.grade, s.className].filter(Boolean).join(', ') || 'No school added'}
       ring={main && { pct: main.pct, label: `${main.pct}% of ${course?.name} done` }} figure={main ? undefined : 0} line={main ? course?.name : 'Not enrolled yet'} sub={main ? `${main.done} of ${main.planned} classes, with ${memberName(main.e.trainerId)}` : 'Add a course on their page'}
-      foot={<><CalendarClock size={15} aria-hidden="true" />{next ? <>Next class {fmtDate(next.date)}, {next.start}</> : 'No class booked'}{progress.length > 1 && <span className="text-xs">({progress.length} courses)</span>}</>} />
+      foot={<><CalendarClock size={16} aria-hidden="true" />{next ? <>Next class {fmtDate(next.date)}, {next.start}</> : 'No class booked'}{progress.length > 1 && <span className="text-xs">({progress.length} courses)</span>}</>} />
   )
 }
 
@@ -43,18 +43,18 @@ const VIEWS = [['list', 'By next class'], ['cards', 'Cards']]
 function StudentRow({ s, progress, next, courses, memberName, onBook }) {
   const main = progress[0], course = main && courses.find((c) => c.id === main.e.courseId)
   return (
-    <li className="relative grid items-center gap-x-5 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.03] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem]">
-      <div className="flex min-w-0 items-center gap-3">
+    <li className="relative grid items-center gap-x-6 gap-y-2 px-4 py-4 transition-colors hover:bg-white/[0.03] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem]">
+      <div className="flex min-w-0 items-center gap-4">
         <Avatar name={s.name} size="h-10 w-10" />
         <div className="min-w-0"><Link to={`/students/${s.id}`} className="card-open block font-medium text-zinc-100">{s.name}</Link><p className="truncate text-xs text-zinc-500">{[s.school, s.grade].filter(Boolean).join(', ') || 'No school added'}</p></div>
       </div>
       {main ? (
-        <div className="min-w-0"><p className="flex justify-between gap-3 text-sm"><span className="truncate text-zinc-200">{course?.name}{progress.length > 1 && `, and ${progress.length - 1} more`}</span><span className="shrink-0 text-xs tabular-nums text-zinc-500">{main.done} of {main.planned}</span></p>
-          <div className="my-1.5"><ClassTrack done={main.done} booked={next ? main.upcoming : 0} planned={main.planned} /></div><p className="truncate text-xs text-zinc-500">with {memberName(main.e.trainerId)}</p></div>
+        <div className="min-w-0"><p className="flex justify-between gap-4 text-sm"><span className="truncate text-zinc-200">{course?.name}{progress.length > 1 && `, and ${progress.length - 1} more`}</span><span className="shrink-0 text-xs tabular-nums text-zinc-500">{main.done} of {main.planned}</span></p>
+          <div className="my-2"><ClassTrack done={main.done} booked={next ? main.upcoming : 0} planned={main.planned} /></div><p className="truncate text-xs text-zinc-500">with {memberName(main.e.trainerId)}</p></div>
       ) : <p className="text-sm text-zinc-500">No course yet</p>}
       <div className="md:text-right">
         {next ? <><p className="text-sm font-medium text-zinc-100">{fmtDate(next.date)}</p><p className="text-xs tabular-nums text-zinc-500">{next.start}–{next.end}</p></>
-          : onBook ? <button type="button" className="btn-primary relative z-[2] h-8 px-3 text-xs" onClick={onBook} aria-label={`Book a class for ${s.name}`}>Book a class</button> : s.status !== 'Active' && <Badge value={s.status} />}
+          : onBook ? <button type="button" className="btn-primary relative z-[2] h-8 px-4 text-xs" onClick={onBook} aria-label={`Book a class for ${s.name}`}>Book a class</button> : s.status !== 'Active' && <Badge value={s.status} />}
       </div>
     </li>
   )
@@ -74,9 +74,9 @@ function StudentList({ rows, runs, ...rest }) {
     <div className="space-y-6">
       {groups.filter((g) => g.list.length).map((g) => (
         <section key={g.title} className="anim-item">
-          <h2 className="font-display text-xl font-bold tracking-tight">{g.title}<span className="ml-2 text-base text-zinc-500">{g.list.length}</span></h2>
+          <h2 className="font-display text-xl font-bold tracking-tight">{g.title}<span className="ml-2 text-sm text-zinc-500">{g.list.length}</span></h2>
           {g.hint && runs && <p className="text-sm text-zinc-500">{g.hint}</p>}
-          <ul className="panel mt-3 divide-y divide-zinc-700/70 overflow-hidden">
+          <ul className="panel mt-4 divide-y divide-zinc-700/70 overflow-hidden">
             {g.list.sort((a, b) => when(a).localeCompare(when(b)) || a.s.name.localeCompare(b.s.name)).map((r) => { const e = r.ens.find((x) => x.status === 'Active'); return <StudentRow key={r.s.id} {...r} {...rest} onBook={runs && e && r.s.status === 'Active' ? () => setBooking(e.id) : null} /> })}
           </ul>
         </section>
@@ -116,11 +116,11 @@ export default function Students() {
         subtitle={runs || sees('classes') ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : sees('yearlong') || can('competitions') ? 'Every student, for the area you look after. Please keep these records private.' : 'Students you teach. Only their own trainer and the people in charge can see student records.'}
         action={runs && <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Import from Excel</button><button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button></div>} />
       {importing && <StudentImport onClose={() => setImporting(false)} />}
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-9 w-56 pl-8" /></div>
-          <select aria-label="Status" className="input h-9 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-          {sees('classes') && <select aria-label="Trainer" className="input h-9 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
-          {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-9 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
+      <div className="mb-6 flex flex-wrap items-center gap-4">
+          <div className="relative"><Search size={16} className="absolute left-2.5 top-2.5 text-zinc-500" /><input aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="input h-10 w-56 pl-8" /></div>
+          <select aria-label="Status" className="input h-10 w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option>{STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+          {sees('classes') && <select aria-label="Trainer" className="input h-10 w-44" value={trainer} onChange={(e) => setTrainer(e.target.value)}><option value="">Any trainer</option>{trainers.map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}</select>}
+          {(plans.length > 0 || competitions.length > 0) && <select aria-label="Year-long or competition" className="input h-10 w-56" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Year-long and others</option>{plans.length > 0 && <option value="year">Year-long only</option>}{competitions.map((c) => <option key={c.id} value={c.id}>In {c.name}</option>)}</select>}
           <ViewToggle view={view} setView={setView} options={VIEWS} />
       </div>
       {!rows.length ? <EmptyState text={students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />

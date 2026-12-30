@@ -16,7 +16,7 @@ export function useTab(tabs) {
   return [tab, (k) => setParams(k === tabs[0].key ? {} : { tab: k })]
 }
 
-export const Tabs = ({ tabs, tab, setTab }) => <div className="mb-5"><Pills label="Section" value={tab} onChange={setTab} options={tabs.map(({ key, label, count }) => [key, label, count || undefined])} /></div>
+export const Tabs = ({ tabs, tab, setTab }) => <div className="mb-6"><Pills label="Section" value={tab} onChange={setTab} options={tabs.map(({ key, label, count }) => [key, label, count || undefined])} /></div>
 
 const CHIP = { 'text-brand-400': 'var(--art-mint)', 'text-emerald-400': 'var(--art-mint)', 'text-rose-400': 'var(--art-peach)', 'text-amber-400': 'var(--art-sun)', 'text-violet-400': 'var(--art-lilac)', 'text-sky-400': 'var(--art-sky)' }
 /** A number worth knowing, with its icon on a coloured tile. */
@@ -24,7 +24,7 @@ export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to, onCl
   const body = (<>
     <span className="flex items-start justify-between gap-2">
       <span className="text-sm text-zinc-400">{label}</span>
-      {Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: CHIP[tone] || CHIP['text-sky-400'] }}><Icon size={19} aria-hidden="true" /></span>}
+      {Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: CHIP[tone] || CHIP['text-sky-400'] }}><Icon size={20} aria-hidden="true" /></span>}
     </span>
     <span className={`figure mt-1 block text-3xl ${warn ? 'text-rose-400' : 'text-zinc-100'}`}>{value}</span>
     {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
@@ -75,19 +75,19 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
   }
   return (
     <section>
-      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
-      <div className="mb-4 mt-4 flex flex-wrap items-center gap-3">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}{picture && <ViewToggle view={view} setView={setView} options={views} />}</div>
+      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-1 max-w-3xl text-sm text-zinc-500">{hint}</p>}
+      <div className="mb-4 mt-4 flex flex-wrap items-center gap-4">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> {addLabel}</button>}{picture && <ViewToggle view={view} setView={setView} options={views} />}</div>
       {rows.length === 0 && !(picture?.empty && view === 'picture') ? <EmptyState text={empty} /> : view === 'picture' ? picture.show(rows, setEditing) : (
-        <div className="panel overflow-x-auto sm:pt-3">
+        <div className="panel overflow-x-auto sm:pt-4">
           <table className="stack-table w-full min-w-[720px] text-left text-sm">
-            <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-3 pb-2 font-medium first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
+            <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-4 pb-2 font-medium first:pl-4 last:pr-4 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} id={`item-${r.id}`} onClick={() => setEditing(r)} className={`cursor-pointer border-t border-zinc-800 transition hover:bg-white/[0.03] ${rowClass?.(r) ?? ''}`}>
                   {columns.map((c, i) => {
                     const cell = c.render ? c.render(r) : r[c.key] || <span className="text-zinc-500">–</span>
                     // The first cell is a real button, so the row opens from the keyboard and screen readers too.
-                    return <td key={c.key} data-label={c.main ? undefined : c.label} className={`${c.main ? 'stack-main ' : cell === '' || cell === '–' ? 'stack-blank ' : ''}px-3 py-2.5 align-middle text-zinc-300 first:pl-5 last:pr-5 ${c.className ?? ''}`}>{i === 0 ? <button type="button" className="min-h-6 text-left hover:underline">{cell}</button> : cell}</td>
+                    return <td key={c.key} data-label={c.main ? undefined : c.label} className={`${c.main ? 'stack-main ' : cell === '' || cell === '–' ? 'stack-blank ' : ''}px-4 py-2 align-middle text-zinc-300 first:pl-4 last:pr-4 ${c.className ?? ''}`}>{i === 0 ? <button type="button" className="min-h-6 text-left hover:underline">{cell}</button> : cell}</td>
                   })}
                 </tr>
               ))}
@@ -107,9 +107,9 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
 export function MonthNav({ month, setMonth }) {
   return (
     <div className="flex items-center gap-1">
-      <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setMonth(prevMonth(month))} aria-label="Previous month"><ChevronLeft size={16} /></button>
+      <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setMonth(prevMonth(month))} aria-label="Previous month"><ChevronLeft size={16} /></button>
       <span className="w-36 text-center text-sm font-medium text-zinc-200">{monthLabel(month)}</span>
-      <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setMonth(nextMonth(month))} aria-label="Next month"><ChevronRight size={16} /></button>
+      <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setMonth(nextMonth(month))} aria-label="Next month"><ChevronRight size={16} /></button>
     </div>
   )
 }
@@ -127,9 +127,9 @@ export function TargetsTable({ mode, month, setMonth }) {
   const num = (v) => Math.max(0, Number(v) || 0)
   return (
     <section className="anim-item panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 pb-4">
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Monthly targets</h2>
+          <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Monthly targets</h2>
           <p className="text-xs text-zinc-500">{mode === 'sales' ? 'Agree 2 or 3 focus programs and a target for each with Mukhtar on the 1st. Numbers count from the lead log.' : 'Enquiry target = enrolment target ÷ conversion rate. Start at 30% until you have real numbers.'}</p>
         </div>
         <MonthNav month={month} setMonth={setMonth} />
@@ -137,37 +137,37 @@ export function TargetsTable({ mode, month, setMonth }) {
       <div className="overflow-x-auto">
         <table className="stack-table w-full min-w-[820px] text-left text-sm">
           <thead><tr className="text-xs text-zinc-500">
-            <th className="pb-2 pl-5 font-medium">Program</th><th className="px-3 pb-2 font-medium">Focus</th><th className="px-3 pb-2 font-medium">Target</th>
+            <th className="pb-2 pl-4 font-medium">Program</th><th className="px-4 pb-2 font-medium">Focus</th><th className="px-4 pb-2 font-medium">Target</th>
             {mode === 'sales'
-              ? <><th className="px-3 pb-2 font-medium">Enquiries</th><th className="px-3 pb-2 font-medium">Enrolled (paid)</th><th className="px-3 pb-2 font-medium">Lost</th><th className="w-48 px-3 pb-2 font-medium">% of target</th><th className="pb-2 pr-5 pl-3 font-medium">Main reason lost</th></>
-              : <><th className="px-3 pb-2 font-medium">Conversion</th><th className="px-3 pb-2 font-medium">Enquiry target</th><th className="w-48 px-3 pb-2 font-medium">Enquiries so far</th><th className="px-3 pb-2 font-medium">Enrolled</th><th className="pb-2 pr-5 pl-3 font-medium">Enquiry gap</th></>}
+              ? <><th className="px-4 pb-2 font-medium">Enquiries</th><th className="px-4 pb-2 font-medium">Enrolled (paid)</th><th className="px-4 pb-2 font-medium">Lost</th><th className="w-48 px-4 pb-2 font-medium">% of target</th><th className="pb-2 pr-4 pl-4 font-medium">Main reason lost</th></>
+              : <><th className="px-4 pb-2 font-medium">Conversion</th><th className="px-4 pb-2 font-medium">Enquiry target</th><th className="w-48 px-4 pb-2 font-medium">Enquiries so far</th><th className="px-4 pb-2 font-medium">Enrolled</th><th className="pb-2 pr-4 pl-4 font-medium">Enquiry gap</th></>}
           </tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.program.id + month} className={`border-t border-zinc-800 ${r.focus ? 'bg-brand-500/[0.04]' : ''}`}>
-                <td className="stack-main py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
-                <td data-label="Focus" className="px-3">
+                <td className="stack-main py-2 pl-4 font-medium text-zinc-200">{r.program.name}</td>
+                <td data-label="Focus" className="px-4">
                   {mode === 'sales' && edits
-                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
-                    : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
+                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-1 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
+                    : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-1 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
                 </td>
-                <td data-label="Target" className="px-3">
+                <td data-label="Target" className="px-4">
                   {mode === 'sales' && edits
                     ? <input aria-label="Target" type="number" min="0" defaultValue={r.target || ''} onBlur={(e) => num(e.target.value) !== r.target && save(r, { enrolmentTarget: num(e.target.value) })} className="input h-8 w-20" />
                     : <span className="tabular-nums">{r.target || '–'}</span>}
                 </td>
                 {mode === 'sales' ? <>
-                  <td data-label="Enquiries" className="px-3 tabular-nums">{r.enquiries}</td>
-                  <td data-label="Enrolled (paid)" className="px-3 font-semibold tabular-nums text-zinc-100">{r.enrolled}</td>
-                  <td data-label="Lost" className="px-3 tabular-nums">{r.lost}</td>
-                  <td data-label="% of target" className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
-                  <td data-label="Main reason lost" className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
+                  <td data-label="Enquiries" className="px-4 tabular-nums">{r.enquiries}</td>
+                  <td data-label="Enrolled (paid)" className="px-4 font-semibold tabular-nums text-zinc-100">{r.enrolled}</td>
+                  <td data-label="Lost" className="px-4 tabular-nums">{r.lost}</td>
+                  <td data-label="% of target" className="px-4">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
+                  <td data-label="Main reason lost" className="pr-4 pl-4 text-xs text-zinc-400">{r.mainReason || '–'}</td>
                 </> : <>
-                  <td data-label="Conversion" className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" disabled={!edits} type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
-                  <td data-label="Enquiry target" className="px-3 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
-                  <td data-label="Enquiries so far" className="px-3">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
-                  <td data-label="Enrolled" className="px-3 tabular-nums">{r.enrolled}</td>
-                  <td data-label="Enquiry gap" className={`pr-5 pl-3 font-semibold tabular-nums ${r.enquiryGap ? 'text-amber-400' : 'text-emerald-400'}`}>{r.enquiryTarget ? r.enquiryGap || 'Met' : '–'}</td>
+                  <td data-label="Conversion" className="px-4"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" disabled={!edits} type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
+                  <td data-label="Enquiry target" className="px-4 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
+                  <td data-label="Enquiries so far" className="px-4">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
+                  <td data-label="Enrolled" className="px-4 tabular-nums">{r.enrolled}</td>
+                  <td data-label="Enquiry gap" className={`pr-4 pl-4 font-semibold tabular-nums ${r.enquiryGap ? 'text-amber-400' : 'text-emerald-400'}`}>{r.enquiryTarget ? r.enquiryGap || 'Met' : '–'}</td>
                 </>}
               </tr>
             ))}
@@ -231,44 +231,44 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
   const history = teamReports.filter((r) => r.team === team && r.submittedAt).sort((a, b) => b.weekStart.localeCompare(a.weekStart))
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="anim-item panel p-5 lg:col-span-2">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
+      <section className="anim-item panel p-4 lg:col-span-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <div><h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
           <div className="flex items-center gap-1">
-            <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
+            <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium text-zinc-200">Week of {fmtDate(week)}</span>
-            <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5 disabled:opacity-40" disabled={week >= thisWeek()} onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button>
+            <button className="btn h-10 w-10 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5 disabled:opacity-40" disabled={week >= thisWeek()} onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button>
           </div>
         </div>
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {numberLabels.map(([k, label, fmt]) => (
-            <div key={k} className="rounded-lg bg-zinc-800/60 p-3"><p className="text-lg font-semibold tabular-nums text-zinc-100">{fmt ? fmt(nums[k]) : nums[k] ?? 0}</p><p className="text-[11px] text-zinc-500">{label}</p></div>
+            <div key={k} className="rounded-lg bg-zinc-800/60 p-4"><p className="text-sm font-semibold tabular-nums text-zinc-100">{fmt ? fmt(nums[k]) : nums[k] ?? 0}</p><p className="text-xs text-zinc-500">{label}</p></div>
           ))}
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {questions.map(([k, label, rows = 2]) => (
             <div key={k}><label className="label" htmlFor={`q-${k}`}>{label}</label>
               <textarea id={`q-${k}`} readOnly={!edits} rows={rows} value={answers[k] ?? ''} onChange={(e) => setAnswers({ ...answers, [k]: e.target.value })} className="input" /></div>
           ))}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-4">
             <p className="text-xs text-zinc-500">{report?.submittedAt ? `Sent by ${memberName(report.submittedBy)}, ${new Date(report.submittedAt).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not sent yet'}</p>
-            {edits && <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send to Mukhtar'}</button>}
+            {edits && <button onClick={submit} className="btn-primary"><Send size={16} /> {report?.submittedAt ? 'Update report' : 'Send to Mukhtar'}</button>}
           </div>
-          {report?.reviewNote && <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Review</p>{report.reviewNote}</div>}
+          {report?.reviewNote && <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-2 text-xs font-medium text-brand-400"><MessageSquareText size={16} /> Review</p>{report.reviewNote}</div>}
           {isOps && edits && report?.submittedAt && (
-            <div className="flex gap-2 border-t border-zinc-800 pt-3">
+            <div className="flex gap-2 border-t border-zinc-800 pt-4">
               <input aria-label="Decision or note for the team" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Decision or note for the team" className="input" />
-              <button onClick={() => { update('teamReports', report.id, { reviewNote: note || report.reviewNote || 'Reviewed', reviewedAt: new Date().toISOString() }); setNote('') }} className="btn-primary shrink-0"><Check size={15} /> {report.reviewedAt ? 'Save' : 'Mark reviewed'}</button>
+              <button onClick={() => { update('teamReports', report.id, { reviewNote: note || report.reviewNote || 'Reviewed', reviewedAt: new Date().toISOString() }); setNote('') }} className="btn-primary shrink-0"><Check size={16} /> {report.reviewedAt ? 'Save' : 'Mark reviewed'}</button>
             </div>
           )}
         </div>
       </section>
-      <section className="anim-item panel p-5">
-        <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Past reports</h2>
+      <section className="anim-item panel p-4">
+        <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-zinc-100">Past reports</h2>
         {history.length === 0 ? <p className="text-sm text-zinc-500">None yet.</p> : (
           <ul className="space-y-2">
             {history.slice(0, 12).map((r) => (
-              <li key={r.id}><button onClick={() => setWeek(r.weekStart)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-white/5 ${r.weekStart === week ? 'bg-white/5' : ''}`}>
+              <li key={r.id}><button onClick={() => setWeek(r.weekStart)} className={`flex w-full items-center justify-between rounded-lg px-4 py-2 text-left text-sm transition hover:bg-white/5 ${r.weekStart === week ? 'bg-white/5' : ''}`}>
                 <span className="text-zinc-200">Week of {fmtDate(r.weekStart)}</span>
                 {r.reviewedAt ? <Badge value="Checked" /> : <Badge value="New" />}
               </button></li>

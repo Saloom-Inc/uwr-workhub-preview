@@ -17,10 +17,10 @@ const CHIP = {
 /** The courses in order: finished, now, next, later. */
 export function PlanPath({ steps }) {
   return (
-    <ol className="flex flex-wrap gap-1.5" aria-label="Courses in order">
+    <ol className="flex flex-wrap gap-2" aria-label="Courses in order">
       {steps.map((s, i) => (
-        <li key={s.id} className={`flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${CHIP[s.state]}`}>
-          {s.state === 'done' ? <Check size={13} aria-hidden="true" /> : <span className="tabular-nums" aria-hidden="true">{i + 1}</span>}
+        <li key={s.id} className={`flex min-h-6 items-center gap-2 rounded-full px-2 py-1 text-xs font-medium ${CHIP[s.state]}`}>
+          {s.state === 'done' ? <Check size={16} aria-hidden="true" /> : <span className="tabular-nums" aria-hidden="true">{i + 1}</span>}
           {s.course.name}{s.state === 'now' && s.p ? <span className="tabular-nums">{s.p.done}/{s.p.planned}</span> : null}<span className={['now', 'next'].includes(s.state) ? '' : 'sr-only'}>({NOTE[s.state]})</span>
         </li>
       ))}
@@ -36,14 +36,14 @@ export function CourseOrder({ value, onChange, fixed = [], id = 'co-add' }) {
   const left = courses.filter((c) => !value.includes(c.id))
   return (
     <div>
-      {value.length > 0 && <ol className="mb-3 divide-y divide-zinc-700 rounded-lg bg-zinc-800/60 px-3">
+      {value.length > 0 && <ol className="mb-4 divide-y divide-zinc-700 rounded-lg bg-zinc-800/60 px-4">
         {value.map((c, i) => (
-          <li key={c} className="flex items-center gap-2 py-1.5 text-sm">
+          <li key={c} className="flex items-center gap-2 py-2 text-sm">
             <span className="w-5 font-display font-bold tabular-nums text-zinc-400">{i + 1}</span><span className="min-w-0 flex-1 text-zinc-200">{name(c)}</span>
             {fixed.includes(c) ? <span className="text-xs text-zinc-500">already started</span> : <>
-              <button type="button" className="btn-ghost h-7 w-7 justify-center p-0" disabled={i === 0 || fixed.includes(value[i - 1])} onClick={() => swap(i, i - 1)} aria-label={`Move ${name(c)} up`}><ArrowUp size={14} /></button>
-              <button type="button" className="btn-ghost h-7 w-7 justify-center p-0" disabled={i === value.length - 1} onClick={() => swap(i, i + 1)} aria-label={`Move ${name(c)} down`}><ArrowDown size={14} /></button>
-              <button type="button" className="btn-ghost h-7 w-7 justify-center p-0" onClick={() => onChange(value.filter((x) => x !== c))} aria-label={`Take out ${name(c)}`}><X size={14} /></button>
+              <button type="button" className="btn-ghost h-8 w-8 justify-center p-0" disabled={i === 0 || fixed.includes(value[i - 1])} onClick={() => swap(i, i - 1)} aria-label={`Move ${name(c)} up`}><ArrowUp size={16} /></button>
+              <button type="button" className="btn-ghost h-8 w-8 justify-center p-0" disabled={i === value.length - 1} onClick={() => swap(i, i + 1)} aria-label={`Move ${name(c)} down`}><ArrowDown size={16} /></button>
+              <button type="button" className="btn-ghost h-8 w-8 justify-center p-0" onClick={() => onChange(value.filter((x) => x !== c))} aria-label={`Take out ${name(c)}`}><X size={16} /></button>
             </>}
           </li>
         ))}
@@ -74,7 +74,7 @@ export function PlanEditor({ plan, onClose }) {
   return (
     <Modal open title={plan ? 'Edit the plan' : 'New year-long plan'} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="pl-name">Plan name</label><input id="pl-name" required className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Junior year-long 2027" /></div>
           <div><label className="label" htmlFor="pl-aud">Who it is for</label><input id="pl-aud" className="input" value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value })} placeholder="Grades 3 to 5" /></div>
         </div>
@@ -98,7 +98,7 @@ export function StudentPicker({ students, value, onChange, label = 'Students' })
       <input className="input mb-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, school or grade" aria-label="Search students" />
       <div className="max-h-56 overflow-y-auto rounded-lg bg-zinc-800/60 p-2" tabIndex={0} role="group" aria-label="List of students">
         {seen.map((s) => (
-          <label key={s.id} className="flex min-h-9 items-center gap-2.5 rounded-md px-2 text-sm text-zinc-200 hover:bg-white/[0.04]">
+          <label key={s.id} className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-zinc-200 hover:bg-white/[0.04]">
             <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={value.includes(s.id)} onChange={(e) => onChange(e.target.checked ? [...value, s.id] : value.filter((x) => x !== s.id))} />
             {s.name}<span className="text-xs text-zinc-500">{[s.grade, s.school].filter(Boolean).join(', ')}</span>
           </label>
@@ -131,7 +131,7 @@ export function PutOnPlan({ studentId, planId: given, onClose }) {
     <Modal open title={studentId ? 'Choose a year-long plan' : 'Put students on a plan'} onClose={onClose}>
       {!plans.length ? <p className="text-sm text-zinc-300">There is no plan yet. <Link to="/year-long?view=plans" className="font-medium text-brand-400 underline underline-offset-4">Make the first one</Link></p> : (
         <form onSubmit={save} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="label" htmlFor="pp-plan">Plan</label><select id="pp-plan" className="input" value={planId} onChange={(e) => setPlanId(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
             <div><label className="label" htmlFor="pp-start">Year starts</label><input id="pp-start" type="date" required className="input" value={start} onChange={(e) => setStart(e.target.value)} /></div>
           </div>
@@ -178,14 +178,14 @@ export function StartCourse({ row, onClose }) {
     <Modal open title={`Next course for ${name}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <div><label className="label" htmlFor="nc-course">Course</label><select id="nc-course" className="input" value={courseId} onChange={(e) => setCourseId(e.target.value)}>{st.steps.filter((s) => ['next', 'later'].includes(s.state)).map((s) => <option key={s.id} value={s.id}>{s.course.name}{s.state === 'next' ? ' (next in the plan)' : ''}</option>)}</select></div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="nc-tr">Trainer</label><select id="nc-tr" required className="input" value={f.trainerId} onChange={(e) => setF({ ...f, trainerId: e.target.value })}><option value="">Choose</option>{teachers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
           <div><label className="label" htmlFor="nc-start">Starts</label><input id="nc-start" type="date" required className="input" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></div>
           <StartLength id="nc" course={course} value={size} onChange={setSize} />
         </div>
-        {st.now?.enrolment && <label className="flex min-h-7 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={close} onChange={(e) => setClose(e.target.checked)} />Mark {st.now.course.name} as completed ({st.now.p.done} of {st.now.p.planned} classes done)</label>}
+        {st.now?.enrolment && <label className="flex min-h-8 items-center gap-2 text-sm text-zinc-200"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={close} onChange={(e) => setClose(e.target.checked)} />Mark {st.now.course.name} as completed ({st.now.p.done} of {st.now.p.planned} classes done)</label>}
         <Problem>{problem}</Problem>
-        <div className="flex justify-end"><button type="submit" className="btn-primary" disabled={busy || !course}><Play size={15} aria-hidden="true" /> Start the course</button></div>
+        <div className="flex justify-end"><button type="submit" className="btn-primary" disabled={busy || !course}><Play size={16} aria-hidden="true" /> Start the course</button></div>
       </form>
     </Modal>
   )
@@ -205,12 +205,12 @@ export function EditStudentPlan({ row, onClose }) {
       <form onSubmit={save} className="space-y-4">
         <p className="text-sm text-zinc-500">{plans.find((p) => p.id === row.planId)?.name}{row.startDate && `, from ${fmtDay(row.startDate)}`}. Changes here are only for this student.</p>
         <CourseOrder value={f.courseIds} onChange={(courseIds) => setF({ ...f, courseIds })} fixed={started} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="ep-st">Plan status</label><select id="ep-st" className="input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{PLAN_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>
           <div><label className="label" htmlFor="ep-end">Year ends</label><input id="ep-end" type="date" className="input" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></div>
         </div>
         <div><label className="label" htmlFor="ep-note">Note</label><textarea id="ep-note" rows={2} className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
-        {sure ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Take the student off this plan? Their courses and classes stay.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setSure(false)}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await remove('planStudents', row.id)) onClose() }}>Yes, take off</button></span></div>
+        {sure ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-4 text-sm"><span>Take the student off this plan? Their courses and classes stay.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setSure(false)}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await remove('planStudents', row.id)) onClose() }}>Yes, take off</button></span></div>
           : <div className="flex items-center justify-between"><button type="button" className="btn text-rose-400 hover:bg-rose-500/10" onClick={() => setSure(true)}>Take off the plan</button><button type="submit" className="btn-primary">Save</button></div>}
       </form>
     </Modal>
@@ -227,16 +227,16 @@ export function StudentPlan({ studentId }) {
   if (!row && !runs) return null
   const st = row && planState(row, store)
   return (
-    <section className="panel p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base font-bold tracking-tight">Year-long plan</h2>
-        {runs && (row ? <span className="flex gap-1"><button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('edit')}>Change plan</button>{st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost'} h-8 px-3 text-xs`} onClick={() => setMode('start')}>Start next course</button>}</span>
-          : <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('put')}><Plus size={14} /> Put on a plan</button>)}
+    <section className="panel p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-xl font-bold tracking-tight">Year-long plan</h2>
+        {runs && (row ? <span className="flex gap-1"><button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('edit')}>Change plan</button>{st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost'} h-8 px-4 text-xs`} onClick={() => setMode('start')}>Start next course</button>}</span>
+          : <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('put')}><Plus size={16} /> Put on a plan</button>)}
       </div>
       {!row ? <p className="text-sm text-zinc-500">Not on a year-long plan.</p> : (<>
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-400"><Route size={15} aria-hidden="true" />{plans.find((p) => p.id === row.planId)?.name}{row.endDate && `, until ${fmtDay(row.endDate)}`} <Badge value={row.status} /></p>
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-zinc-400"><Route size={16} aria-hidden="true" />{plans.find((p) => p.id === row.planId)?.name}{row.endDate && `, until ${fmtDay(row.endDate)}`} <Badge value={row.status} /></p>
         <PlanPath steps={st.steps} />
-        {st.need && <p className="mt-3 text-sm font-medium text-amber-400">{needText(st)}</p>}
+        {st.need && <p className="mt-4 text-sm font-medium text-amber-400">{needText(st)}</p>}
       </>)}
       {mode === 'put' && <PutOnPlan studentId={studentId} onClose={() => setMode('')} />}
       {mode === 'edit' && <EditStudentPlan row={row} onClose={() => setMode('')} />}

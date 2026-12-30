@@ -1,6 +1,7 @@
 // The "Minimal" colour mode: the same type, corners and spacing as Circuit, in slate, white and blue. A light look: the second value of each pair is Circuit's dark one, for Mission Control, which is always dark.
 import { defineTheme } from '@astryxdesign/core/theme'
 import { themePalette } from '@astryxdesign/core/palette'
+import { FOUR_SIZES } from './sizes'
 
 export const minimalTheme = defineTheme({
   name: 'minimal',
@@ -14,6 +15,8 @@ export const minimalTheme = defineTheme({
   radius: { base: 10, multiplier: 1 },
   motion: { character: 'crisp' },
   tokens: {
+    // Astryx's own parts use WorkHub's four text sizes too.
+    ...FOUR_SIZES,
     '--color-background-body': ['#f5f7fb', '#0a1410'],
     '--color-background-surface': ['#ffffff', '#11201a'],
     '--color-background-card': ['#ffffff', '#11201a'],

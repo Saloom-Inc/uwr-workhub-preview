@@ -8,9 +8,9 @@ const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeEle
 
 export const openShortcuts = () => window.dispatchEvent(new Event('wh:shortcuts'))
 
-const Key = ({ children }) => <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 px-1.5 font-sans text-[11px] font-medium text-zinc-300 shadow-[var(--shadow-stock)]">{children}</kbd>
+const Key = ({ children }) => <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 px-2 font-sans text-xs font-medium text-zinc-300 shadow-[var(--shadow-stock)]">{children}</kbd>
 const Row = ({ keys, label }) => (
-    <div className="flex items-center justify-between py-1.5 text-sm"><span className="text-zinc-300">{label}</span><span className="flex gap-1">{keys.map((k) => <Key key={k}>{k}</Key>)}</span></div>
+    <div className="flex items-center justify-between py-2 text-sm"><span className="text-zinc-300">{label}</span><span className="flex gap-1">{keys.map((k) => <Key key={k}>{k}</Key>)}</span></div>
 )
 
 /** Keyboard shortcuts: ? for help, G then a letter to jump, Shift+D for dark mode. */
