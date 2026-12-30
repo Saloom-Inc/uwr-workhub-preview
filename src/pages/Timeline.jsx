@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../data/store'
 import Timeline from '../components/Timeline'
-import { Avatar, PageHeader, Pills } from '../components/ui'
+import { Avatar, Badge, PageHeader, Pills } from '../components/ui'
 import { useOpenIssue } from '../components/issues'
+import { Who } from '../components/IssueCells'
 import { openCreate } from '../components/CreateIssue'
 import { issueTimelineGroups } from './ProjectDetail'
-import { TEAMS } from '../data/constants'
+import { TEAMS, barColor } from '../data/constants'
 
 const TEAM_COLOR = { Operations: '#f59e0b', Technical: '#2f8cff', Sales: '#0a7a4c', Marketing: '#ea5338' }
 
@@ -28,8 +29,10 @@ export default function PortfolioTimeline() {
       const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic' && t.type !== 'Subtask')
       const row = {
         id: 'p:' + p.id, project: p, locked: !(can('projects') || p.ownerId === me), label: `${p.key} ${p.name}`, start: p.start || '', end: p.due || '',
-        color: TEAM_COLOR[p.team] || '#2f8cff', progress: pt.length ? pt.filter((t) => t.status === 'Done').length / pt.length : 0,
+        color: barColor(p.color, TEAM_COLOR[p.team] || '#2f8cff'), usual: TEAM_COLOR[p.team] || '#2f8cff', picked: p.color || '', progress: pt.length ? pt.filter((t) => t.status === 'Done').length / pt.length : 0,
         done: p.status === 'Completed', expandable: true, expanded: !!open[p.id], avatar: <Avatar name={memberName(p.ownerId)} size="h-5 w-5" />,
+        cells: { status: <Badge value={p.status} />, assignee: <Who id={p.ownerId} none="No lead yet" /> },
+        small: { status: <Badge value={p.status} />, assignee: <Who id={p.ownerId} none="No lead yet" small /> },
         ...(canAddIssue(p.id, '', 'Task') && { onAdd: () => openCreate({ projectId: p.id }), addLabel: `Add a task to ${p.name}`, addShown: true }),
       }
       if (!open[p.id]) return [row]
@@ -59,8 +62,9 @@ export default function PortfolioTimeline() {
       </div>
       <Timeline
         groups={groups}
-        leftWidth={340}
+        who="Lead or assignee"
         onChange={onChange}
+        onColor={(item, color) => (item.project ? update('projects', item.project.id, { color }) : update('tasks', item.id, { color }))}
         onToggle={(item) => setOpen((o) => ({ ...o, [item.project.id]: !o[item.project.id] }))}
         onOpen={(item) => (item.project ? navigate(`/projects/${item.project.id}?view=timeline`) : openIssue(item.id))}
       />

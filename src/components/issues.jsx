@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User, CornerDownRight, ListTree } from 'lucide-react'
+import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User, CornerDownRight, ListTree, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge } from './ui'
+import { Avatar } from './ui'
+import { AssigneeCell, PriorityCell, StatusCell, Who } from './IssueCells'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES, TYPE_STYLE } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
 
@@ -110,31 +111,32 @@ const COLS = [
   { key: 'status', label: 'Status', get: (t) => STATUS_RANK[t.status] },
   { key: 'priority', label: 'Priority', get: (t) => PRIORITY_RANK[t.priority] },
   { key: 'assignee', label: 'Assignee', get: (t, s) => s.memberName(t.assigneeId) },
+  { key: 'reporter', label: 'Reporter', get: (t, s) => s.memberName(t.reporterId) },
   { key: 'start', label: 'Start', get: (t) => t.start || '9999' },
   { key: 'due', label: 'Due', get: (t) => t.due || '9999' },
 ]
 
-export function IssueList({ issues, showProject = false }) {
+export function IssueList({ issues, total = issues.length, showProject = false }) {
   const store = useStore()
-  const { issueKey, memberName, projects } = store
+  const { issueKey, projects } = store
   const open = useOpenIssue()
   const [sort, setSort] = useState({ key: 'due', dir: 1 })
-  const rows = useMemo(() => {
+  const [shut, setShut] = useState({}) // epics and tasks whose inside is folded away
+  const { rows, parents } = useMemo(() => {
     const col = COLS.find((c) => c.key === sort.key)
     const sorted = [...issues].sort((a, b) => {
       const x = col.get(a, store), y = col.get(b, store)
       const cmp = Array.isArray(x) ? String(x[0]).localeCompare(String(y[0])) || x[1] - y[1] : x < y ? -1 : x > y ? 1 : 0
       return cmp * sort.dir
     })
-    // Subtasks sit right under their parent when the parent is in the list.
-    const ids = new Set(sorted.map((t) => t.id))
-    const out = []
-    sorted.filter((t) => !isSub(t) || !ids.has(t.parentId)).forEach((t) => {
-      out.push({ t, depth: 0 })
-      if (!isSub(t)) sorted.filter((s) => isSub(s) && s.parentId === t.id).forEach((s) => out.push({ t: s, depth: 1 }))
-    })
-    return out
-  }, [issues, sort, store])
+    // Tasks sit under their epic and subtasks under their task, when that one is in the list.
+    const ids = new Set(sorted.map((t) => t.id)), kids = {}, out = []
+    sorted.forEach((t) => { if (ids.has(t.parentId) && t.parentId !== t.id) (kids[t.parentId] ||= []).push(t) })
+    const put = (t, depth) => { out.push({ t, depth, inside: kids[t.id]?.length }); if (!shut[t.id]) kids[t.id]?.forEach((k) => put(k, depth + 1)) }
+    sorted.filter((t) => !ids.has(t.parentId) || t.parentId === t.id).forEach((t) => put(t, 0))
+    return { rows: out, parents: Object.keys(kids) }
+  }, [issues, sort, store, shut])
+  const allShut = parents.length > 0 && parents.every((id) => shut[id])
   if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
   return (
     <div className="panel overflow-x-auto">
@@ -142,7 +144,8 @@ export function IssueList({ issues, showProject = false }) {
         <thead className="max-sm:hidden">
           <tr className="border-b border-white/10 text-left text-xs text-zinc-500">
             {COLS.map((c) => (
-              <th key={c.key} className="px-3 py-2.5 font-medium">
+              <th key={c.key} className={`px-3 py-2.5 font-medium ${c.key === 'reporter' ? 'max-xl:hidden' : ''}`}>
+                {c.key === 'key' && parents.length > 0 && <button onClick={() => setShut(allShut ? {} : Object.fromEntries(parents.map((id) => [id, true])))} aria-label={allShut ? 'Show everything inside' : 'Fold everything'} title={allShut ? 'Show everything inside' : 'Fold everything'} className="-ml-1 mr-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle hover:text-zinc-300">{allShut ? <ChevronsUpDown size={14} aria-hidden="true" /> : <ChevronsDownUp size={14} aria-hidden="true" />}</button>}
                 <button onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 }))} className="inline-flex items-center gap-1 hover:text-zinc-300">
                   {c.label}{sort.key === c.key && <ArrowUpDown size={11} />}
                 </button>
@@ -151,20 +154,23 @@ export function IssueList({ issues, showProject = false }) {
           </tr>
         </thead>
         <tbody className="max-sm:block">
-          {rows.map(({ t, depth }) => {
+          {rows.map(({ t, depth, inside }) => {
             const due = dueLabel(t.due, t.status === 'Done')
             return (
               <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-2 max-sm:border-zinc-700/70 max-sm:px-4 max-sm:py-3.5 max-sm:last:border-0">
-                <td className="whitespace-nowrap px-3 py-2 max-sm:p-0"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
+                <td className="whitespace-nowrap px-3 py-2 max-sm:p-0"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}>
+                  {inside ? <button type="button" aria-expanded={!shut[t.id]} aria-label={`Show what is inside ${issueKey(t)}`} onClick={(e) => { e.stopPropagation(); setShut((s) => ({ ...s, [t.id]: !s[t.id] })) }} className="-mx-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-500 hover:text-zinc-200">{shut[t.id] ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}</button> : parents.length > 0 && <span className="w-4 shrink-0 max-sm:hidden" />}
+                  <TypeIcon type={t.type} />{issueKey(t)}</span></td>
                 <td className="px-3 py-2 max-sm:order-2 max-sm:w-full max-sm:p-0 max-sm:text-[15px]">
                   <button type="button" className={`text-left hover:underline ${t.status === 'Done' ? 'text-zinc-500 line-through' : ''}`}>{t.title}</button>
                   <span className="ml-2"><SubtaskCount tasks={store.tasks} id={t.id} /></span>
                   {showProject && <span className="ml-2 text-xs text-zinc-500">{projects.find((p) => p.id === t.projectId)?.name}</span>}
                   {(t.labels || []).map((l) => <span key={l} className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
                 </td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.status} /></td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.priority} kind="priority" /></td>
-                <td className="px-3 py-2 max-sm:order-3 max-sm:ml-auto max-sm:p-0"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><StatusCell t={t} /></td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><PriorityCell t={t} /></td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:ml-auto max-sm:p-0"><div className="max-w-44 whitespace-nowrap sm:w-36"><AssigneeCell t={t} /></div></td>
+                <td className="px-3 py-2 max-xl:hidden"><div className="max-w-36 whitespace-nowrap"><Who id={t.reporterId} none="Not known" /></div></td>
                 <td className="whitespace-nowrap px-3 py-2 text-zinc-400 max-sm:hidden">{fmtDate(t.start)}</td>
                 <td className={`whitespace-nowrap px-3 py-2 max-sm:order-1 max-sm:ml-auto max-sm:p-0 max-sm:text-xs ${due.tone}`}>{due.text}</td>
               </tr>
@@ -172,6 +178,7 @@ export function IssueList({ issues, showProject = false }) {
           })}
         </tbody>
       </table>
+      <p className="border-t border-white/10 px-4 py-2.5 text-xs text-zinc-500">{issues.length} of {total} issues</p>
     </div>
   )
 }

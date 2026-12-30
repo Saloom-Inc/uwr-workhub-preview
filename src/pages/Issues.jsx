@@ -34,7 +34,7 @@ export default function Issues() {
         })}
       </div>
       <FilterBar filter={filter} setFilter={setFilter} showProject />
-      <IssueList issues={filtered} showProject />
+      <IssueList issues={filtered} total={tasks.length} showProject />
     </>
   )
 }

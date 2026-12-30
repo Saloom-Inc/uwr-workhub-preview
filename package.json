@@ -12,6 +12,7 @@
     "test:leads": "node tests/leads.mjs",
     "build:claude": "node claude/build.mjs",
     "test:claude": "node tests/assistant.mjs",
+    "test:flows": "node tests/flows.mjs",
     "test:update": "node tests/update.mjs",
     "test:a11y": "node tests/a11y.mjs"
   },
