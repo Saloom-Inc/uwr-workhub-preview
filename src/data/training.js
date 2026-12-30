@@ -19,9 +19,10 @@ export const avgRating = (ratings = {}) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0
 }
 
+// batchId: classes of that batch don't count, the trainer teaches them together.
 // Can this trainer take date/start-end? free = marked free and no clash; busy = clash; unmarked = no availability covering it.
-export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], ignoreId }) {
-  const clash = [...sessions, ...trials].some((s) => s.trainerId === trainerId && s.date === date && s.id !== ignoreId && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
+export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], ignoreId, batchId }) {
+  const clash = [...sessions, ...trials].some((s) => s.trainerId === trainerId && s.date === date && s.id !== ignoreId && !(batchId && s.batchId === batchId) && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
     && toMin(s.start) < toMin(end) && toMin(start) < toMin(s.end))
   if (clash) return 'busy'
   const week = mondayOf(date)

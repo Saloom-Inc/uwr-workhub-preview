@@ -41,7 +41,7 @@ export function planLength({ enrolment, course, sessions, trials = [], minutes, 
   for (const s of booked) {
     const now = Math.round(hoursOf(s) * 60), inScope = !!from && `${s.date} ${s.start}` >= from
     const late = toMin(s.start) + each >= 24 * 60
-    const clash = inScope && each > now && (late || trainerSlotStatus(s.trainerId, s.date, s.start, toHm(toMin(s.start) + each), { availability: [], sessions, trials, ignoreId: s.id }) === 'busy')
+    const clash = inScope && each > now && (late || trainerSlotStatus(s.trainerId, s.date, s.start, toHm(toMin(s.start) + each), { availability: [], sessions, trials, ignoreId: s.id, batchId: s.batchId }) === 'busy')
     let size = inScope && !clash ? each : now
     if (left <= SPARE) { surplus.push({ s, minutes: size }); continue }
     if (clash) clashes.push(s)

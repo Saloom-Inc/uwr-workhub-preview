@@ -42,7 +42,7 @@ function ClassTrack({ done, booked, planned }) {
 
 export default function StudentDetail() {
   const { id } = useParams()
-  const { students, enrolments, sessions, media, courses, members, memberName, update, remove, add, can, heads, me } = useStore()
+  const { students, enrolments, sessions, batches, media, courses, members, memberName, update, remove, add, can, heads, me } = useStore()
   const runs = can('classes')
   const [editing, setEditing] = useState(false)
   const [enrol, setEnrol] = useState(null)
@@ -101,7 +101,7 @@ export default function StudentDetail() {
                     {c && <CourseCover course={c} className="h-24 sm:h-auto sm:w-40 sm:shrink-0" />}
                     <div className="min-w-0 flex-1 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p></div>
+                        <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p>{batches.some((b) => b.id === e.batchId) && <p className="text-xs"><Link to={`/sessions?batch=${e.batchId}`} className="font-medium text-brand-400 underline underline-offset-4">In the batch {batches.find((b) => b.id === e.batchId).name}</Link></p>}</div>
                         <div className="flex items-center gap-1"><Badge value={e.status} />
                           {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
                           {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}

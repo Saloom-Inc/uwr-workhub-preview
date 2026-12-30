@@ -1,30 +1,37 @@
 // The week's sessions. Ops admins book and see everyone; trainers see their own and log feedback.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle, Plus, UsersRound } from 'lucide-react'
 import { useStore } from '../data/store'
-import { Avatar, Badge, PageHeader } from '../components/ui'
+import { Avatar, Badge, PageHeader, Pills } from '../components/ui'
 import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { BookTrial, TrialCard, TrialReport, TrialRequests } from '../components/TrialDialogs'
 import DayReports from '../components/DayReports'
 import { SessionDetails, TrialDetails } from '../components/SessionDetails'
+import { BatchCard, BatchClass, BatchDetails, BatchList } from '../components/Batches'
+import { batchClasses } from '../data/batches'
 import { useOpenParam } from '../components/useOpenParam'
 import { trialDue } from '../data/trials'
 import { addDaysIso, DAY_NAMES, fmtDate, mondayOf, today } from '../data/dates'
 import { sessionDue } from '../data/training'
 
 export default function Sessions() {
-  const { sessions, trials, students, enrolments, courses, members, memberName, can, sees, me } = useStore()
+  const { sessions, batches, trials, students, enrolments, courses, members, memberName, can, sees, me } = useStore()
   const runs = can('classes'), all = sees('classes')
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useOpenParam()
   const openSession = sessions.find((x) => x.id === openId)
   const openTrial = trials.find((x) => x.id === openId)
   const [picked, setWeek] = useState('')
-  const week = picked || mondayOf(openSession?.date || openTrial?.date || params.get('date') || undefined)
+  const week = picked || mondayOf((params.get('class') || '').split('_')[1] || openSession?.date || openTrial?.date || params.get('date') || undefined)
   const openIt = (id) => { setWeek(week); setOpenId(id) }
   const closeIt = () => { setWeek(week); setOpenId('') }
+  // Batches: ?view=batches is the list, ?batch=id one batch, ?class=batch_date_start one class of it.
+  const view = params.get('view') === 'batches' ? 'batches' : 'week', [batchId, setBatchId] = useOpenParam('batch'), [classKey, setClassKey] = useOpenParam('class')
+  const openBatch = batches.find((b) => b.id === batchId), openClass = classKey && batchClasses(sessions).find((c) => c.key === classKey)
+  const [adding, setAdding] = useState('')
+  const show = (set) => { setWeek(week); setParams((p) => { const next = new URLSearchParams(p); ['open', 'batch', 'class'].forEach((k) => next.delete(k)); Object.entries(set).forEach(([k, v]) => next.set(k, v)); return next }) }
   const [trainer, setTrainer] = useState(all ? params.get('trainer') || '' : me || '')
   // An alert about a trainer's finished day carries both: show what they wrote.
   const dayOf = params.get('trainer'), day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && dayOf && (all || dayOf === me) ? params.get('date') : ''
@@ -68,11 +75,14 @@ export default function Sessions() {
     <>
       <PageHeader title="Sessions" subtitle={runs ? 'Every student session this week. Book new ones with a live trainer availability check.' : all ? 'Every student session this week. You can look; whoever books classes changes them.' : 'Your sessions. Log feedback after each one: it builds the student’s report.'}
         action={<div className="flex flex-wrap items-center gap-2">
-          <span className="step-group flex items-center gap-2"><button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
+          {view === 'week' && <span className="step-group flex items-center gap-2"><button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
           <span className="w-40 text-center text-sm font-medium">{fmtDate(week)} – {fmtDate(addDaysIso(week, 6))}</span>
-          <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button></span>
-          {runs && <button className="btn-primary" onClick={() => setBooking(week > t0 ? week : t0)}><CalendarPlus size={16} /> Book session</button>}
+          <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button></span>}
+          {runs && view === 'batches' && <button className="btn-primary" onClick={() => show({ batch: 'new' })}><UsersRound size={16} /> New batch</button>}
+          {runs && view === 'week' && <button className="btn-primary" onClick={() => setBooking(week > t0 ? week : t0)}><CalendarPlus size={16} /> Book session</button>}
         </div>} />
+      <div className="mb-4"><Pills label="Show" value={view} onChange={(v) => { setWeek(week); setParams(v === 'batches' ? { view: v } : {}) }} options={[['week', 'Week'], ['batches', 'Batches']]} /></div>
+      {view === 'batches' ? <BatchList onOpen={(id) => show({ batch: id })} /> : <>
       {day && <DayReports trainer={dayOf} date={day} onOpen={openIt} onClose={closeDay} />}
       {runs && <TrialRequests onOpen={openIt} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -92,17 +102,20 @@ export default function Sessions() {
       <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-7">
         {DAY_NAMES.map((d, i) => {
           const date = addDaysIso(week, i)
-          const items = [...inWeek, ...trialsInWeek].filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
+          const items = [...inWeek.filter((x) => !x.batchId), ...batchClasses(inWeek), ...trialsInWeek].filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
           return (
             <div key={d} className={`flex min-h-44 flex-col rounded-lg p-2 ${date === t0 ? 'bg-sun/25' : 'bg-zinc-800/60'}`}>
               <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'bg-sun text-on-sun' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
-              <div className="space-y-2">{items.map((x) => (x.childName ? <TrialCard key={x.id} t={x} onReport={setReport} onOpen={openIt} /> : <Card key={x.id} x={x} />))}</div>
+              <div className="space-y-2">{items.map((x) => (x.rows ? <BatchCard key={x.key} c={x} onOpen={(k) => show({ class: k })} /> : x.childName ? <TrialCard key={x.id} t={x} onReport={setReport} onOpen={openIt} /> : <Card key={x.id} x={x} />))}</div>
               {runs && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-500 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : 'flex-1'}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
                 : !items.length && <p className="px-2.5 text-xs text-zinc-400">{date < t0 ? 'No classes' : 'Free'}</p>}
             </div>
           )
         })}
       </div>
+      </>}
+      {(openBatch || batchId === 'new') && <BatchDetails key={batchId + adding} batch={openBatch} start={adding === batchId ? 'add' : ''} onClose={() => { setAdding(''); setWeek(week); setBatchId('') }} onOpen={(id) => { setAdding(id); show({ batch: id }) }} onOpenClass={(k) => show({ class: k })} />}
+      {openClass && !openBatch && <BatchClass key={classKey} c={openClass} onClose={() => { setWeek(week); setClassKey('') }} onReport={(x) => { setWeek(week); setClassKey(''); setFeedback(x) }} onOpenBatch={(id) => show({ batch: id })} onOpenOne={(id) => show({ open: id })} onMoved={(date) => { setClassKey(''); setWeek(mondayOf(date)) }} />}
       {booking && <BookSession open date={booking} onClose={() => setBooking('')} />}
       {openSession && <SessionDetails key={openId} x={openSession} onClose={closeIt} onMoved={(date) => setWeek(mondayOf(date))} onReport={(x) => { closeIt(); setFeedback(x) }} />}
       {openTrial && <TrialDetails t={openTrial} onClose={closeIt} onChange={(t) => { closeIt(); setMoving(t) }} onReport={(t) => { closeIt(); setReport(t) }} />}

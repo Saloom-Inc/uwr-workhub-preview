@@ -9,13 +9,14 @@ import { demoTrialEffects } from './trials'
 import { demoRequestEffects } from './requests'
 import { toHm, toMin } from './dates'
 import { askLists } from './asks'
+import { demoBatch } from './batches'
 import { demoImport, demoSpend } from './leadSources'
 import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -28,6 +29,7 @@ const loadLocal = () => {
       if (!saved.trials) saved.trials = seedData().trials
       if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
       if (!saved.leadSheets) { const s = seedData(); Object.assign(saved, { leadSheets: s.leadSheets, adSpend: s.adSpend, leads: s.leads }) }
+      if (!saved.batches) saved.batches = []
       if (!saved.asks) saved.asks = seedData().asks
       if (!saved.requests) saved.requests = seedData().requests
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
@@ -139,6 +141,7 @@ export function StoreProvider({ children }) {
           .map((f) => ({ id: uid(), taskId: id, actorId: meRef.current, field: FIELD_NAME[f] || f, oldValue: f === 'description' ? null : old[f], newValue: f === 'description' ? null : patch[f], createdAt: at }))
         next.activity = [...prev.activity, ...logs]
       }
+      if (!live && collection === 'sessions' && ['date', 'start', 'trainerId'].some((k) => k in patch && patch[k] !== before.find((r) => r.id === id)?.[k])) next.sessions = next.sessions.map((r) => (r.id === id ? { ...r, batchId: '' } : r))
       // The live database does this with triggers (supabase/v25_trials.sql, v32_requests.sql).
       if (!live && collection === 'requests') return demoRequestEffects(next, next.requests.find((r) => r.id === id), prev.requests.find((r) => r.id === id), uid)
       return !live && ['trials', 'leads'].includes(collection) ? demoTrialEffects(next, collection, prev[collection].find((r) => r.id === id), uid) : next
@@ -161,6 +164,7 @@ export function StoreProvider({ children }) {
       if (collection === 'schoolGroups') { next.schoolLogs = prev.schoolLogs.filter((x) => x.groupId !== id); next.media = prev.media.filter((x) => x.groupId !== id) }
       if (collection === 'competitions') { next.compTeams = prev.compTeams.filter((x) => x.competitionId !== id); next.entries = prev.entries.filter((x) => x.competitionId !== id) }
       if (collection === 'compTeams') next.entries = prev.entries.map((x) => (x.teamId === id ? { ...x, teamId: '' } : x))
+      if (collection === 'batches') next.enrolments = prev.enrolments.map((x) => (x.batchId === id ? { ...x, batchId: '' } : x))
       if (collection === 'enrolments') next.sessions = prev.sessions.filter((x) => x.enrolmentId !== id)
       if (collection === 'tasks') {
         next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
@@ -245,6 +249,17 @@ export function StoreProvider({ children }) {
       }),
     }))
     return ''
+  }, [fetchCollection])
+
+  // Batches (supabase/v36_batches.sql): the whole group is changed in one step. Gives { result } or { error }.
+  const batchAction = useCallback(async (action, args) => {
+    if (!live) {
+      try { const [next, result] = demoBatch(dbRef.current, action, args, uid); setDb(next); return { result } } catch (e) { return { error: e.message } }
+    }
+    const { data, error: e } = await supabase.rpc(`wh_batch_${action}`, args)
+    if (e) return { error: e.message }
+    await Promise.all(['batches', 'enrolments', 'sessions'].map(fetchCollection))
+    return { result: data }
   }, [fetchCollection])
 
   const reset = useCallback(() => { if (!live) setDb(seedData()) }, [])
@@ -356,7 +371,7 @@ export function StoreProvider({ children }) {
       enrolments,
       students: everyone ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
-      sessions: sessionsSeen, schoolGroups: groups, schoolLogs,
+      sessions: sessionsSeen, batches: records ? db.batches : db.batches.filter((b) => mine(b) || sessionsSeen.some((s) => s.batchId === b.id)), schoolGroups: groups, schoolLogs,
       media: db.media.filter((x) => sessionIds.has(x.sessionId) || logIds.has(x.logId) || groupIds.has(x.groupId)),
       trials: classes || sees('sales') ? db.trials : db.trials.filter((t) => mine(t) || leadIds.has(t.leadId)),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
@@ -384,10 +399,10 @@ export function StoreProvider({ children }) {
   const value = useMemo(
     () => ({
       ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, live, loading, error, clearError: () => setError(''),
-      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, setClassLength: previewing ? blocked : setClassLength, refetch: fetchCollection, reset,
+      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, setClassLength: previewing ? blocked : setClassLength, batchAction: previewing ? async () => { blocked(); return { error: 'Preview only: nothing can be changed.' } } : batchAction, refetch: fetchCollection, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, setClassLength, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, setClassLength, batchAction, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
