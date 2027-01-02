@@ -35,7 +35,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
                   {renderCard(item)}
                 </div>
               ))}
-              {onAdd && <button onClick={() => onAdd(col)} className="rounded-lg px-2 py-1.5 text-left text-xs text-zinc-500 hover:bg-white/5 hover:text-zinc-300">+ Create issue</button>}
+              {onAdd && <button onClick={() => onAdd(col)} className="rounded-lg px-2 py-1.5 text-left text-xs text-zinc-500 hover:bg-white/5 hover:text-zinc-300">+ Create task</button>}
             </div>
           </div>
         )

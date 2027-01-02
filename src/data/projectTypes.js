@@ -3,7 +3,7 @@
 import { addDaysIso, today } from './dates'
 
 export const PROJECT_TYPES = [
-  { key: 'blank', name: 'Empty project', hint: 'Start with nothing and add your own issues.', days: 30, stages: [] },
+  { key: 'blank', name: 'Empty project', hint: 'Start with nothing and add your own tasks.', days: 30, stages: [] },
   {
     key: 'research', name: 'Research', hint: 'A question to answer, with tests and a written result.', days: 90,
     stages: [

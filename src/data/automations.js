@@ -4,10 +4,10 @@ import { TASK_STATUSES, LEAD_STATUSES, ISSUE_TYPES } from './constants'
 
 /** What starts a rule. kind = the record it is about. fields = its options. */
 export const TRIGGERS = {
-  issue_created: { label: 'An issue is created', kind: 'task', fields: ['project_id', 'type'] },
-  issue_status: { label: 'An issue changes status', kind: 'task', fields: ['to', 'project_id', 'type'] },
-  issue_overdue: { label: 'An issue becomes overdue', kind: 'task', fields: ['project_id'], timed: true },
-  issue_due_soon: { label: 'An issue is due soon', kind: 'task', fields: ['days', 'project_id'], timed: true },
+  issue_created: { label: 'A task is created', kind: 'task', fields: ['project_id', 'type'] },
+  issue_status: { label: 'A task changes status', kind: 'task', fields: ['to', 'project_id', 'type'] },
+  issue_overdue: { label: 'A task becomes overdue', kind: 'task', fields: ['project_id'], timed: true },
+  issue_due_soon: { label: 'A task is due soon', kind: 'task', fields: ['days', 'project_id'], timed: true },
   lead_status: { label: 'A lead moves to a stage', kind: 'lead', fields: ['lead_to'] },
   lead_stale: { label: 'A lead has no update for some days', kind: 'lead', fields: ['lead_status', 'days'], timed: true },
   session_booked: { label: 'A session is booked', kind: 'session', fields: [] },
@@ -22,7 +22,7 @@ export const ACTIONS = {
   set_status: { label: 'Change its status', kinds: ['task', 'lead'] },
   assign: { label: 'Assign it to someone', kinds: ['task'] },
   comment: { label: 'Add a comment', kinds: ['task'] },
-  create_task: { label: 'Create a follow-up issue', kinds: ['task', 'lead', 'session'] },
+  create_task: { label: 'Create a follow-up task', kinds: ['task', 'lead', 'session'] },
 }
 
 /** People an alert can go to, by the record it is about. */
@@ -55,10 +55,10 @@ export function describe(rule, { memberName, projectName }) {
   const ofType = c.type ? `${c.type.toLowerCase()} ` : ''
   const art = (w) => (/^[aeiou]/.test(w) ? 'an ' : 'a ')
   const when = {
-    issue_created: `${art(ofType || 'new ')}${ofType || 'new '}issue is created${inProject}`,
-    issue_status: `${art(ofType || 'issue')}${ofType}issue${inProject} moves to ${c.to || 'any status'}`,
-    issue_overdue: `an issue${inProject} becomes overdue`,
-    issue_due_soon: `an issue${inProject} is due in ${c.days || 1} day${Number(c.days || 1) === 1 ? '' : 's'}`,
+    issue_created: `${art(ofType || 'new ')}${ofType || 'new '}task is created${inProject}`,
+    issue_status: `${art(ofType || 'task')}${ofType}task${inProject} moves to ${c.to || 'any status'}`,
+    issue_overdue: `a task${inProject} becomes overdue`,
+    issue_due_soon: `a task${inProject} is due in ${c.days || 1} day${Number(c.days || 1) === 1 ? '' : 's'}`,
     lead_status: `a lead moves to ${c.to || 'any stage'}`,
     lead_stale: `a lead stays in ${c.status || 'Contacted'} for ${c.days || 3} days`,
     session_booked: 'a session is booked',
@@ -72,7 +72,7 @@ export function describe(rule, { memberName, projectName }) {
     set_status: `change its status to ${p.status || '…'}`,
     assign: `assign it to ${p.member ? whoLabel(p.member) : '…'}`,
     comment: 'add a comment',
-    create_task: `create a follow-up issue in ${p.project_id ? projectName(p.project_id) : 'the same project'}${p.assignee ? ` for ${whoLabel(p.assignee)}` : ''}, due in ${p.due_days || 1} day${Number(p.due_days || 1) === 1 ? '' : 's'}`,
+    create_task: `create a follow-up task in ${p.project_id ? projectName(p.project_id) : 'the same project'}${p.assignee ? ` for ${whoLabel(p.assignee)}` : ''}, due in ${p.due_days || 1} day${Number(p.due_days || 1) === 1 ? '' : 's'}`,
   }[rule.action] ?? 'do something'
   return { when: `When ${when}`, then: `then ${then.replace(/\.$/, '')}.` }
 }
@@ -82,10 +82,10 @@ export const blankRule = () => ({ name: '', trigger: 'issue_status', config: { t
 
 /** The ready-made rules, also used as demo data. Same as the database presets. */
 export const PRESETS = [
-  { preset: 'overdue_notify', name: 'Overdue issue: tell the assignee and the project lead', trigger: 'issue_overdue', config: {}, action: 'notify', params: { who: ['assignee', 'project_lead'] } },
+  { preset: 'overdue_notify', name: 'Overdue task: tell the assignee and the project lead', trigger: 'issue_overdue', config: {}, action: 'notify', params: { who: ['assignee', 'project_lead'] } },
   { preset: 'due_tomorrow', name: 'Due tomorrow: remind the assignee', trigger: 'issue_due_soon', config: { days: 1 }, action: 'notify', params: { who: ['assignee'] } },
-  { preset: 'done_close_subtasks', name: 'Issue done: close its subtasks', trigger: 'issue_status', config: { to: 'Done' }, action: 'close_subtasks', params: {} },
-  { preset: 'done_tell_reporter', name: 'Issue done: tell the person who reported it', trigger: 'issue_status', config: { to: 'Done' }, action: 'notify', params: { who: ['reporter'], message: 'Done: {title}' } },
+  { preset: 'done_close_subtasks', name: 'Task done: close its subtasks', trigger: 'issue_status', config: { to: 'Done' }, action: 'close_subtasks', params: {} },
+  { preset: 'done_tell_reporter', name: 'Task done: tell the person who reported it', trigger: 'issue_status', config: { to: 'Done' }, action: 'notify', params: { who: ['reporter'], message: 'Done: {title}' } },
   { preset: 'lead_quiet', name: 'Lead in Contacted for 3 days: nudge its owner', trigger: 'lead_stale', config: { status: 'Contacted', days: 3 }, action: 'notify', params: { who: ['lead_owner'], message: 'Follow up with {parent}: no update for {days} days' } },
   { preset: 'session_booked', name: 'Session booked: tell the trainer', trigger: 'session_booked', config: {}, action: 'notify', params: { who: ['trainer'] } },
   { preset: 'daily_missing', name: 'Daily report not sent by 8 PM: nudge the trainer', trigger: 'daily_missing', config: { time: '20:00', who: 'trainers' }, action: 'notify', params: { who: ['person'], message: "Please send today's daily report" } },

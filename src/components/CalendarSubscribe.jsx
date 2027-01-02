@@ -52,7 +52,7 @@ export default function CalendarSubscribe() {
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-zinc-400">Subscribe once. Google Calendar then keeps it up to date by itself (Google refreshes every few hours).</p>
-            <LinkRow title="My work" hint="Issues assigned to you, your training sessions, your content and projects you own." url={base} />
+            <LinkRow title="My work" hint="Tasks assigned to you, your training sessions, your content and projects you own." url={base} />
             <LinkRow title="Whole team" hint="Everyone's deadlines and every training session." url={`${base}&scope=all`} />
             <div className="flex items-center justify-between pt-1 text-xs text-zinc-500">
               <span>Keep these links private: anyone with them can see the calendar.</span>

@@ -2,13 +2,14 @@
 // Built from the UWR Marketing Team weekly operating guide. Success = enquiries that become paid students.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck, Coins, FileSpreadsheet } from 'lucide-react'
+import { BarChart3, Target, CalendarDays, Megaphone, Trophy, Globe, FileText, ListChecks, Inbox, CheckCircle2, Wallet, Send, BadgeCheck, Coins, FileSpreadsheet, MessageCircle } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader, Badge, DateLeaf } from '../components/ui'
 import { CardButton } from '../components/ui/card'
 import { PathLine } from '../components/Tracks'
 import { Tabs, useTab, Stat, CrudTable, TargetsTable, ActionsPanel, WeeklyReportPanel, useOptions } from '../components/growth'
 import LeadSheets from '../components/LeadSheets'
+import Broadcasts from '../components/Broadcasts'
 import LeadSources, { AdSpend } from '../components/LeadSources'
 import { campaignSpent, leadCosts } from '../data/leadSources'
 import { MKT_CHANNELS, MKT_CONTENT_TYPES, MKT_CONTENT_STATUSES, WEB_CHANGES, WEB_STATUSES, ACTIVITY_TYPES, STAGE_STATUSES, LEAD_CHANNELS } from '../data/constants'
@@ -20,6 +21,7 @@ const TABS = [
   { key: 'cost', label: 'Leads and cost', icon: Coins },
   { key: 'sheets', label: 'Lead sheets', icon: FileSpreadsheet },
   { key: 'spend', label: 'Weekly spend', icon: Wallet },
+  { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
   { key: 'targets', label: 'Targets', icon: Target },
   { key: 'content', label: 'Content calendar', icon: CalendarDays },
   { key: 'campaigns', label: 'Campaigns', icon: Megaphone },
@@ -334,6 +336,7 @@ export default function Marketing() {
       {tab === 'cost' && <LeadSources />}
       {tab === 'sheets' && <LeadSheets />}
       {tab === 'spend' && <AdSpend />}
+      {tab === 'whatsapp' && <Broadcasts />}
       {tab === 'targets' && <TargetsTable mode="marketing" month={month} setMonth={setMonth} />}
       {tab === 'content' && <ContentCalendar />}
       {tab === 'campaigns' && <Campaigns />}

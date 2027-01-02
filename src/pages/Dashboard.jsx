@@ -16,7 +16,7 @@ import { useOpenIssue } from '../components/issues'
 import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
 import { meetsOn } from '../data/schools'
-import { reportLate } from '../data/training'
+import { reportLate, takes } from '../data/training'
 import { SessionFeedback } from '../components/SessionDialogs'
 import { TrialReport } from '../components/TrialDialogs'
 
@@ -39,16 +39,18 @@ function Ring({ done, total }) {
 
 /** Today for me: my sessions, workshops and issues due, plus how my week is going. */
 function YourDay() {
-  const { me, tasks, sessions, trials, students, trainings, schoolGroups, schoolLogs, issueKey } = useStore()
+  const { me, tasks, sessions, trials, practices, competitions, students, trainings, schoolGroups, schoolLogs, issueKey } = useStore()
   const meetingActions = useMyMeetingActions()
   const openIssue = useOpenIssue()
   const t0 = today(), mon = mondayOf(t0)
   const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
   const items = [
-    ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
+    ...sessions.filter((s) => takes(s, me) && s.date === t0 && s.status !== 'Cancelled')
       .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/sessions?open=${s.id}` })),
     ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: `/sessions?open=${t.id}` })),
+    ...practices.filter((p) => takes(p, me) && p.date === t0 && p.status !== 'Cancelled')
+      .map((p) => ({ id: p.id, time: p.start, title: `Training, ${competitions.find((c) => c.id === p.competitionId)?.name ?? 'competition'}`, meta: p.location, done: p.status === 'Done', to: `/sessions?practice=${p.id}` })),
     ...schoolGroups.filter((g) => g.trainerIds.includes(me) && meetsOn(g, t0))
       .map((g) => ({ id: g.id, time: g.start, title: `${g.name}, ${g.school}`, meta: 'After-school', done: schoolLogs.some((l) => l.groupId === g.id && l.date === t0), to: `/schools/${g.id}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
@@ -65,7 +67,7 @@ function YourDay() {
         <Ring done={weekDone} total={week.length} />
         <div>
           <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your day</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
+          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's tasks done` : 'No tasks due this week yet'}</p>
         </div>
       </div>
       {items.length === 0 ? (
@@ -107,7 +109,7 @@ function Hero({ firstName, stats, calm }) {
           <div className="mt-6 flex flex-wrap gap-2">
             {view.can('classes')
               ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
-              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
+              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New task</button>}
             <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
             {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : open('/courses') && <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>

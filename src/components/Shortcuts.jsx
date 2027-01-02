@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Modal } from './ui'
 import { getThemeChoice, isDark, setTheme } from '../data/theme'
 
-const GO = { h: ['/', 'Home'], i: ['/issues', 'Issues'], p: ['/projects', 'Projects'], t: ['/timeline', 'Timeline'], s: ['/students', 'Students'], e: ['/sessions', 'Sessions'], d: ['/class-overview', 'Class overview'], a: ['/availability', 'Availability'], c: ['/calendar', 'Calendar'], r: ['/daily', 'Daily report'], l: ['/sales', 'Sales'], m: ['/marketing', 'Marketing'] }
+const GO = { h: ['/', 'Home'], i: ['/issues', 'All tasks'], p: ['/projects', 'Projects'], t: ['/timeline', 'Timeline'], s: ['/students', 'Students'], e: ['/sessions', 'Sessions'], d: ['/class-overview', 'Class overview'], a: ['/availability', 'Availability'], c: ['/calendar', 'Calendar'], r: ['/daily', 'Daily report'], l: ['/sales', 'Sales'], m: ['/marketing', 'Marketing'] }
 const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable
 
 export const openShortcuts = () => window.dispatchEvent(new Event('wh:shortcuts'))
@@ -39,7 +39,7 @@ export default function Shortcuts() {
         <div>
           <p className="mb-1 text-xs font-medium text-zinc-500">Anywhere</p>
           <Row keys={[mod, 'K']} label="Search and jump" />
-          <Row keys={['C']} label="Create an issue" />
+          <Row keys={['C']} label="Create a task" />
           <Row keys={['Shift', 'D']} label="Dark / light mode" />
           <Row keys={['?']} label="This help" />
           <Row keys={['Esc']} label="Close a panel" />

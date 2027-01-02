@@ -49,7 +49,7 @@ export default function CreateIssue() {
   }
 
   return (
-    <Modal open title="Create issue" onClose={() => setForm(null)}>
+    <Modal open title="Create task" onClose={() => setForm(null)}>
       {!projects.length ? <p className="text-sm text-zinc-400">Create a project first.</p> : (
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="cr-project">Project</label><select id="cr-project" value={form.projectId} onChange={set('projectId')} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}</select></div>
@@ -60,13 +60,13 @@ export default function CreateIssue() {
           <div><label className="label" htmlFor="cr-priority">Priority</label><select id="cr-priority" value={form.priority} onChange={set('priority')} className="input">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
           <div><label className="label" htmlFor="cr-status">Status</label><select id="cr-status" value={form.status} onChange={set('status')} className="input">{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
           {form.type === 'Subtask' ? (
-            <div><label className="label" htmlFor="cr-parent-issue">Parent issue</label><select id="cr-parent-issue" required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
+            <div><label className="label" htmlFor="cr-parent-issue">Parent task</label><select id="cr-parent-issue" required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           ) : (
             <div><label className="label" htmlFor="cr-epic">Epic</label><select id="cr-epic" value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           )}
           <div><label className="label" htmlFor="cr-start-date">Start date</label><input id="cr-start-date" type="date" value={form.start} onChange={set('start')} className="input" /></div>
           <div><label className="label" htmlFor="cr-due-date">Due date</label><input id="cr-due-date" type="date" value={form.due} onChange={set('due')} className="input" /></div>
-          {leadOnly && <p className="col-span-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">Only {memberName(project?.ownerId)}, the project lead, and ops admins add issues to {project?.name}. You can add subtasks to issues assigned to you, and comment on or update any issue.</p>}
+          {leadOnly && <p className="col-span-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">Only {memberName(project?.ownerId)}, the project lead, and ops admins add tasks to {project?.name}. You can add subtasks to issues assigned to you, and comment on or update any issue.</p>}
           <div className="col-span-2 mt-2 flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create another</label>
             <button className="btn-primary" disabled={leadOnly}>Create</button>

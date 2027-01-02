@@ -121,6 +121,13 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v5.19 (WhatsApp broadcasts)
+- Marketing → WhatsApp: one Meta-approved message to many leads or parents, straight through Meta's Cloud API. No provider in between.
+- Nobody is messaged without a recorded opt-in (who, when, where). STOP, "Stop promotions" and WhatsApp's own stop button take people off at once.
+- Sending is **off** until an admin switches it on. Only 9:00 to 18:00 Dubai time, within a daily limit that keeps room for session alerts, never twice to the same number.
+- Marketing sees how many parents a broadcast reaches, not the students' records or numbers. Only whoever is in charge of Marketing can send.
+- To go live: run `supabase/v42_whatsapp_broadcasts.sql`; deploy the `wh-whatsapp` function (no JWT check, like wh-leads); add the secrets `WA_WABA_ID`, `WA_APP_SECRET`, `WA_VERIFY_TOKEN` next to `WA_TOKEN` and `WA_PHONE_ID`; in the Meta app set the webhook to `/functions/v1/wh-whatsapp` with the fields `messages` and `user_preferences`. Test: `npm run test:whatsapp`.
+
 ## v5.6 (lead sheets, ad spend, cost per lead)
 - Marketing → Lead sheets: connect any number of sheets (one tab each) and save the channel (Meta Insta/FB, Meta WhatsApp, Google Ads, Websites, Others) and program of each. New programs can be added from the dropdown. Rows become leads in the Sales lead log with their ad campaign, ad set, ad and form answers.
 - Private sheets are read with the Google account of whoever connected them (Connect Google, drive.readonly); a downloaded .xlsx or .csv works too. Edge function `wh-leads`, every 10 minutes.

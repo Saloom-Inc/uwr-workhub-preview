@@ -36,7 +36,7 @@ export function ExportButton({ issues }) {
       rows.push([issueKey(t), t.title, t.type, t.status, t.priority, t.assigneeId ? memberName(t.assigneeId) : '', t.reporterId ? memberName(t.reporterId) : '',
         proj(t.projectId)?.name ?? '', parent ? issueKey(parent) : '', t.start, t.due, t.estimate, (t.labels || []).join('; '), t.description, String(t.createdAt || '').slice(0, 10)])
     })
-    downloadCsv(`workhub-issues-${new Date().toISOString().slice(0, 10)}.csv`, rows)
+    downloadCsv(`workhub-tasks-${new Date().toISOString().slice(0, 10)}.csv`, rows)
   }
   return <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={run} title="Download as CSV for Google Sheets or Excel"><Download size={15} /> Export</button>
 }
@@ -116,13 +116,13 @@ export function ImportButton() {
     }
     setBusy(false)
     setRows(null)
-    setMsg(`Imported ${created.length} issue${created.length === 1 ? '' : 's'}${linked ? `, ${linked} linked to a parent or epic` : ''}.`)
+    setMsg(`Imported ${created.length} task${created.length === 1 ? '' : 's'}${linked ? `, ${linked} linked to a parent or epic` : ''}.`)
   }
 
   return (
     <>
       <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setOpen(true)}><Upload size={15} /> Import</button>
-      <Modal open={open} title="Import issues" onClose={close}>
+      <Modal open={open} title="Import tasks" onClose={close}>
         {msg ? (
           <div className="space-y-4">
             <p className="text-sm text-emerald-400">{msg}</p>
@@ -176,13 +176,13 @@ export function ImportButton() {
               ))}
             </div>
             <div className="rounded-lg bg-white/[0.03] p-3 text-xs text-zinc-400">
-              <p><b className="text-zinc-200">{valid.length}</b> issues ready{body.length - valid.length > 0 && `, ${body.length - valid.length} rows skipped (no title)`}. First: <span className="text-zinc-200">{valid[0] ? cell(valid[0], 'title') : '—'}</span></p>
+              <p><b className="text-zinc-200">{valid.length}</b> tasks ready{body.length - valid.length > 0 && `, ${body.length - valid.length} rows skipped (no title)`}. First: <span className="text-zinc-200">{valid[0] ? cell(valid[0], 'title') : '—'}</span></p>
               {unknownPeople.length > 0 && <p className="mt-1 text-amber-400">Not on the team, left unassigned: {unknownPeople.slice(0, 5).join(', ')}{unknownPeople.length > 5 && '…'}</p>}
             </div>
             {err && <p className="text-sm text-rose-400">{err}</p>}
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={reset}>Back</button>
-              <button className="btn-primary" disabled={busy || !valid.length || !projectId} onClick={run}>{busy ? <><Loader2 size={15} className="animate-spin" /> Importing…</> : `Import ${valid.length} issues`}</button>
+              <button className="btn-primary" disabled={busy || !valid.length || !projectId} onClick={run}>{busy ? <><Loader2 size={15} className="animate-spin" /> Importing…</> : `Import ${valid.length} tasks`}</button>
             </div>
           </div>
         )}
