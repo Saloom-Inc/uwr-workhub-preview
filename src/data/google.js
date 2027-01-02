@@ -64,6 +64,7 @@ export const googleCall = call('wh-google')
 export const ratingCall = call('wh-rating')
 export const contentCall = call('wh-content')
 export const leadsCall = call('wh-leads')
+export const whatsappCall = call('wh-whatsapp')
 /** The same look at a sheet on a site with sample data: netlify/functions/sheet.mjs, only for sheets that anyone with the link can open. */
 export async function openSheet(url) {
   const r = await fetch('/api/sheet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) }).catch(() => null)

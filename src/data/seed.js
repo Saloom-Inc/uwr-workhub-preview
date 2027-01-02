@@ -1,3 +1,4 @@
+import { seedWa } from './broadcasts'
 import { weekTitle } from './todos'
 import { PRESETS } from './automations'
 // Sample data so the app is usable on first open. Names are placeholders.
@@ -304,5 +305,5 @@ export function seedData() {
     { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
     { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
-  return { checks, ratings, leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, practices, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { ...seedWa(), checks, ratings, leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, practices, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

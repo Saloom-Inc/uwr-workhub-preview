@@ -47,6 +47,9 @@ export const TABLES = {
   leads: { table: 'wh_leads', fields: { enquiryDate: 'enquiry_date', parentName: 'parent_name', studentName: 'student_name', grade: 'grade', phone: 'phone', programId: 'program_id', source: 'source', campaignId: 'campaign_id', ownerId: 'owner_id', status: 'status', trialDate: 'trial_date', nextFollowUp: 'next_follow_up', closedDate: 'closed_date', fee: 'fee', reasonLost: 'reason_lost', notes: 'notes', firstContactAt: 'first_contact_at', unpaidSince: 'unpaid_since', email: 'email', channel: 'channel', sheetId: 'sheet_id', adCampaign: 'ad_campaign', adsetName: 'adset_name', adName: 'ad_name', platform: 'platform', details: 'details', createdAt: 'created_at' } },
   leadSheets: { table: 'wh_lead_sheets', fields: { label: 'label', channel: 'channel', programId: 'program_id', campaignId: 'campaign_id', ownerId: 'owner_id', kind: 'kind', spreadsheetId: 'spreadsheet_id', spreadsheetName: 'spreadsheet_name', tab: 'tab', gid: 'gid', mapping: 'mapping', since: 'since', active: 'active', lastSyncedAt: 'last_synced_at', lastError: 'last_error', rowsRead: 'rows_read', createdAt: 'created_at' } },
   adSpend: { table: 'wh_ad_spend', fields: { weekStart: 'week_start', channel: 'channel', programId: 'program_id', campaignId: 'campaign_id', adCampaign: 'ad_campaign', adName: 'ad_name', amount: 'amount', results: 'results', fileName: 'file_name', createdAt: 'created_at' } },
+  broadcasts: { table: 'wh_broadcasts', fields: { name: 'name', templateId: 'template_id', vars: 'vars', audience: 'audience', status: 'status', counts: 'counts', note: 'note', startedAt: 'started_at', createdAt: 'created_at' } },
+  waTemplates: { table: 'wh_wa_templates', readOnly: true, fields: { name: 'name', language: 'language', category: 'category', status: 'status', header: 'header', body: 'body', footer: 'footer', buttons: 'buttons', why: 'why', createdAt: 'created_at' } },
+  waReplies: { table: 'wh_wa_replies', fields: { phone: 'phone', name: 'name', body: 'body', stopped: 'stopped', broadcastId: 'broadcast_id', handled: 'handled', createdAt: 'created_at' } },
   targets: { table: 'wh_targets', fields: { month: 'month', programId: 'program_id', focus: 'focus', enrolmentTarget: 'enrolment_target', conversionRate: 'conversion_rate' } },
   campaigns: { table: 'wh_campaigns', fields: { name: 'name', programId: 'program_id', startDate: 'start_date', endDate: 'end_date', channels: 'channels', budget: 'budget', spent: 'spent', notes: 'notes', approved: 'approved' } },
   mktContent: { table: 'wh_mkt_content', fields: { date: 'date', channel: 'channel', programId: 'program_id', contentType: 'content_type', topic: 'topic', ownerId: 'owner_id', status: 'status', link: 'link', enquiries: 'enquiries' } },
@@ -114,6 +117,9 @@ export const fromRow = (collection, row) => {
   if (collection === 'leads') { item.fee = row.fee == null ? '' : Number(row.fee); item.channel = row.channel || 'Others'; item.details = row.details ?? {} }
   if (collection === 'leadSheets') { item.mapping = row.mapping ?? {}; item.active = row.active !== false; item.rowsRead = Number(row.rows_read ?? 0) }
   if (collection === 'adSpend') { item.amount = Number(row.amount ?? 0); item.results = Number(row.results ?? 0) }
+  if (collection === 'broadcasts') { item.vars = row.vars ?? []; item.audience = row.audience ?? {}; item.counts = row.counts ?? {} }
+  if (collection === 'waTemplates') item.buttons = row.buttons ?? []
+  if (collection === 'waReplies') { item.stopped = !!row.stopped; item.handled = !!row.handled }
   if (collection === 'targets') { item.enrolmentTarget = Number(row.enrolment_target ?? 0); item.conversionRate = Number(row.conversion_rate ?? 0.3); item.focus = !!row.focus }
   if (collection === 'campaigns') { item.budget = Number(row.budget ?? 0); item.spent = Number(row.spent ?? 0); item.approved = !!row.approved }
   if (collection === 'mktContent') item.enquiries = Number(row.enquiries ?? 0)

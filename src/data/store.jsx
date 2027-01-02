@@ -14,12 +14,14 @@ import { demoFollow } from './practices'
 import { canRate, demoRatingEffects, ratingSummary } from './performance'
 import { isTrainer, takes } from './training'
 import { demoImport, demoSpend } from './leadSources'
+import { whatsappCall } from './google'
+import { LIVE, demoWa, seedWa } from './broadcasts'
 import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], leave: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], checks: [], ratings: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], practices: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], leave: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], checks: [], ratings: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], practices: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], broadcasts: [], waTemplates: [], waReplies: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -33,6 +35,7 @@ const loadLocal = () => {
       if (!saved.schoolGroups) { const s = seedData(); Object.assign(saved, { schoolGroups: s.schoolGroups, schoolLogs: s.schoolLogs, media: s.media }) }
       if (!saved.leadSheets) { const s = seedData(); Object.assign(saved, { leadSheets: s.leadSheets, adSpend: s.adSpend, leads: s.leads }) }
       if (!saved.batches) saved.batches = []
+      if (!saved.broadcasts) Object.assign(saved, seedWa())
       if (!saved.ratings) { const s = seedData(); Object.assign(saved, { ratings: s.ratings, checks: s.checks }) }
       if (!saved.leave) saved.leave = seedData().leave
       if (!saved.asks) saved.asks = seedData().asks
@@ -248,6 +251,21 @@ export function StoreProvider({ children }) {
     return true
   }, [fetchCollection])
 
+  // WhatsApp broadcasts (data/broadcasts.js): every step that isn't just writing a draft. Throws what the database says.
+  const waAction = useCallback(async (action, x = {}) => {
+    if (!live) {
+      const [next, answer] = demoWa(dbRef.current, action, x, { uid, admin: dbRef.current.members.find((m) => m.id === meRef.current)?.access === 'admin', me: meRef.current })
+      if (next !== dbRef.current) { dbRef.current = next; setDb(next) }
+      if (action === 'start') setTimeout(() => setDb((prev) => demoWa(prev, 'pretend', x, { uid })[0]), 2500)
+      return answer
+    }
+    if (!LIVE[action]) { const r = await whatsappCall(action, x.id && { broadcast_id: x.id }); if (action === 'templates') await fetchCollection('waTemplates'); return r }
+    const { data, error: e } = await supabase.rpc(...LIVE[action](x))
+    if (e) throw new Error(e.message)
+    if (['start', 'set'].includes(action)) await fetchCollection('broadcasts')
+    return data
+  }, [fetchCollection])
+
   // The rest of a course with another class length (a plan from data/classLength.js): saved in one step, with one alert for each trainer.
   const setClassLength = useCallback(async (enrolmentId, plan, cancelSurplus) => {
     const lengths = [...plan.changes, ...(cancelSurplus ? [] : plan.surplus)], cancel = cancelSurplus ? plan.surplus.map((x) => x.s.id) : []
@@ -323,7 +341,7 @@ export function StoreProvider({ children }) {
     if (collection === 'leads') return mine('sales')
     if (collection === 'mktContent' || collection === 'activities') return mine('marketing')
     if (collection === 'websiteLog') return mine('marketing', 'doneBy')
-    if (['campaigns', 'leadSheets', 'adSpend'].includes(collection)) return can('marketing')
+    if (['campaigns', 'leadSheets', 'adSpend', 'broadcasts'].includes(collection)) return can('marketing')
     if (collection === 'teamActions') return can('sales') || can('marketing') || myTeams.includes(row?.team) || row?.ownerId === me
     return can('sales') || can('marketing') // targets and weekly reports
   }, [can, level, me, myTeams])
@@ -404,7 +422,7 @@ export function StoreProvider({ children }) {
       requests: db.requests.filter((r) => r.memberId === me),
       notifications: db.notifications.filter((n) => n.memberId === me),
       automations: isOps ? db.automations : [],
-      leads: leadRows, leadSheets: growth(db.leadSheets), adSpend: growth(db.adSpend), targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),
+      leads: leadRows, leadSheets: growth(db.leadSheets), adSpend: growth(db.adSpend), broadcasts: growth(db.broadcasts), waTemplates: growth(db.waTemplates), waReplies: can('sales') || can('marketing') ? db.waReplies : [], targets: growth(db.targets), campaigns: only('marketing', db.campaigns), mktContent: only('marketing', db.mktContent, 'ownerId'),
       activities: only('marketing', db.activities, 'ownerId'), websiteLog: only('marketing', db.websiteLog, 'doneBy'), teamReports: growth(db.teamReports),
       projects: sees('projects') ? db.projects : db.projects.filter((p) => myProjects.has(p.id)), tasks: tasksSeen,
       comments: onTasks(db.comments), attachments: onTasks(db.attachments), activity: onTasks(db.activity),
@@ -426,10 +444,10 @@ export function StoreProvider({ children }) {
   const value = useMemo(
     () => ({
       ...shown, dayLists, memberName, issueKey, me, myself: meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, rates, ratingsOf, demoDb: live ? null : db, live, loading, error, clearError: () => setError(''),
-      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, setClassLength: previewing ? blocked : setClassLength, batchAction: previewing ? async () => { blocked(); return { error: 'Preview only: nothing can be changed.' } } : batchAction, refetch: fetchCollection, reset,
+      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, updateMany: previewing ? blocked : updateMany, importLeads: previewing ? blocked : importLeads, saveSpend: previewing ? blocked : saveSpend, waAction: previewing ? async (a, x) => (['state', 'preview', 'status'].includes(a) ? waAction(a, x) : blocked()) : waAction, setClassLength: previewing ? blocked : setClassLength, batchAction: previewing ? async () => { blocked(); return { error: 'Preview only: nothing can be changed.' } } : batchAction, refetch: fetchCollection, reset,
       previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
     }),
-    [shown, db, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, setClassLength, batchAction, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, rates, ratingsOf, loading, error, previewing, canPreview, blocked, setPreviewId],
+    [shown, db, dayLists, add, update, remove, bulk, updateMany, importLeads, saveSpend, waAction, setClassLength, batchAction, fetchCollection, reset, memberName, issueKey, me, meRow, can, sees, heads, level, mayEdit, mayChangeTask, myAccess, isOps, isContent, amTrainer, amOwner, myTeam, myTeams, inGrowth, canAddIssue, seesDay, rates, ratingsOf, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

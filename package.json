@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test:ask": "node tests/ask.mjs",
     "test:leads": "node tests/leads.mjs",
+    "test:whatsapp": "node tests/whatsapp.mjs",
     "build:claude": "node claude/build.mjs",
     "test:claude": "node tests/assistant.mjs",
     "test:flows": "node tests/flows.mjs",
