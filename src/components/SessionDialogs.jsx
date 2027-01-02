@@ -30,8 +30,28 @@ export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(
   )
 }
 
+/** Several trainers at once, each with a tick: free, busy or on leave at that time. */
+export function MoreTrainers({ label, ranked, value, onChange, hint }) {
+  return (
+    <fieldset>
+      <legend className="label">{label}{value.length > 0 && `, ${value.length} chosen`}</legend>
+      <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-white/[0.08] p-1" tabIndex={0} role="group" aria-label={label}>
+        {ranked.map(({ m, st, away }) => (
+          <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value.includes(m.id) ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
+            <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={value.includes(m.id)} onChange={() => onChange(value.includes(m.id) ? value.filter((x) => x !== m.id) : [...value, m.id])} />
+            <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}{away && ` ${leaveTill(away)}`}</span>
+          </label>
+        ))}
+        {!ranked.length && <p className="p-2 text-sm text-zinc-500">No other trainers yet. Set access to Trainer under Team.</p>}
+      </div>
+      {hint && <p className="mt-1.5 text-xs text-zinc-500">{hint}</p>}
+    </fieldset>
+  )
+}
+
 export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate, rest }) {
-  const { enrolments, students, courses, members, availability, leave, sessions, trials, add, update, memberName } = useStore()
+  const { enrolments, students, courses, members, availability, leave, sessions, trials, practices, add, update, memberName } = useStore()
   const active = enrolments.filter((e) => e.status === 'Active')
   // For one student, go on a week after the last class, at the same time and place. rest: book all that is left of the course.
   const [f, setF] = useState(() => {
@@ -51,7 +71,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
   const toBook = enrolment ? planLength({ enrolment, course, sessions }).missing : 0
   const repeats = [...new Set([1, 2, 4, 6, 8, 10, 12, 16, ...(toBook > 0 && toBook <= 52 ? [toBook] : [])])].sort((a, b) => a - b)
   const end = toHm(toMin(f.start) + minutes)
-  const ctx = { availability, leave, sessions, trials }
+  const ctx = { availability, leave, sessions, trials, practices }
   const trainers = useMemo(() => members.filter((m) => isTrainer(m) || m.id === enrolment?.trainerId), [members, enrolment])
   const ranked = rankTrainers(trainers, f.date, f.start, end, ctx)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
@@ -101,7 +121,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
             <p className="label">Trainer for {f.start}–{end}</p>
             <TrainerPicker ranked={ranked} value={trainerId} onChange={(id) => setF((x) => ({ ...x, trainerId: id }))} usualId={enrolment?.trainerId} />
             {chosen?.st === 'leave' && <p role="alert" className="mt-1.5 text-sm font-medium text-rose-400">{memberName(trainerId)} is on leave {leaveTill(chosen.away)}. Choose another trainer or day.</p>}
-            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/sessions?view=batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
+            {chosen?.st === 'busy' && <p className="mt-1.5 text-xs text-zinc-400">Already teaching then. If the students have class together, put them in one batch: <Link to="/batches" onClick={onClose} className="font-medium text-brand-400 underline underline-offset-4">open Batches</Link></p>}
           </div>
           <div><label className="label" htmlFor="se-place-or-link">Place or link</label><input id="se-place-or-link" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1" htmlFor="se-repeat-weekly"><Repeat size={12} /> Repeat weekly</label><select id="se-repeat-weekly" className="input" value={f.repeat} onChange={set('repeat')}>{repeats.map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}{n === toBook ? ' (rest of the course)' : ''}</option>)}</select></div>

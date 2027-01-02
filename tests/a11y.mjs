@@ -13,10 +13,11 @@ const server = await preview({ build: { outDir }, preview: { port: 4195 } })
 const BASE = 'http://localhost:4195'
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
-const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/workshops', '/content', '/content?folder=c1', '/content?folder=c1s1', '/content?view=pipeline', '/calendar', '/availability', '/availability?show=lv1', '/availability?check=away', '/sessions?check=leave', '/mission',
-  '/students', '/students/st1', '/students/st1/report', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sessions?check=day', '/sessions?view=batches', '/sessions?batch=b1', '/sessions?batch=new', '/sessions?batch=b1&check=add', '/sessions?batch=b1&check=remove', '/sessions?batch=b1&check=book', '/sessions?batch=b1&check=class', '/sessions?check=gone', '/daily?view=team&check=marked', '/daily?view=team&check=assigned', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
+const PAGES = ['/', '/issues', '/issues?issue=t1', '/timeline', '/projects', '/projects/p1', '/projects/p1?view=list', '/projects/p1?view=timeline', '/timeline?check=open', '/timeline?check=color', '/workshops', '/content', '/content?folder=c1', '/content?folder=c1s1', '/content?view=pipeline', '/calendar', '/availability', '/availability?show=lv1', '/availability?check=away', '/sessions?check=leave', '/mission',
+  '/students', '/students/st1', '/students/st1/report', '/students/st2/report?course=e2', '/sessions?check=training', '/sessions?practice=pr2', '/sessions?practice=pr2&check=mark', '/sessions?practice=pr3&check=change', '/batches?batch=b2', '/batches?batch=b2&check=add', '/batches?batch=b2&check=book', '/batches?batch=b2&check=edit', '/students/st1?check=length', '/students/st1?check=enrol', '/sessions?check=length', '/sessions', '/daily', '/daily?check=opened', '/daily?check=trainer', '/daily?check=assign', '/daily?view=team', '/sales', '/sales?check=lead', '/sales?check=request', '/sessions?check=book', '/sessions?check=report', '/sessions?check=class', '/sessions?check=change', '/sessions?check=trial', '/sessions?check=day', '/batches', '/batches?batch=b1', '/batches?batch=new', '/batches?batch=b1&check=add', '/batches?batch=b1&check=remove', '/batches?batch=b1&check=book', '/batches?batch=b1&check=class', '/sessions?check=gone', '/daily?view=team&check=marked', '/daily?view=team&check=assigned', '/sales?tab=leads', '/sales?tab=leads&check=hide', '/sales?tab=pipeline',
   '/marketing', '/marketing?check=claude', '/marketing?check=claude-looking', '/marketing?tab=cost', '/marketing?tab=sheets', '/marketing?tab=sheets&check=connect', '/marketing?tab=spend', '/marketing?tab=spend&check=type', '/sales?tab=sources', '/marketing?tab=campaigns', '/class-overview', '/team', '/meetings', '/meetings/mt2', '/courses', '/courses/c1', '/courses/c2', '/integrations', '/automations',
   '/schools', '/schools?tab=program', '/schools/sg1', '/schools/sg3', '/schools/sg1?check=log', '/schools/sg3?add=2026-01-05', '/schools?check=new', '/schools/sg1?check=photo', '/sessions?check=approve', '/?check=trial',
+  '/performance', '/performance?view=team&who=m3', '/performance?view=check', '/performance?view=check&check=write', '/performance?view=ratings', '/performance?view=ratings&check=notsent', '/performance?check=mine', '/rate/'+'6'.repeat(36), '/rate/'+'6'.repeat(36)+'?check=done',
   '/year-long', '/year-long?view=plans', '/year-long?open=ps1', '/year-long?check=start', '/year-long?check=new', '/competitions', '/competitions/cp1', '/competitions/cp1?check=add', '/students?check=add', '/access', '/access?view=people', '/access?open=competitions', '/access?open=m3', '/requests', '/requests?check=approve', '/requests?check=head', '/requests?check=ask', '/requests?check=steps', '/students?check=ask', '/projects/p1', '/workshops?check=look',
   '/sales?tab=actions', '/marketing?tab=content', '/marketing?tab=activities', '/marketing?tab=website', '/projects/p1?view=list', '/students?check=table', '/marketing?tab=content&check=table', '/marketing?tab=campaigns&check=table', '/marketing?tab=activities&check=table']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -29,7 +30,12 @@ const STATES = {
   // Sara is on leave: her own week, and booking a class for her then.
   '/availability?check=away': async (page) => { await page.getByRole('button', { name: 'Edit a week' }).click(); await page.getByLabel('Person').selectOption('m6'); for (let i = 0; i < 3 && !await page.getByText('Sara M. is on leave').count(); i++) await page.getByRole('button', { name: 'Next week' }).click(); await page.getByText('Sara M. is on leave').waitFor() },
   '/sessions?check=leave': async (page) => { await page.getByRole('button', { name: 'Book session' }).click(); const d = await page.evaluate(() => JSON.parse(localStorage.getItem('uwr-workhub-v7')).leave[0].start); await page.locator('#se-student-and-course').selectOption('e2'); await page.locator('#se-date').fill(d); await page.getByText('Sara M. is on leave until').waitFor() },
-  '/sessions?batch=b1&check=add': inDialog('Add students'), '/sessions?batch=b1&check=remove': inDialog(/^Remove Omar/), '/sessions?batch=b1&check=book': inDialog('Book classes'), '/sessions?batch=b1&check=class': inDialog(/15:00$/),
+  '/batches?batch=b1&check=add': inDialog('Add students'), '/batches?batch=b1&check=remove': inDialog(/^Remove Omar/), '/batches?batch=b1&check=book': inDialog('Book classes'), '/batches?batch=b1&check=class': inDialog(/15:00$/),
+  '/batches?batch=b2&check=add': inDialog('Add students'), '/batches?batch=b2&check=book': inDialog('Book trainings'), '/batches?batch=b2&check=edit': inDialog('Edit the batch'),
+  '/sessions?practice=pr2&check=mark': inDialog('Edit attendance'), '/sessions?practice=pr3&check=change': inDialog('Change time or trainers'),
+  '/sessions?check=training': async (page) => { await page.getByRole('button', { name: 'Competition training' }).first().click(); await page.getByRole('button', { name: 'Mark the rest present' }).click() },
+  '/timeline?check=open': async (page) => { await page.getByRole('button', { name: 'Expand all' }).click(); await page.getByLabel('Status of GRN-2').waitFor() },
+  '/timeline?check=color': async (page) => { if (page.viewportSize().width < 640) return; /* on a phone the colours are inside the task */ await page.getByRole('button', { name: /^Bar colour of/ }).first().click(); await page.getByRole('dialog').waitFor() },
   // Alerts, pressed on the page they lead to.
   '/sessions?check=day': async (page) => { await alert(page, 'has finished for that day'); await page.getByRole('heading', { name: /^Reports from/ }).waitFor() },
   '/sessions?check=gone': async (page) => { await alert(page, 'a student who left'); await page.getByRole('dialog').waitFor() },
@@ -43,6 +49,10 @@ const STATES = {
   '/requests?check=steps': async (page) => { await asContentHead(page); await page.getByRole('button', { name: 'New request' }).click(); await page.getByLabel('What should WorkHub do').fill('Add a new enquiry from a parent') },
   '/requests?check=ask': async (page) => { await asContentHead(page); await page.getByRole('button', { name: 'New request' }).click(); await page.getByRole('button', { name: 'Access to a page' }).click() },
   '/schools/sg1?check=log': async (page) => { await page.getByRole('button', { name: 'Add session report' }).click(); await page.getByRole('checkbox', { name: 'Maya S.' }).uncheck() },
+  '/performance?check=mine': async (page) => { await page.evaluate(() => sessionStorage.setItem('wh-preview', 'm3')); await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => sessionStorage.removeItem('wh-preview')); await page.getByRole('heading', { name: 'My performance' }).waitFor() },
+  '/performance?view=check&check=write': async (page) => { await page.getByRole('button', { name: 'Do it myself' }).click(); await page.getByRole('button', { name: '2 of 5 for Sara M.' }).click(); await page.getByText('Write what to work on').waitFor() },
+  '/performance?view=ratings&check=notsent': async (page) => { await page.getByRole('button', { name: /^Not sent/ }).click() },
+  ['/rate/' + '6'.repeat(36) + '?check=done']: async (page) => { for (const n of ['enjoy', 'teach', 'ready']) await page.locator(`input[name=${n}][value="5"]`).check({ force: true }); await page.getByRole('button', { name: 'Send' }).click(); await page.getByRole('heading', { name: 'Thank you' }).waitFor() },
   '/schools?check=new': async (page) => { await page.getByRole('button', { name: 'Add activity' }).click(); await page.getByRole('dialog').waitFor() },
   '/schools/sg1?check=photo': async (page) => { await page.getByRole('button', { name: /^Open the photo/ }).first().click(); await page.getByRole('dialog').waitFor(); await page.getByRole('button', { name: 'Remove photo' }).click() },
   '/sessions?check=approve': async (page) => { await page.getByRole('button', { name: /^Next week/ }).click() },
@@ -84,6 +94,8 @@ async function open(theme, width) {
 
 async function sweep(theme, width, list) {
   const page = await open(theme, width)
+  // the parent's rating page reads the sample data, which the app writes the first time it opens
+  await page.goto(BASE); await page.waitForFunction(() => localStorage.getItem('uwr-workhub-v7'))
   for (const path of list) {
     await page.goto(BASE + path)
     await page.waitForTimeout(1200)
@@ -148,7 +160,7 @@ async function keyboard() {
   await step('skip link jumps to the page', async () => { await press('Tab'); await press('Enter'); return await focused() === 'main' })
   await step('a class can be booked from the Students list', async () => { await go('/students'); await page.getByRole('button', { name: /^Book a class for/ }).first().focus(); await press('Enter'); const ok = !!await page.locator('dialog[open]').count(); await press('Escape'); await go('/issues'); return ok })
   await step('an issue row opens, holds focus and gives it back', async () => {
-    const row = page.locator('tbody button').first(); const title = await row.innerText()
+    const row = page.locator('tbody button:not([aria-expanded])').first(); const title = await row.innerText()
     await row.focus(); await press('Enter')
     const inside = await page.evaluate(() => !!document.activeElement.closest('[role=dialog]'))
     for (let i = 0; i < 60; i++) await page.keyboard.press('Tab')

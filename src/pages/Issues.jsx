@@ -16,13 +16,13 @@ export default function Issues() {
   return (
     <>
       <PageHeader
-        title="Issues"
-        subtitle={<>{tasks.length} issues across all projects{me ? `, ${mineOpen} open and assigned to you` : ''}.<span className="max-md:hidden"> Press C to create, Ctrl/Cmd+K to search.</span></>}
+        title="All tasks"
+        subtitle={<>{tasks.length} tasks across all projects{me ? `, ${mineOpen} open and assigned to you` : ''}.<span className="max-md:hidden"> Press C to create, Ctrl/Cmd+K to search.</span></>}
         action={
           <div className="flex flex-wrap gap-2">
             <ImportButton />
             <ExportButton issues={filtered} />
-            <button className="btn-primary" onClick={() => openCreate()}><Plus size={16} /> Create issue</button>
+            <button className="btn-primary" onClick={() => openCreate()}><Plus size={16} /> Create task</button>
           </div>
         }
       />
@@ -34,7 +34,7 @@ export default function Issues() {
         })}
       </div>
       <FilterBar filter={filter} setFilter={setFilter} showProject />
-      <IssueList issues={filtered} showProject />
+      <IssueList issues={filtered} total={tasks.length} showProject />
     </>
   )
 }

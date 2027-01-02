@@ -3,6 +3,8 @@ import { Plus, Search, LogOut, X, Loader2, Sun, Moon, Monitor, ChevronsUpDown, K
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { takes } from './data/training'
+import { isUnmarked } from './data/practices'
 import Letterhead from './components/Letterhead'
 import Robot from './components/Robot'
 import { MenuList, PhoneMenu } from './components/Sidebar'
@@ -25,7 +27,10 @@ import Availability from './pages/Availability'
 import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Sessions from './pages/Sessions'
+import Batches from './pages/Batches'
 import Daily from './pages/Daily'
+import { checksWaiting } from './data/performance'
+import Performance from './pages/Performance'
 import Sales from './pages/Sales'
 import Marketing from './pages/Marketing'
 import ClassOverview from './pages/ClassOverview'
@@ -110,7 +115,7 @@ function UserMenu({ compact = false, up = false }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, myAccess, can, isOps, inGrowth, me, myself, tasks, sessions, trials, leads, requests, amOwner, previewing, stopPreview, memberName, members } = useStore()
+  const store = useStore(), { loading, error, clearError, myAccess, can, isOps, inGrowth, me, myself, tasks, sessions, trials, practices, leads, requests, amOwner, previewing, stopPreview, memberName, members } = store
   useKeepPlace(loading)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const person = myself || { access: myAccess, isOwner: false }
@@ -151,10 +156,11 @@ export default function App() {
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
   const t0 = today()
   const counts = {
-    '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
-    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (can('classes') && t.status === 'Requested')).length,
+    '/projects': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
+    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length + trials.filter((t) => (t.trainerId === me && t.status === 'Booked' && t.date <= t0) || (can('classes') && t.status === 'Requested')).length + practices.filter((p) => takes(p, me) && isUnmarked(p)).length,
     '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
+  counts['/performance'] = members.length ? checksWaiting(store, me).length : 0
   counts['/requests'] = amOwner ? requests.filter((r) => r.status === 'New').length : 0
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
@@ -177,7 +183,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.15</span>
+            <span>v5.18</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -240,7 +246,9 @@ export default function App() {
             <Route path="/students/:id" element={<StudentDetail />} />
             <Route path="/students/:id/report" element={<StudentReport />} />
             <Route path="/sessions" element={<Sessions />} />
+            <Route path="/batches" element={<Batches />} />
             <Route path="/daily" element={<Daily />} />
+            <Route path="/performance" element={<Performance />} />
             <Route path="/sales" element={<Sales />} />
             <Route path="/marketing" element={<Marketing />} />
             <Route path="/class-overview" element={<ClassOverview />} />
